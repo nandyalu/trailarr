@@ -30,7 +30,7 @@ Each phase ships on its own, is verified against real libraries, and keeps your 
 | **v0.12.0** | September 10, 2026 ✅ | Phase 7 — Internal reorganization for long-term maintainability |
 | **v0.13.0** | September 24, 2026 ✅ | Phase 8 — TMDB integration |
 | **v0.14.0** | October 20, 2026 ✅ | Phase 9 — Video types |
-| **v0.15.0** | November 2026 | Phase 10 — Movie/Series profiles + season trailers |
+| **v0.15.0** | December 2026 | Phase 10 — Movie/Series profiles + season trailers |
 | **v1.0.0** | December 2026 | Phase 11 — Issues section + stabilization |
 
 !!! note "Fix releases in between"

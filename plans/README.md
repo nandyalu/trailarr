@@ -85,7 +85,7 @@ Standard checklist, in addition to each phase's listed pages:
 | v0.14.1 | — | Unplanned fixes (a refused folder write, Remove Silence timestamps #725) + Apprise 2, FastAPI 0.162, quiv 1.4.0, and the Pillow 13 and Brotli security fixes | ✅ shipped Oct 29, 2026 | — |
 | v0.14.2 | — | Unplanned fixes: Cleanup keeps trailers on an unmounted share and restores returned files (#733), lookup indexes for large libraries (#732, partly), 128-char API keys (#734), `{tmdb_id}`/`{tvdb_id}` placeholders (#735), Remove Silence trim fixes (#741, #742) + quiv 1.5.0 | ✅ shipped Nov 5, 2026 | — |
 | v0.14.3 | — | Unplanned fixes: TMDB badge, a banner that reaches the unmonitored items of an older library for `Upgrade To TMDB`, monitor button and profile order on the media details page (#707), a TMDB video is not re-added as a user video, a failed copy no longer leaves an empty trailer (#705), a stop ends the pause between downloads (#753), Remove Silence skips the video decode (#761) + Apprise 2.2, FastAPI 0.165, Angular 22.3 | ✅ shipped Dec 1, 2026 | — |
-| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets) | ~Nov 19, 2026 | ~3 weeks |
+| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets) | ~December 2026 | ~3 weeks |
 | v1.0.0 | 11 | Issues section + delight items + stabilization | ~Dec 10, 2026 | — |
 
 **Patch releases do not carry phases.** v0.11.1 and v0.11.2 are fix-only releases that
@@ -109,7 +109,7 @@ now comes 3–4 weeks after the one before it. The size of the phase sets the ga
 
 - **Phase 9 — 4 weeks (~Oct 22).** A medium phase, but the Sep 24 refresh added work
   (fixtures, wargame W6, open decisions). Phase 8 also needs its full ~3–4 week bake.
-- **Phase 10 — 4 weeks (~Nov 19).** The largest phase, and the one release with a
+- **Phase 10 — 4 weeks (~December; moved from Nov 19 on Dec 1, 2026).** The largest phase, and the one release with a
   breaking change.
 - **Phase 11 — 3 weeks (~Dec 10).** Its feeds are computed from data that already
   exists. It needs no large schema change. It ships before the December slowdown.
