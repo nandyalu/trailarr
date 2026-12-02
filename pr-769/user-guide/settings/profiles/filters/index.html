@@ -3578,7 +3578,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 </tr>
 </tbody>
 </table>
-<p>The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, a filter that uses it matches nothing, and the editor shows the tag as <code>Deleted [id]</code>.</p>
+<p>The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, the editor shows it as <code>Deleted [id]</code>. No item has a deleted tag, so <code>Contains</code> then matches no item, and <code>Not Contains</code> matches every item.</p>
 <div class="admonition warning">
 <p class="admonition-title">Not available in Trailer Profile filters yet</p>
 <p>Tag filters work in view filters only for now. A later version lets a Trailer Profile filter on tags.</p>

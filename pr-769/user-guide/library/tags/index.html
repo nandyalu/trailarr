@@ -3095,7 +3095,7 @@
 <li><strong>The details page of a media item</strong>: click <code>Add Tag</code>, type a name in the <code>New tag</code> box and click <code>Add</code>. Trailarr creates the tag and puts it on the item.</li>
 <li><strong>The Edit view of a library page</strong>: click <code>Tag</code>, select <code>New tag…</code> and type a name. Trailarr creates the tag and puts it on the selected items.</li>
 </ul>
-<p>A tag name can have at most 50 characters. Trailarr removes the spaces at the start and at the end, and changes each run of spaces to one space. The case of the letters does not make a different tag: <code>Reviewed</code> and <code>reviewed</code> are one tag. If you type the name of a tag that exists, Trailarr uses that tag.</p>
+<p>A tag name can have at most 50 characters. Trailarr removes the spaces at the start and at the end, and changes each run of spaces to one space. The case of the letters does not make a different tag: <code>Reviewed</code> and <code>reviewed</code> are one tag. On the details page and in the Edit view, if you type the name of a tag that exists, Trailarr uses that tag. In <strong>Settings &gt; Tags</strong>, Trailarr refuses the name and tells you that the tag exists.</p>
 <h2 id="tag-many-items-at-once">Tag many items at once</h2>
 <ol>
 <li>On the Home, Movies or Series page, click <code>Edit</code>. See <a href="../#edit-view">Edit View</a>.</li>
@@ -3144,7 +3144,7 @@
 <p>Go to <strong>Settings &gt; Tags</strong>.</p>
 <ul>
 <li><strong>Rename:</strong> click the pencil, type the new name and press <code>Enter</code>. The items keep the tag, and the views that use it keep working.</li>
-<li><strong>Delete:</strong> click the bin. The dialog says how many items have the tag. When you confirm, Trailarr deletes the tag and takes it off those items. Trailers and media items do not change. A view that filters on the deleted tag then matches no item, and the filter editor shows the tag as <code>Deleted [id]</code>. Edit or delete that view.</li>
+<li><strong>Delete:</strong> click the bin. The dialog says how many items have the tag. When you confirm, Trailarr deletes the tag and takes it off those items. Trailers and media items do not change. The filter editor shows the deleted tag as <code>Deleted [id]</code>. No item has a deleted tag, so a <code>Contains</code> filter on it matches no item, and a <code>Not Contains</code> filter on it matches every item. Edit or delete the views that use it.</li>
 </ul>
 
 
