@@ -171,6 +171,31 @@ def __record_download_facts(media: MediaRead):
     return None
 
 
+def _video_name(
+    media: MediaRead, video_id: str, video_info: VideoInfo | None
+) -> str:
+    """The name of the video, for the `{video_name}` placeholder (#763).
+
+    The known videos list comes first: TMDB names each video ("Official
+    Trailer", "New Trailer"). Then the title that yt-dlp wrote into the
+    file, which a profile with `Embed Metadata` on has. Empty when Trailarr
+    knows no name.
+    """
+    try:
+        for video in video_manager.read_for_media(media.id):
+            if video.video_id == video_id and video.name:
+                return video.name
+    except Exception as e:
+        logger.warning(
+            f"Trailarr could not read the known videos of '{media.title}'."
+            f" The file name uses the title in the file. Error: {e}",
+            **logger.media(media.id),
+        )
+    # The name only labels the file, so a missing title never stops the
+    # download.
+    return str(getattr(video_info, "title", "") or "")
+
+
 def __download_and_verify_trailer(
     media: MediaRead,
     video_id: str,
@@ -366,7 +391,12 @@ async def download_trailer(
         )
         # Move the trailer to the media folder (create subfolder if needed)
         final_path = trailer_file.move_trailer_to_folder(
-            output_file, media, profile, video_info, video_id=video_id
+            output_file,
+            media,
+            profile,
+            video_info,
+            video_id=video_id,
+            video_name=_video_name(media, video_id, video_info),
         )
         # Record the download in the database
         recorded = await record_new_trailer_download(

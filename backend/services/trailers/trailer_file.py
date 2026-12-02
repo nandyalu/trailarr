@@ -98,6 +98,18 @@ def _extract_video_details(video_info: VideoInfo) -> tuple[int, str, str]:
     return resolution, video_codec, audio_codec
 
 
+def _clean_video_name(video_name: str) -> str:
+    """Make the name of a video safe for a file or folder name.
+
+    A name can have a character that a file system refuses, or a '/' that
+    would make a folder, such as 'Part 1/2'. It gets the clean-up that the
+    whole file name gets.
+    """
+    if not video_name:
+        return ""
+    return normalize_filename(video_name).strip()
+
+
 def get_trailer_filename(
     media: MediaRead,
     profile: TrailerProfileRead,
@@ -106,6 +118,7 @@ def get_trailer_filename(
     video_info: VideoInfo | None = None,
     *,
     video_id: str = "",
+    video_name: str = "",
 ) -> str:
     """Get the trailer filename based on app settings. \n
     Args:
@@ -116,7 +129,9 @@ def get_trailer_filename(
         video_info (VideoInfo | None): Actual downloaded video info for
             accurate naming. Falls back to profile settings if None.
         video_id (str): The YouTube id of the video being downloaded, for
-            the `{youtube_id}` token. Empty when it is not known. \n
+            the `{youtube_id}` token. Empty when it is not known.
+        video_name (str): The name of the video, for the `{video_name}`
+            token. Empty when it is not known. \n
     Returns:
         str: Trailer filename."""
     if increment_index == 1:
@@ -139,6 +154,7 @@ def get_trailer_filename(
     title_opts["media_filename"] = Path(media.media_filename).stem
     title_opts["is_movie"] = "movie" if media.is_movie else "series"
     title_opts["youtube_id"] = video_id or ""
+    title_opts["video_name"] = _clean_video_name(video_name)
     # A missing TMDB or TVDB id writes nothing, not 'None'.
     for key in ("tmdb_id", "tvdb_id"):
         title_opts[key] = title_opts.get(key) or ""
@@ -211,6 +227,7 @@ def get_trailer_path(
     video_info: VideoInfo | None = None,
     *,
     video_id: str = "",
+    video_name: str = "",
 ) -> str:
     """Get the destination path for the trailer file. \n
     Checks if <new_title> - Trailer-trailer<ext> exists in the destination folder. \n
@@ -228,7 +245,9 @@ def get_trailer_path(
         increment_index (int): Index to increment the trailer number.
         video_info (VideoInfo | None): Actual downloaded video info.
         video_id (str): The YouTube id of the video, for the
-            `{youtube_id}` token. Empty when it is not known. \n
+            `{youtube_id}` token. Empty when it is not known.
+        video_name (str): The name of the video, for the `{video_name}`
+            token. Empty when it is not known. \n
     Returns:
         str: Destination path for the trailer file."""
     if increment_index == 1:
@@ -246,7 +265,13 @@ def get_trailer_path(
 
     # Format the title to get the new filename
     filename = get_trailer_filename(
-        media, profile, _ext, increment_index, video_info, video_id=video_id
+        media,
+        profile,
+        _ext,
+        increment_index,
+        video_info,
+        video_id=video_id,
+        video_name=video_name,
     )
 
     # Get the destination path
@@ -264,6 +289,7 @@ def get_trailer_path(
             increment_index + 1,
             video_info,
             video_id=video_id,
+            video_name=video_name,
         )
     logger.debug(
         f"The path of the"
@@ -280,6 +306,7 @@ def move_trailer_to_folder(
     video_info: VideoInfo | None = None,
     *,
     video_id: str = "",
+    video_name: str = "",
 ) -> str:
     """Move the trailer file to the specified folder.
     Args:
@@ -289,6 +316,8 @@ def move_trailer_to_folder(
         video_info (VideoInfo | None): Actual downloaded video info.
         video_id (str): The YouTube id of the video, for the
             `{youtube_id}` token. Empty when it is not known.
+        video_name (str): The name of the video, for the `{video_name}`
+            token. Empty when it is not known.
     Raises:
         FileNotFoundError: If the trailer file is not found at the source path.
         FolderPathEmptyError: If the media folder path is empty.
@@ -351,6 +380,7 @@ def move_trailer_to_folder(
         title_opts["media_filename"] = Path(media.media_filename).stem
         title_opts["is_movie"] = "movie" if media.is_movie else "series"
         title_opts["youtube_id"] = video_id or ""
+        title_opts["video_name"] = _clean_video_name(video_name)
         # A missing TMDB or TVDB id writes nothing, not 'None'.
         for key in ("tmdb_id", "tvdb_id"):
             title_opts[key] = title_opts.get(key) or ""
@@ -399,6 +429,7 @@ def move_trailer_to_folder(
             profile,
             video_info=video_info,
             video_id=video_id,
+            video_name=video_name,
         )
     )
     logger.debug(
