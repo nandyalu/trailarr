@@ -24,7 +24,7 @@
       
       
       <link rel="icon" href="https://raw.githubusercontent.com/nandyalu/trailarr/main/assets/images/trailarr-48.png">
-      <meta name="generator" content="zensical-0.0.74">
+      <meta name="generator" content="zensical-0.1.1">
     
     
       
@@ -35,7 +35,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.ebb7f775.min.css">
       
         
           
@@ -2771,6 +2771,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Views">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tmdb-badge" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        TMDB badge
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3046,6 +3063,9 @@
 <p>A media item can have more than one trailer, one per profile, so the Trailers group shows one block per trailer. The Expanded view shows one row of tags per trailer below the tags of the media item, and the Table view stacks one line per trailer inside each trailer column, in the same order in every column, newest first. A media item with no trailer shows a dash. At most three trailers show per card or cell, then a <code>+N more</code> line that opens the media details page. The count field counts every trailer.</p>
 <p><a class="glightbox" data-type="image" data-width="100%" href="library-view-expanded.png"><img alt="Library - Expanded view" src="library-view-expanded.png" /></a></p>
 <p>No trailer field shows until you turn it on. The field choice is kept per browser, in the same place as before <code>v0.14.0</code>, so a choice you made earlier stays.</p>
+<h3 id="tmdb-badge">TMDB badge</h3>
+<p><span class="twemoji golden" title="Added in v0.14.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0143-december-1-2026">v0.14.3</a></p>
+<p>A media item shows a <strong>TMDB</strong> badge when its trailer is a video that TMDB lists for the item. The Poster and Expanded views show the badge next to the status icon, and the Table view shows it after the title. The badge needs a <a href="../settings/tmdb/">TMDB API key</a>, because without one Trailarr does not know the TMDB list. The badge says only that TMDB lists the video: a profile with a <a href="../settings/profiles/settings/general/#trailer-language">Trailer Language</a> can still replace a TMDB trailer in another language. See <a href="../settings/tmdb/#upgrade-an-existing-library">Upgrade an existing library</a>.</p>
 <h2 id="sorting">Sorting</h2>
 <p><a class="glightbox" data-type="image" data-width="100%" href="library-sorting.png"><img alt="Library - Sorting" src="library-sorting.png" /></a></p>
 <p>Media items in the view can be sorted using the following options:</p>
@@ -3082,6 +3102,11 @@ When any downloads are not linked to a profile, the media pages show a banner ("
 <p class="admonition-title">Downloads that keep failing</p>
 <p><span class="twemoji golden" title="Added in v0.13.1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0131-october-4-2026">v0.13.1</a>
 When a download fails on two task runs or more, the media pages show a banner ("N media items have a trailer download that keeps failing") with a <strong>Review</strong> button, and the <strong>Failing Downloads</strong> quick filter appears in the filter dropdown. Open an item: the <a href="media-details/#download-profiles-section">Download Profiles</a> section shows the reason of the last failure and, when Trailarr knows it, the fix. After you fix the cause, download the item again from its page, or select the items and use the batch <strong>Download</strong>: a manual download does not wait for the next retry. An item leaves the banner when a download succeeds, when you unmonitor it, or when no profile matches it any more.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Trailers that the TMDB upgrade skips</p>
+<p><span class="twemoji golden" title="Added in v0.14.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0143-december-1-2026">v0.14.3</a>
+Before <code>v0.10.0</code>, Trailarr turned off monitoring after each download, so in an older library most items with a trailer are not monitored. <a href="../settings/profiles/settings/general/#upgrade-to-tmdb">Upgrade To TMDB</a> skips an item that is not monitored. When an upgrade profile matches such items, the media pages show a banner ("N media items have a trailer but are not monitored, so Upgrade To TMDB Trailer skips them"). Click <strong>Monitor them</strong>, read what the banner says the next run does, and click <strong>Confirm</strong>. Click <strong>Dismiss</strong> to hide the banner in this browser. See <a href="../settings/tmdb/#upgrade-an-existing-library">Upgrade an existing library</a>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -3308,7 +3333,7 @@ The filter button reads <code>2789 / 3746</code>. The first number is how many m
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.annotate","content.code.copy","content.code.select","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.preview","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","search.highlight","search.suggest","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3cb411a8.min.js"></script>
       
         <script src="../../copyright-year.js"></script>
       

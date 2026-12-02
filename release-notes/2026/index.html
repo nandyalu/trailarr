@@ -24,7 +24,7 @@
       
       
       <link rel="icon" href="https://raw.githubusercontent.com/nandyalu/trailarr/main/assets/images/trailarr-48.png">
-      <meta name="generator" content="zensical-0.0.74">
+      <meta name="generator" content="zensical-0.1.1">
     
     
       
@@ -35,7 +35,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.ebb7f775.min.css">
       
         
           
@@ -2499,6 +2499,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v0143-december-1-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.14.3</strong> - <em>December 1, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v0142-november-5-2026" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3181,6 +3192,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v0143-december-1-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.14.3</strong> - <em>December 1, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v0142-november-5-2026" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3659,6 +3681,48 @@
 
   <h1>2026</h1>
 
+<h2 id="v0143-december-1-2026"><strong>v0.14.3</strong> - <em>December 1, 2026</em></h2>
+<p><strong>What's New:</strong> ✨</p>
+<ul>
+<li>
+<p><strong>A TMDB badge marks a TMDB trailer</strong> — the library pages and the Downloads section of the media details page show a <code>TMDB</code> badge on a trailer that TMDB lists for its item, so you can see which trailers the upgrade keeps — see <a href="../../user-guide/library/#tmdb-badge">TMDB badge</a>. Thanks <a href="https://github.com/bossanova808">@bossanova808</a> for the detailed feedback! (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong>Trailarr does not add a video that TMDB lists already</strong> — when you add a video that TMDB lists for the item, a note below the <code>Add a video</code> box tells you to download it from the Known videos list; Trailarr keeps the TMDB entry, so its download keeps the <code>TMDB</code> badge — see <a href="../../user-guide/library/media-details/#add-a-video">Add a video</a>. (<a href="https://github.com/nandyalu/trailarr/pull/748">#748</a>)</p>
+</li>
+</ul>
+<p><strong>Bug Fixes:</strong> 🐛</p>
+<ul>
+<li>
+<p><strong><code>Upgrade To TMDB</code> reaches an older library</strong> — before v0.10.0, Trailarr turned off monitoring after each download, and the upgrade skips an item that is not monitored, so in an older library it replaced nothing; the library pages now show a banner that monitors these items when you confirm — see <a href="../../user-guide/settings/tmdb/#upgrade-an-existing-library">Upgrade an existing library</a>. Thanks <a href="https://github.com/bossanova808">@bossanova808</a>! (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong>The monitor button shows on an item that has a trailer</strong> — the media details page showed only the downloaded icon for such an item, so you could change its monitoring only in the Edit view of the library pages — see <a href="../../user-guide/library/media-details/#monitor-unmonitor">Monitor / UnMonitor</a>. (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong>The Download dialog selects a profile that matches the item</strong> — it always selected the first profile, so a series got <code>Movie Trailers</code>; the profiles whose filters match the item now come first, and the others say that they do not match — see <a href="../../user-guide/library/media-details/#download">Download</a>. (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong><code>Download</code> takes the video that you typed</strong> — a link in the <code>Add a video</code> box was ignored until you clicked <code>Add</code>, so <code>Download</code> got a different video; it now adds the video first and then downloads it — see <a href="../../user-guide/library/media-details/#download">Download</a>. (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong>The Download Profiles section is correct for an unmonitored item</strong> — it said that the Refresh Video Lists task would ask TMDB about the item, in a sentence that stopped after "will", but that task skips an item that is not monitored; the row now says that the upgrade skips the item until you monitor it — see <a href="../../user-guide/library/media-details/#download-profiles-section">Download Profiles Section</a>. (<a href="https://github.com/nandyalu/trailarr/issues/707">#707</a>)</p>
+</li>
+<li>
+<p><strong>A failed copy no longer leaves an empty trailer</strong> — when the media folder was on another file system, a copy that stopped part of the way left an empty or short file, and Trailarr recorded it as a good download with the size of the full trailer; Trailarr now checks the size of the copy, copies the file one more time, and reports a failed download if the copy is still not complete, and the <code>Cleanup</code> task deletes an empty trailer that an older version left, so that the next download run gets it again — see <a href="../../user-guide/tasks/#trailer-cleanup">Trailer Cleanup</a>. Thanks <a href="https://github.com/h3x89">@h3x89</a> for the detailed report and for finding the cause! (<a href="https://github.com/nandyalu/trailarr/issues/705">#705</a>)</p>
+</li>
+<li>
+<p><strong>Trailarr stops at once during the pause between two downloads</strong> — the download tasks pause for up to 11 minutes between two downloads, and the pause did not stop when Trailarr stopped; the process stayed up until the pause ended, so <code>docker stop</code> waited for its timeout and then killed Trailarr; Trailarr now ends the pause when a stop is requested, and the container stops in about one second. Thanks <a href="https://github.com/kris-anderson">@kris-anderson</a> for the detailed report and the fix! (<a href="https://github.com/nandyalu/trailarr/issues/753">#753</a>, <a href="https://github.com/nandyalu/trailarr/pull/754">#754</a>)</p>
+</li>
+<li>
+<p><strong><code>Remove Silence</code> uses less time and memory</strong> — the silence detection decoded each video frame of the trailer, but it reads only the audio; for a 1080p trailer, this used 15 to 38 seconds of CPU time and about 100 MB of memory; Trailarr now skips the video in this step, and the detection takes less than one second. Thanks <a href="https://github.com/kris-anderson">@kris-anderson</a> for finding the cause and the fix! (<a href="https://github.com/nandyalu/trailarr/pull/761">#761</a>)</p>
+</li>
+</ul>
+<p><strong>Other Changes:</strong> ⚙️</p>
+<ul>
+<li><strong>Dependency updates</strong> — Apprise moves to 2.2.0, which adds 12 notification services (<a href="https://github.com/nandyalu/trailarr/pull/751">#751</a>). FastAPI moves to 0.165.0 (<a href="https://github.com/nandyalu/trailarr/pull/757">#757</a>), SQLModel moves to 0.0.49 (<a href="https://github.com/nandyalu/trailarr/pull/756">#756</a>), and Angular moves to 22.3.2.</li>
+</ul>
+<hr />
 <h2 id="v0142-november-5-2026"><strong>v0.14.2</strong> - <em>November 5, 2026</em></h2>
 <p><strong>Bug Fixes:</strong> 🐛</p>
 <ul>
@@ -4945,7 +5009,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.annotate","content.code.copy","content.code.select","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.preview","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","search.highlight","search.suggest","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3cb411a8.min.js"></script>
       
         <script src="../../copyright-year.js"></script>
       
