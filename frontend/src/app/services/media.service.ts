@@ -605,6 +605,7 @@ export class MediaService {
    * @returns {Observable<any>} The response from the server.
    */
   deleteMediaVideo(mediaID: number, videoID: string): Observable<any> {
-    return this.httpClient.delete(`${this.mediaUrl}${mediaID}/videos/${videoID}`);
+    const params = new HttpParams().set('video_id', videoID);
+    return this.httpClient.delete(`${this.mediaUrl}${mediaID}/videos`, {params});
   }
 }

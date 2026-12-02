@@ -15,20 +15,31 @@ from app_logger import ModuleLogger
 _POLL_SECONDS = 0.5
 
 
+# Standard YouTube video IDs are always 11 URL-safe base64 characters.
+YOUTUBE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_YOUTUBE_URL_PATTERN = re.compile(
+    r"^.*?(youtu\.be\/|\/v\/|\/u\/\w\/|\/embed\/|\/shorts\/|\/live\/|watch\?v=|\&v=)([^#\&\?\/\s]*).*",
+    re.IGNORECASE,
+)
+
+
+def is_valid_youtube_id(video_id: str) -> bool:
+    """Return True when `video_id` is a valid 11-character YouTube video ID."""
+    return bool(video_id and YOUTUBE_ID_PATTERN.match(video_id))
+
+
 def extract_youtube_id(url: str) -> str | None:
     """Extract youtube video id from url. \n
     Args:
         url (str): URL of the youtube video. \n
     Returns:
         str|None: Youtube video id / None if invalid URL."""
-    regex = re.compile(
-        r"^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*"
-    )
-    match = regex.match(url)
-    if match and len(match.group(2)) == 11:
-        return match.group(2)
-    else:
+    if not url:
         return None
+    match = _YOUTUBE_URL_PATTERN.match(url)
+    if match and is_valid_youtube_id(match.group(2)):
+        return match.group(2)
+    return None
 
 
 async def sleep_between_downloads(
