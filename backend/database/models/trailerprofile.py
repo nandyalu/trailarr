@@ -57,6 +57,7 @@ VALID_FILE_DICT = {
     "vcodec": "video_format",
     "video_type": "video_type",
     "youtube_id": "youtube_id",
+    "video_name": "video_name",
 }
 
 # The largest `Maximum Duration` a profile can ask for, in seconds. It was

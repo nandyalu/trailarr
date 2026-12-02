@@ -55,6 +55,9 @@ class VideoInfo(BaseModel):
     streams: list[StreamInfo]
     youtube_id: str | None = None
     youtube_channel: str = "unknownchannel"
+    # The title that yt-dlp writes into the file when the profile embeds
+    # metadata: the YouTube title of the video. Empty when the file has none.
+    title: str = ""
     created_at: datetime
     updated_at: datetime
 
@@ -91,7 +94,7 @@ def get_media_info(file_path: str) -> VideoInfo | None:
     """
     entries_required = (
         "format=format_name,duration,size,bit_rate :"
-        " format_tags=comment,purl,artist,description,synopsis,YouTube,youtube_id,creation_time"
+        " format_tags=comment,purl,artist,description,synopsis,YouTube,youtube_id,creation_time,title"
         " : stream=index,codec_type,codec_name,coded_height,coded_width,channels,sample_rate"
         " : stream_tags=language,duration,name"
     )
@@ -128,14 +131,18 @@ def get_media_info(file_path: str) -> VideoInfo | None:
         # Extract YouTube ID from format tags
         youtube_id = None
         youtube_channel = "unknownchannel"
+        title = ""
         for tag_key, tag_value in format_tags.items():
+            if tag_key.lower().strip() == "title":
+                # A title is not a place to look for the YouTube id: a
+                # title of 11 letters reads as one.
+                title = (tag_value or "").strip()
+                continue
             if tag_key.lower().strip() == "artist":
                 youtube_channel = tag_value or "unknownchannel"
                 continue
             if not youtube_id:
                 youtube_id = extract_youtube_id(tag_value)
-            if youtube_id and youtube_channel != "unknownchannel":
-                break
 
         # Get file timestamps
         file_path_obj = Path(file_path)
@@ -158,6 +165,7 @@ def get_media_info(file_path: str) -> VideoInfo | None:
             bitrate=convert_bitrate(format.get("bit_rate", "0")),
             streams=[],
             youtube_id=youtube_id,
+            title=title,
             youtube_channel=youtube_channel,
             created_at=created_at,
             updated_at=updated_at,
