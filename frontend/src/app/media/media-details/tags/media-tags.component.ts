@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {catchError, firstValueFrom, of} from 'rxjs';
-import {normalizeTagName, Tag, TAG_NAME_MAX_LENGTH} from 'src/app/models/tag';
+import {normalizeTagName, Tag, TAG_NAME_MAX_LENGTH, tagNameKey} from 'src/app/models/tag';
 import {MediaService} from 'src/app/services/media.service';
 import {TagService} from 'src/app/services/tag.service';
 import {WebsocketService} from 'src/app/services/websocket.service';
@@ -47,12 +47,12 @@ export class MediaTagsComponent {
   /** Puts a tag on this item. */
   protected addTag(tagId: number, popover?: HTMLElement): void {
     popover?.hidePopover();
-    this.changeTag('tag', tagId);
+    this.changeTag('tag', tagId, this.mediaId());
   }
 
   /** Takes a tag off this item. */
   protected removeTag(tagId: number): void {
-    this.changeTag('untag', tagId);
+    this.changeTag('untag', tagId, this.mediaId());
   }
 
   /** Creates the tag typed into the popover, or finds it when a tag has
@@ -60,7 +60,10 @@ export class MediaTagsComponent {
   protected async createAndAddTag(popover?: HTMLElement): Promise<void> {
     const name = normalizeTagName(this.newTagName);
     if (!name || this.tagBusy()) return;
-    const existing = this.tagService.allTags.value().find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+    // The item that is open now. The user can move to the next item while
+    // the tag is created, and the tag must not go there (#769 review).
+    const mediaId = this.mediaId();
+    const existing = this.tagService.allTags.value().find((tag) => tagNameKey(tag.name) === tagNameKey(name));
     let tagId = existing?.id;
     if (tagId === undefined) {
       this.tagBusy.set(true);
@@ -74,12 +77,13 @@ export class MediaTagsComponent {
       this.tagBusy.set(false);
     }
     this.newTagName = '';
-    this.addTag(tagId, popover);
+    popover?.hidePopover();
+    this.changeTag('tag', tagId, mediaId);
   }
 
-  private changeTag(action: 'tag' | 'untag', tagId: number): void {
-    // The item that was open when the user clicked, even if they move on.
-    const mediaId = this.mediaId();
+  /** Changes the tag on the given item: the item that was open when the
+   * user clicked, even if they moved on since. */
+  private changeTag(action: 'tag' | 'untag', tagId: number, mediaId: number): void {
     this.tagBusy.set(true);
     this.mediaService
       .batchUpdate([mediaId], action, -1, tagId)

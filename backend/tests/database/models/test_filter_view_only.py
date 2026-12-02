@@ -206,3 +206,54 @@ class TestViewFiltersAcceptViewOnlyFields:
 def test_every_view_only_field_has_a_sample():
     """Keeps this test honest when a new view-only field is added."""
     assert {f[0] for f in VIEW_ONLY_SAMPLES} == VIEW_ONLY_COLS
+
+
+class TestAProfileFilterIsAlwaysAProfileFilter:
+    """#769 review: a profile whose filter said HOME skipped the
+    profile-only checks on create, and kept that on update."""
+
+    @pytest.mark.parametrize(
+        "field,condition,value",
+        [
+            ("download_count", FilterCondition.GREATER_THAN, "1"),
+            ("tags", FilterCondition.CONTAINS, "3"),
+        ],
+    )
+    def test_a_home_type_does_not_skip_the_check_on_create(
+        self, field, condition, value
+    ):
+        create = _profile_create([_filter(field, condition, value)])
+        create.customfilter.filter_type = FilterType.HOME
+        with pytest.raises(ValueError):
+            trailerprofile_manager.create_trailerprofile(create)
+
+    def test_a_home_type_does_not_skip_the_check_on_update(self):
+        profile = trailerprofile_manager.create_trailerprofile(
+            _profile_create(
+                [_filter("is_movie", FilterCondition.EQUALS, "true")]
+            )
+        )
+        create = TrailerProfileCreate.model_validate(
+            profile.model_dump()
+            | {
+                "customfilter": profile.customfilter.model_dump()
+                | {
+                    "filter_type": FilterType.HOME,
+                    "filters": [
+                        _filter(
+                            "tags", FilterCondition.CONTAINS, "3"
+                        ).model_dump()
+                    ],
+                }
+            }
+        )
+        with pytest.raises(ValueError, match="tags"):
+            trailerprofile_manager.update_trailerprofile(profile.id, create)
+
+    def test_a_created_profile_is_stored_as_a_profile_filter(self):
+        create = _profile_create(
+            [_filter("is_movie", FilterCondition.EQUALS, "true")]
+        )
+        create.customfilter.filter_type = FilterType.HOME
+        profile = trailerprofile_manager.create_trailerprofile(create)
+        assert profile.customfilter.filter_type == FilterType.TRAILER

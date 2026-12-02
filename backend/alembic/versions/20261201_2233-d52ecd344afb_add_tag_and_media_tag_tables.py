@@ -2,7 +2,11 @@
 
 A user puts tags on media items, such as "Reviewed", to record what they
 know about their own library. A tag name is unique with no attention to
-case, so "Reviewed" and "reviewed" are one tag.
+case, so "Reviewed" and "reviewed" are one tag. `name_key` holds the name
+in lower case for this rule, because SQLite NOCASE folds only ASCII.
+
+The tag table uses AUTOINCREMENT, so SQLite never gives a new tag the id
+of a deleted one. A saved view filter stores the tag id.
 
 The tables are new, so no table is copied. The index on `media_tag.tag_id`
 lets a tag count and a tag delete read only the rows of that tag. The
@@ -31,14 +35,14 @@ def upgrade() -> None:
     op.create_table(
         'tag',
         sa.Column('id', sa.Integer(), nullable=False),
-        sa.Column(
-            'name', sa.String(length=50, collation='NOCASE'), nullable=False
-        ),
+        sa.Column('name', sa.String(length=50), nullable=False),
+        sa.Column('name_key', sa.String(), nullable=False),
         sa.Column(
             'added_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False
         ),
         sa.PrimaryKeyConstraint('id', name=op.f('tag_pkc')),
-        sa.UniqueConstraint('name', name=op.f('uq_tag_name')),
+        sa.UniqueConstraint('name_key', name=op.f('uq_tag_name_key')),
+        sqlite_autoincrement=True,
     )
     op.create_table(
         'media_tag',

@@ -12,6 +12,7 @@ from database.models.trailerprofile import (
     TrailerProfileCreate,
     TrailerProfileRead,
 )
+from database.models.customfilter import FilterType
 from database.models.video_type import is_trailer_type
 from database.engine import write_session
 
@@ -35,6 +36,10 @@ def create_trailerprofile(
     Raises:
         ValidationError: If the input data is not valid.
     """
+    # The filter of a profile is always a profile filter. A request that
+    # says HOME here skipped the profile-only checks: the download fields
+    # and tags (#769 review).
+    trailerprofile_create.customfilter.filter_type = FilterType.TRAILER
     # Create a db TrailerProfile object
     db_trailerprofile = TrailerProfile.model_validate(trailerprofile_create)
     # Search YouTube starts off for a profile of another type than Trailer
