@@ -15,13 +15,14 @@ import database.manager.download as download_manager
 import database.manager.event as event_manager
 import database.manager.media as media_manager
 import database.manager.mediavideo as video_manager
-from database.models.mediavideo import MediaVideoRead
+from database.models.mediavideo import MediaVideoRead, VideoSource
 from database.models.event import EventSource
 from database.models.video_type import (
     DEFAULT_VIDEO_TYPE,
     is_trailer_type,
     normalize_video_type,
 )
+from exceptions import VideoListedByTmdbError
 from services.files.files_handler import FilesHandler
 
 logger = ModuleLogger("MediaService")
@@ -157,7 +158,16 @@ def add_video(
     Returns:
         MediaVideoRead: The row that was created, or the row that another
             source made for the same video and that now belongs to the user.
+
+    Raises:
+        VideoListedByTmdbError: TMDB lists the video for this item. Trailarr
+            keeps the TMDB row, so the TMDB badge of its download stays.
     """
+    if any(
+        v.video_id == video_id and v.source == VideoSource.TMDB
+        for v in video_manager.read_for_media(media_id)
+    ):
+        raise VideoListedByTmdbError(video_id)
     video_type = normalize_video_type(video_type)
     # The video that a download of this type took before the change, so
     # the event says what the user's choice replaced.

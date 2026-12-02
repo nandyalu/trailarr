@@ -51,6 +51,8 @@ The `YouTube Trailer ID` box of earlier versions is gone. Add a video to the [Kn
 !!! note ""
     Adding a video only stores it in Trailarr. It does not download it. Click `Download` on the row to get it now, or wait for the `Download Missing Trailers` task. {{ version_badge("upd", "0.14.3") }} The [Download](#download) button below the box adds a video that you typed and did not add yet, and then downloads it.
 
+{{ version_badge("add", "0.14.3") }} Trailarr does not add a video that TMDB lists for the item already. A note below the box says so. The video is in the [Known videos](#known-videos) list, so download it from its row. Trailarr keeps the TMDB entry so that the download shows the [TMDB badge](../index.md#tmdb-badge).
+
 The **type** says what the video is: a trailer, a teaser, a clip, a featurette, a behind-the-scenes video, bloopers or other. A profile uses the videos of its own [Video Type](../../settings/profiles/settings/general.md#video-type) only, so a featurette you add is for your featurette profile and never becomes the trailer.
 
 ### Search

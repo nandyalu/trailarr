@@ -462,6 +462,54 @@
   margin-top: 0.75rem;
 }
 
+/* Shown when the user typed a video that TMDB lists for this item. */
+.tmdb-listed-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  background-color: color-mix(in srgb, var(--color-info) 12%, transparent);
+  color: var(--color-on-surface);
+
+  > svg {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: var(--color-info);
+  }
+
+  > span {
+    flex: 1;
+  }
+}
+
+.tmdb-listed-close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: currentColor;
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+}
+
 /* The per-row download button: a circle, like the remove button, but it
    reads as the primary action of a row. */
 .known-video-download {

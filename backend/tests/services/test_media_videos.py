@@ -10,6 +10,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from database.models.mediavideo import VideoSource
+from exceptions import VideoListedByTmdbError
 from services import media as media_service
 
 PKG = "services.media"
@@ -73,6 +75,35 @@ class TestAddVideo:
         video_manager.read_candidates.side_effect = RuntimeError("db gone")
 
         media_service.add_video(7, "new_id")
+
+        video_manager.add_user_video.assert_called_once()
+
+
+class TestAVideoThatTmdbLists:
+    """Adding a video that TMDB lists would turn its row into a USER row,
+    and TMDB refreshes never take a USER row back. The TMDB badge of its
+    download would go away (#748). Trailarr refuses instead."""
+
+    def test_a_tmdb_video_is_refused_and_nothing_changes(self, managers):
+        _, video_manager, event_manager = managers
+        video_manager.read_for_media.return_value = [
+            MagicMock(video_id="tmdb1", source=VideoSource.TMDB)
+        ]
+
+        with pytest.raises(VideoListedByTmdbError):
+            media_service.add_video(7, "tmdb1")
+
+        video_manager.add_user_video.assert_not_called()
+        event_manager.track_youtube_id_changed.assert_not_called()
+
+    def test_a_video_from_another_source_is_taken_over(self, managers):
+        _, video_manager, _ = managers
+        video_manager.read_for_media.return_value = [
+            MagicMock(video_id="arr1", source=VideoSource.ARR),
+            MagicMock(video_id="tmdb1", source=VideoSource.TMDB),
+        ]
+
+        media_service.add_video(7, "arr1")
 
         video_manager.add_user_video.assert_called_once()
 

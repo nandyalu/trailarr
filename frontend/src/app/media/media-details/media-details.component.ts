@@ -172,6 +172,16 @@ export class MediaDetailsComponent {
   /** The type of the video being added. */
   newVideoType: string = DEFAULT_VIDEO_TYPE;
 
+  /** Set when the user typed a video that TMDB lists for this item.
+   * Trailarr keeps the TMDB row, so the TMDB badge of its download stays.
+   * The note goes away when the user changes the link or the item. */
+  readonly tmdbListedNotice = signal<string | null>(null);
+
+  private readonly clearTmdbNoticeEffect = effect(() => {
+    this.mediaId();
+    this.tmdbListedNotice.set(null);
+  });
+
   mediaDataChangeEffect = effect(() => {
     const media = this.selectedMedia();
     if (media) {
@@ -379,14 +389,21 @@ export class MediaDetailsComponent {
     if (!url) {
       return;
     }
+    this.tmdbListedNotice.set(null);
     this.webSocketService.showToast('Saving your video...');
     this.isLoadingDownload.set(true);
     this.mediaService
       .addMediaVideo(this.mediaId(), url, this.videoLanguage.trim(), this.newVideoType)
       .pipe(
         catchError((error) => {
-          this.webSocketService.showToast(error.error?.detail || 'Could not add the video.', 'Error');
           this.isLoadingDownload.set(false);
+          if (error.status === 409) {
+            // TMDB lists this video for the item. It is in Known videos
+            // already, so the note points there and nothing downloads.
+            this.tmdbListedNotice.set(error.error?.detail || 'TMDB lists this video for this item already.');
+          } else {
+            this.webSocketService.showToast(error.error?.detail || 'Could not add the video.', 'Error');
+          }
           return of(null);
         }),
       )
