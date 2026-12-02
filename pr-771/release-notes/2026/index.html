@@ -3744,7 +3744,12 @@
 </ul>
 <p><strong>Bug Fixes:</strong> 🐛</p>
 <ul>
-<li><strong>H.265 MP4 trailers play on Apple devices</strong> — ffmpeg tagged H.265 video in an MP4 file as <code>hev1</code>, and Apple players (QuickTime, Apple TV, iPhone and Mac) then played the sound with no picture; Trailarr now tags this video as <code>hvc1</code>, which every player can show — see <a href="../../user-guide/settings/profiles/settings/video/#video-format">Video Format</a>. Thanks <a href="https://github.com/smidley">@smidley</a> for the detailed report and the fix! (<a href="https://github.com/nandyalu/trailarr/issues/760">#760</a>)</li>
+<li>
+<p><strong>H.265 MP4 trailers play on Apple devices</strong> — ffmpeg tagged H.265 video in an MP4 file as <code>hev1</code>, and Apple players (QuickTime, Apple TV, iPhone and Mac) then played the sound with no picture; Trailarr now tags this video as <code>hvc1</code>, which every player can show — see <a href="../../user-guide/settings/profiles/settings/video/#video-format">Video Format</a>. Thanks <a href="https://github.com/smidley">@smidley</a> for the detailed report and the fix! (<a href="https://github.com/nandyalu/trailarr/issues/760">#760</a>)</p>
+</li>
+<li>
+<p><strong>A known video with a bad id can be removed</strong> — the <code>Add a video</code> box kept any text of 11 characters or more, so a pasted <code>yt-dlp</code> command became a known video, and its remove button then failed with <code>Method Not Allowed</code>; the box now takes only a YouTube link or an 11-character video id, and the remove button works for every known video, also one that an older version saved — see <a href="../../user-guide/library/media-details/#add-a-video">Add a video</a>. Thanks to the Discord user who reported it!</p>
+</li>
 </ul>
 <p><strong>Other Changes:</strong> ⚙️</p>
 <ul>
