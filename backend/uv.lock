@@ -1414,7 +1414,7 @@ wheels = [
 
 [[package]]
 name = "mkdocs-git-revision-date-localized-plugin"
-version = "1.7.0"
+version = "1.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "babel" },
@@ -1423,9 +1423,9 @@ dependencies = [
     { name = "packaging" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2c/40/4c4be137c1365f1f158c92a8a6d78f54590c4764409928f9ce93b32a556b/mkdocs_git_revision_date_localized_plugin-1.7.0.tar.gz", hash = "sha256:5ab222ea025342c797d9323c13ab1d65c80e20f7e9fcaaff156356e520879ff0", size = 84647, upload-time = "2026-11-09T11:06:02.933Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cc/25/bcca8e00580fe2d9fce451a66c61052d2111be15c8ec4e348449ceb0ec94/mkdocs_git_revision_date_localized_plugin-1.7.2.tar.gz", hash = "sha256:3e5963dce2e52c7ba3cb5de6e7a10d1f7836f275599df05b5ec2d587bed4e270", size = 84993, upload-time = "2026-11-26T13:25:46.473Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/4d/2a3c1dfc1b9c47a5d24d37e6b58dcdc7f55238d1ea2e1b80e9a88e5f9529/mkdocs_git_revision_date_localized_plugin-1.7.0-py3-none-any.whl", hash = "sha256:b6ac037275056dec3ab4227c51e6fde443299defebf13da852c877206f4f8625", size = 31813, upload-time = "2026-11-09T11:06:01.611Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/51/17aef8cbe1a8f0a0470ca8d83d7def7f2381b89615bbddef1879f6f1f914/mkdocs_git_revision_date_localized_plugin-1.7.2-py3-none-any.whl", hash = "sha256:b875c5c3206261adb88ac97974212d87f16c1f47e90deb865c840cb58a3116d5", size = 31914, upload-time = "2026-11-26T13:25:45.098Z" },
 ]
 
 [[package]]
@@ -2603,7 +2603,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "aioresponses", specifier = "==0.7.9" },
-    { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.7.0" },
+    { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.7.2" },
     { name = "mkdocs-github-changelog", specifier = "==0.1.1" },
     { name = "mkdocs-glightbox", specifier = "==0.5.3" },
     { name = "pytest", specifier = "==9.2.0" },
@@ -2613,7 +2613,7 @@ dev = [
     { name = "zensical", specifier = "==0.1.1" },
 ]
 docs = [
-    { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.7.0" },
+    { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.7.2" },
     { name = "mkdocs-glightbox", specifier = "==0.5.3" },
     { name = "zensical", specifier = "==0.1.1" },
 ]
