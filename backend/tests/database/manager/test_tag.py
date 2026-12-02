@@ -89,6 +89,12 @@ class TestNames:
         with pytest.raises(ItemExistsError, match=f"'Été {base}' exists"):
             tag_manager.create(TagCreate(name=f"été {base}"))
 
+    @pytest.mark.parametrize("bad", [None, 123, [], {}])
+    def test_a_name_that_is_not_text_is_refused(self, bad):
+        """#769 review: `{"name": null}` made a tag named 'None'."""
+        with pytest.raises(ValidationError):
+            TagCreate(name=bad)
+
     @pytest.mark.parametrize("bad", ["", "   ", "x" * 51])
     def test_an_empty_or_long_name_is_refused(self, bad):
         with pytest.raises(ValidationError):
@@ -234,6 +240,12 @@ class TestTheTagsFilter:
         [
             (FilterCondition.CONTAINS, "reviewed"),
             (FilterCondition.CONTAINS, "0"),
+            # #769 review: int() takes these, but the frontend compares
+            # the text with the id, so only the plain form is valid.
+            (FilterCondition.CONTAINS, "1_0"),
+            (FilterCondition.CONTAINS, "01"),
+            (FilterCondition.CONTAINS, " 1 "),
+            (FilterCondition.CONTAINS, "+1"),
             (FilterCondition.STARTS_WITH, "3"),
         ],
     )

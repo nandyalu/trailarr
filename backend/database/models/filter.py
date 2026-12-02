@@ -324,14 +324,16 @@ def _validate_tag_filter(filter: "Filter") -> None:
         FilterCondition.IS_NOT_EMPTY,
     ]:
         return
-    try:
-        tag_id = int(filter.filter_value)
-    except (TypeError, ValueError):
+    # Only the plain form of an id: '12'. Python int() also takes '1_0',
+    # '01' and ' 1 ', which the frontend reads as no tag or as a deleted
+    # tag, because it compares the text with the id (#769 review).
+    value = str(filter.filter_value)
+    if not (value.isascii() and value.isdigit()) or value != str(int(value)):
         raise ValueError(
             f"Invalid filter_value for {filter.filter_by}:"
             f" {filter.filter_value}. Must be the id of a tag."
         )
-    if tag_id <= 0:
+    if int(value) <= 0:
         raise ValueError(
             f"Invalid filter_value for {filter.filter_by}:"
             f" {filter.filter_value}. Must be the id of a tag."

@@ -26,7 +26,7 @@
       [(ngModel)]="newName"
       (keydown.enter)="create()"
     />
-    <button class="btn primary" [disabled]="!newName.trim() || busy()" (click)="create()">
+    <button class="btn primary" [disabled]="!newName().trim() || busy()" (click)="create()">
       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
         <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
       </svg>
@@ -48,6 +48,7 @@
             aria-label="Tag name"
             [maxlength]="maxLength"
             [(ngModel)]="editName"
+            [disabled]="busy()"
             (keydown.enter)="saveRename(tag)"
             (keydown.escape)="cancelRename()"
           />
@@ -87,7 +88,10 @@
           Delete the tag <strong>{{ tag.name }}</strong>? Trailarr takes it off {{ tag.media_count }}
           {{ tag.media_count === 1 ? 'media item' : 'media items' }}.
         </p>
-        <p>A view that filters on this tag then matches nothing. Trailers and media items are not changed.</p>
+        <p>
+          A view that needs this tag (Contains) then matches no item, and a view that leaves it out (Not Contains) matches every item.
+          Trailers and media items are not changed.
+        </p>
       }
     </div>
     <div class="app-dialog-footer">

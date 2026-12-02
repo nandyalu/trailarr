@@ -48,8 +48,21 @@ export class TagSelectDialogComponent {
     return all;
   });
 
-  /** The chosen tag. A new tag in `tag` mode when there are no tags. */
-  protected readonly selectedTagId = linkedSignal(() => this.tags()[0]?.id ?? (this.mode() === 'tag' ? NEW_TAG_ID : -1));
+  /** The chosen tag. A new tag in `tag` mode when there are no tags.
+   *
+   * The tag list reloads on every media or tag change, also while the
+   * dialog is open. The choice of the user stays while it is still in the
+   * list, so a reload does not close the name box or switch the tag
+   * (#769 review). */
+  protected readonly selectedTagId = linkedSignal<Tag[], number>({
+    source: this.tags,
+    computation: (tags, previous) => {
+      const chosen = previous?.value;
+      if (chosen === NEW_TAG_ID && this.mode() === 'tag') return NEW_TAG_ID;
+      if (chosen !== undefined && tags.some((tag) => tag.id === chosen)) return chosen;
+      return tags[0]?.id ?? (this.mode() === 'tag' ? NEW_TAG_ID : -1);
+    },
+  });
   protected readonly newTagName = signal('');
   protected readonly error = signal('');
   protected readonly saving = signal(false);

@@ -11,18 +11,20 @@
         </button>
       </span>
     }
-    <button class="tag-add" popovertarget="addTagPopover" [disabled]="tagBusy()" title="Add a tag">
+    <button class="tag-add" [attr.popovertarget]="popoverId()" [disabled]="tagBusy()" title="Add a tag">
       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
         <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
       </svg>
       Add Tag
     </button>
-    <div id="addTagPopover" popover="auto" class="popover tag-popover" #addTagPopover>
-      <div class="dropdown-list" role="listbox" aria-label="Tags">
-        @for (tag of addableTags(); track tag.id) {
-          <button role="option" [attr.aria-selected]="false" (click)="addTag(tag.id, addTagPopover)">{{ tag.name }}</button>
-        }
-      </div>
+    <div [id]="popoverId()" popover="auto" class="popover tag-popover" #addTagPopover>
+      @if (addableTags().length) {
+        <div class="dropdown-list" role="listbox" aria-label="Tags">
+          @for (tag of addableTags(); track tag.id) {
+            <button role="option" [attr.aria-selected]="false" [disabled]="tagBusy()" (click)="addTag(tag.id, addTagPopover)">{{ tag.name }}</button>
+          }
+        </div>
+      }
       <div class="tag-new">
         <input
           type="text"
@@ -32,7 +34,7 @@
           [(ngModel)]="newTagName"
           (keydown.enter)="createAndAddTag(addTagPopover)"
         />
-        <button class="primary" [disabled]="!newTagName.trim() || tagBusy()" (click)="createAndAddTag(addTagPopover)">Add</button>
+        <button class="primary" [disabled]="!newTagName().trim() || tagBusy()" (click)="createAndAddTag(addTagPopover)">Add</button>
       </div>
     </div>
   </div>
