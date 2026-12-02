@@ -345,6 +345,8 @@ def add_user_video(
     ).first()
     now = _now()
     if existing is not None:
+        # `services.media.add_video` refuses a TMDB row before it gets
+        # here, so that the TMDB badge of its download stays (#748).
         existing.source = VideoSource.USER
         # The person says what the video is. A trailer that TMDB listed
         # can be the featurette they want, and their choice wins.
