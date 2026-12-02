@@ -52,7 +52,18 @@
 }
 
 .media-header-button {
+  // Native buttons, so keyboard users can reach every action (#769
+  // review). Clear the browser button look.
+  border: none;
+  background: transparent;
+  font-family: inherit;
   display: flex;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
   align-items: center;
   font-size: 0.875rem;
   font-weight: 500;

@@ -10,6 +10,7 @@ import {FailingDownload, mapFailingDownloads, mapUnmonitoredUpgrades, Unmonitore
 import {mapMediaPending, MediaPendingView} from '../models/pending';
 import {CustomfilterService} from './customfilter.service';
 import {ProfileService} from './profile.service';
+import {TagService} from './tag.service';
 import {WebsocketService} from './websocket.service';
 
 /** The localStorage key that remembers a closed unmonitored-upgrades banner. */
@@ -33,6 +34,7 @@ export class MediaService {
   private readonly customfilterService = inject(CustomfilterService);
   private readonly webSocketService = inject(WebsocketService);
   private readonly profileService = inject(ProfileService);
+  private readonly tagService = inject(TagService);
 
   private mediaUrl = environment.apiUrl + environment.media;
   private filesUrl = environment.apiUrl + environment.files;
@@ -134,6 +136,7 @@ export class MediaService {
     const filesMap = this.mediaFilesResource.value();
     const downloadingMap = this.downloadingResource.value();
     const downloadsReady = this.downloadsMapReady();
+    const tagNames = this.tagService.tagNames();
     return mediaList.map((media) => {
       const downloads = downloadsMap.get(media.id) || [];
       const files = filesMap.get(media.id) || null;
@@ -148,6 +151,12 @@ export class MediaService {
         files: files,
         downloads: downloads,
         status: status,
+        // A tag that the list does not know yet (just created) is left out
+        // until the tag list reloads.
+        tags: media.tag_ids
+          .map((id) => tagNames.get(id))
+          .filter((name): name is string => name !== undefined)
+          .sort((a, b) => a.localeCompare(b)),
       };
     });
   });
@@ -460,12 +469,14 @@ export class MediaService {
    * Only required for `download` action.
    * @returns An Observable that emits the response from the server.
    */
-  batchUpdate(mediaIDs: number[], action: string, profileID: number = -1): Observable<any> {
+  batchUpdate(mediaIDs: number[], action: string, profileID: number = -1, tagID: number | null = null): Observable<any> {
     const url = `${this.mediaUrl}batch_update`;
     return this.httpClient.post(url, {
       media_ids: mediaIDs,
       action: action.toLowerCase(),
       profile_id: profileID,
+      // The tag for the `tag` and `untag` actions (#491).
+      tag_id: tagID,
     });
   }
 

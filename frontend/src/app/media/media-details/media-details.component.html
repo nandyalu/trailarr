@@ -164,6 +164,10 @@
             </div>
           </span>
         </div>
+        <!-- Tags (#491): the user's own labels for this item -->
+        <div class="media-details-row">
+          <app-media-tags [mediaId]="selectedMedia_.id" [tagIds]="selectedMedia_.tag_ids" />
+        </div>
         <div class="media-details-row">
           <div class="labeled-text" title="Overview">
             <span class="label">Overview</span>

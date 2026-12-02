@@ -1,3 +1,4 @@
+import {parseTagIds} from './tag';
 import {FileFolderInfo} from './filefolderinfo';
 import {isTrailerType} from './trailerprofile';
 
@@ -153,6 +154,12 @@ export interface Media {
    * Not a column: the raw list endpoint computes it, and the `has_videos`
    * filter reads it. Phase 9 dropped `youtube_trailer_id` (H9). */
   video_count: number;
+  /** The ids of the tags on this item (#491). Not a column: the raw list
+   * endpoint reads them from `media_tag`, and the `tags` filter reads them. */
+  tag_ids: number[];
+  /** The names of those tags, by name. `MediaService.combinedMedia` fills
+   * them from the tag list, so a renamed tag shows its new name. */
+  tags: string[];
 
   plex_rating_key: string | null;
   plex_connection_id: number | null;
@@ -177,6 +184,8 @@ export function mapMedia(media: any): Media {
     updated_at: parseDate(media.updated_at),
     downloaded_at: parseDate(media.downloaded_at),
     video_count: Number(media.video_count ?? 0),
+    tag_ids: parseTagIds(media.tag_ids),
+    tags: [],
     isImageLoaded: false,
   };
 }

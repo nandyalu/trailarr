@@ -13,6 +13,7 @@ from database.models.trailerprofile import (
     TrailerProfileRead,
 )
 from database.engine import write_session
+from database.models.customfilter import FilterType
 from database.models.download import Download
 from database.models.video_type import is_trailer_type, normalize_video_type
 from exceptions import ItemNotFoundError
@@ -54,6 +55,10 @@ def update_trailerprofile(
         _search_off_for_extras(trailerprofile_db, old_video_type)
     elif not trailerprofile_db.search_youtube:
         _always_search_off_with_the_search(trailerprofile_db)
+    # The filter of a profile is always a profile filter, also when the
+    # request or an older row says another type, so the profile-only
+    # checks below always run (#769 review).
+    trailerprofile_db.customfilter.filter_type = FilterType.TRAILER
     # Update the filters
     __update_filters(
         trailerprofile_db.customfilter,

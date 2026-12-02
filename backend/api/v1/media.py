@@ -16,6 +16,7 @@ import database.manager.download as download_manager
 import database.manager.event as event_manager
 import database.manager.filefolderinfo as files_manager
 import database.manager.media as media_manager
+import database.manager.tag as tag_manager
 from services import media as media_service
 from database.models.mediavideo import MediaVideoRead
 from database.models.event import EventSource
@@ -941,6 +942,24 @@ async def delete_media_trailer(media_id: int) -> str:
     return await _delete_trailer_and_report(media_id)
 
 
+def _tag_media(action: str, tag_id: int, media_ids: list[int]) -> str:
+    """Put a tag on media items, or take it off, in one statement (#491).
+
+    Raises:
+        ItemNotFoundError: If no tag has this id.
+    """
+    tag = tag_manager.read(tag_id)
+    if action == "tag":
+        count = tag_manager.add_to_media(tag_id, media_ids)
+        return f"Trailarr put the tag '{tag.name}' on {_items(count)}."
+    count = tag_manager.remove_from_media(tag_id, media_ids)
+    return f"Trailarr took the tag '{tag.name}' off {_items(count)}."
+
+
+def _items(count: int) -> str:
+    return f"{count} media item" if count == 1 else f"{count} media items"
+
+
 @media_router.post(
     "/batch_update",
     status_code=status.HTTP_200_OK,
@@ -962,6 +981,8 @@ async def batch_update_media(update: BatchUpdate) -> None:
     - unmonitor: Unmonitor media items. \n
     - delete: Delete media items. \n
     - download: Download trailers for media items. \n
+    - tag: Put the tag `tag_id` on media items. \n
+    - untag: Take the tag `tag_id` off media items. \n
     Args:
         update (BulkUpdate): Bulk update object with media ids and update type.
     Returns:
@@ -988,6 +1009,12 @@ async def batch_update_media(update: BatchUpdate) -> None:
                 await websockets.ws_manager.broadcast(msg, "Error")
                 return
             batch_download_trailers(update.profile_id, update.media_ids)
+        elif update.action in ("tag", "untag"):
+            if not update.tag_id or update.tag_id <= 0:
+                msg = "No tag ID provided!"
+                await websockets.ws_manager.broadcast(msg, "Error")
+                return
+            msg = _tag_media(update.action, update.tag_id, update.media_ids)
         if msg:
             logger.info(msg)
             await websockets.ws_manager.broadcast(

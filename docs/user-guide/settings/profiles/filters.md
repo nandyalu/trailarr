@@ -96,6 +96,21 @@ Here are the available file filters:
     File filters look for files/folders relative to the media item's root folder (anywhere in the media item's folder structure). For example, to check if a movie has a subtitle file, you would use the `Has File` filter with something like `Ends With` condition and the value as `.srt`.
 
 
+### Tag Filters
+
+{{ version_badge("add", "0.14.4") }}
+
+The `Tags` filter reads the [tags](../../library/tags.md) of each media item. It is in the **Media** group of the filter editor, and the value is a tag that you select from a list.
+
+| Filter By | Conditions | Description |
+|----------:|:-----------|:------------|
+| `Tags` | `Contains`, `Not Contains`, `Is Empty`, `Is Not Empty` | `Contains` matches an item that has the selected tag. `Is Empty` matches an item with no tags. |
+
+The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, the editor shows it as `Deleted [id]`. No item has a deleted tag, so `Contains` then matches no item, and `Not Contains` matches every item.
+
+!!! warning "Not available in Trailer Profile filters yet"
+    Tag filters work in view filters only for now. A later version lets a Trailer Profile filter on tags.
+
 ### Download Filters (view filters only) {: #download-filters-view-filters-only }
 
 {{ version_badge("add", "0.11.3") }}

@@ -80,6 +80,18 @@
                     }
                   </select>
                 }
+                @case ('tag') {
+                  <select id="filter_value_{{ i }}" [formField]="filter.filter_value">
+                    <option value="" disabled>Select Tag</option>
+                    @for (tag of tags.value(); track tag.id) {
+                      <option [value]="tag.id">{{ tag.name }}</option>
+                    }
+                    <!-- W1: a deleted tag matches nothing, and the editor says so. -->
+                    @if (isDeletedTagId(filter.filter_value().value())) {
+                      <option [value]="filter.filter_value().value()">Deleted [{{ filter.filter_value().value() }}]</option>
+                    }
+                  </select>
+                }
                 @case ('video_type') {
                   <select id="filter_value_{{ i }}" [formField]="filter.filter_value">
                     <option value="" disabled>Select Type</option>

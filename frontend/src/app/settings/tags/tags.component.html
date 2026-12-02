@@ -1,0 +1,102 @@
+<div class="title-block">
+  <h2>Tags</h2>
+  <button class="icononly-button" [class.loading]="isLoading()" title="Refresh" (click)="reload()">
+    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+      <path
+        d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"
+      />
+    </svg>
+  </button>
+</div>
+
+<hr />
+
+<p class="page-description">
+  Tags are your own labels for media items, such as <em>Reviewed</em>. Add a tag to many items at once in the Edit mode of a library page,
+  or to one item on its details page. Then filter a view by tag. Trailarr never changes a tag by itself.
+</p>
+
+<div class="card tag-card">
+  <div class="card-header add-row">
+    <input
+      type="text"
+      placeholder="New tag name"
+      aria-label="New tag name"
+      [maxlength]="maxLength"
+      [(ngModel)]="newName"
+      (keydown.enter)="create()"
+    />
+    <button class="btn primary" [disabled]="!newName().trim() || busy()" (click)="create()">
+      <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+        <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
+      </svg>
+      <span>Add Tag</span>
+    </button>
+  </div>
+
+  @if (tags().length === 0 && !isLoading()) {
+    <p class="empty-state">No tags yet. Add one above.</p>
+  }
+
+  <ul class="tag-list">
+    @for (tag of tags(); track tag.id) {
+      <li class="tag-row">
+        @if (editingId() === tag.id) {
+          <input
+            class="rename-input"
+            type="text"
+            aria-label="Tag name"
+            [maxlength]="maxLength"
+            [(ngModel)]="editName"
+            [disabled]="busy()"
+            (keydown.enter)="saveRename(tag)"
+            (keydown.escape)="cancelRename()"
+          />
+          <button class="secondary-button" [disabled]="busy()" (click)="saveRename(tag)">Save</button>
+          <button class="secondary-button" (click)="cancelRename()">Cancel</button>
+        } @else {
+          <span class="tag-name">{{ tag.name }}</span>
+          <span class="tag-count">{{ tag.media_count }} {{ tag.media_count === 1 ? 'item' : 'items' }}</span>
+          <button class="icon-button" [attr.aria-label]="'Rename ' + tag.name" title="Rename" (click)="startRename(tag)">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+              <path
+                d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"
+              />
+            </svg>
+          </button>
+          <button class="icon-button danger" [attr.aria-label]="'Delete ' + tag.name" title="Delete" (click)="askDelete(tag)">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+              <path
+                d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"
+              />
+            </svg>
+          </button>
+        }
+      </li>
+    }
+  </ul>
+</div>
+
+<dialog #deleteTagDialog (click)="closeDeleteDialog()" (cancel)="$event.preventDefault(); closeDeleteDialog()">
+  <div class="app-dialog-container" (click)="$event.stopPropagation()">
+    <div class="app-dialog-header danger">
+      <h2 class="app-dialog-title">Delete Tag</h2>
+    </div>
+    <div class="app-dialog-body">
+      @if (deleting(); as tag) {
+        <p>
+          Delete the tag <strong>{{ tag.name }}</strong>? Trailarr takes it off {{ tag.media_count }}
+          {{ tag.media_count === 1 ? 'media item' : 'media items' }}.
+        </p>
+        <p>
+          A view that needs this tag (Contains) then matches no item, and a view that leaves it out (Not Contains) matches every item.
+          Trailers and media items are not changed.
+        </p>
+      }
+    </div>
+    <div class="app-dialog-footer">
+      <button class="tertiary" (click)="closeDeleteDialog()">Cancel</button>
+      <button class="danger" [disabled]="busy()" (click)="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</dialog>

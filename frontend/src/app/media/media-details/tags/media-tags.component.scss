@@ -1,0 +1,154 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.labeled-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.labeled-text .label {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  margin-bottom: 0.1rem;
+}
+
+/* Tags (#491): chips with a remove button, and an Add Tag popover. */
+.tags-field {
+  width: 100%;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem 0.2rem 0.15rem 0.65rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font-size: 0.85rem;
+}
+
+.tag-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+}
+
+.tag-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.45rem;
+  border: 1px dashed var(--color-outline);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+}
+
+.tag-popover {
+  // Anchor below the Add Tag button, as the other popovers do: Chromium
+  // resolves position-area against the implicit anchor of popovertarget.
+  inset: auto;
+  position-area: block-end span-inline-end;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.75rem;
+  margin: 0.25rem 0 0;
+  padding: 0.35rem;
+  min-width: 14rem;
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+  box-shadow: var(--shadow-level3);
+
+  .dropdown-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 16rem;
+    overflow-y: auto;
+
+    button {
+      padding: 0.5rem 0.75rem;
+      border: none;
+      border-radius: 0.5rem;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--color-surface-container-highest);
+      }
+    }
+  }
+
+  // The line between the list and the name box, only when there is a list.
+  .dropdown-list + .tag-new {
+    border-top: 1px solid var(--color-outline-variant);
+  }
+
+  .tag-new {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.35rem 0.25rem 0.15rem;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--color-outline);
+      border-radius: 0.5rem;
+      background-color: var(--color-surface-container);
+      color: var(--color-on-surface);
+      font: inherit;
+
+      &:focus {
+        outline: none;
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 25%, transparent);
+      }
+    }
+
+    button {
+      border-radius: 0.625rem;
+    }
+  }
+}

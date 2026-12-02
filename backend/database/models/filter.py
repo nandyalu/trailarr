@@ -77,6 +77,16 @@ VIEW_ONLY_COLS = set(
     VIRTUAL_BOOL_COLS + VIRTUAL_INT_COLS + VIRTUAL_DATE_COLS + VIRTUAL_STR_COLS
 )
 
+# The tags of a media item (#491). The value is the id of a tag, so a view
+# keeps working when the user renames the tag. A view that uses a deleted
+# tag matches nothing (wargame W1).
+TAG_COLS = ["tags"]
+# Tags are not in a profile filter YET. The circular argument above does
+# NOT apply to tags: a tag is input from the user, not an output of the
+# download engine. Tags Stage 2 (plans/track-tags.md, with v0.15.0) lets a
+# profile filter on them. Do not move tags into VIEW_ONLY_COLS.
+PROFILE_DEFERRED_COLS = set(TAG_COLS)
+
 INT_COLS = [
     "arr_id",
     "connection_id",
@@ -112,6 +122,7 @@ ALL_COLS = (
     + STR_COLS
     + DATE_COLS
     + FILE_COLS
+    + TAG_COLS
 )
 
 
@@ -127,6 +138,14 @@ def validate_view_only_fields(filter_type, filters) -> None:
     """
     if getattr(filter_type, "value", filter_type) != "TRAILER":
         return
+    deferred = sorted(
+        {f.filter_by for f in filters if f.filter_by in PROFILE_DEFERRED_COLS}
+    )
+    if deferred:
+        raise ValueError(
+            f"A Trailer Profile cannot filter on {', '.join(deferred)} yet."
+            " Use tags in a view filter instead."
+        )
     used = sorted(
         {f.filter_by for f in filters if f.filter_by in VIEW_ONLY_COLS}
     )
@@ -285,6 +304,42 @@ def _validate_date_filter(filter: "Filter") -> None:
             )
 
 
+def _validate_tag_filter(filter: "Filter") -> None:
+    """
+    Validate tag filter. The value is the id of a tag.
+    """
+    if filter.filter_condition not in [
+        FilterCondition.CONTAINS,
+        FilterCondition.NOT_CONTAINS,
+        FilterCondition.IS_EMPTY,
+        FilterCondition.IS_NOT_EMPTY,
+    ]:
+        raise ValueError(
+            f"Invalid filter_condition for {filter.filter_by}:"
+            f" {filter.filter_condition}. Valid values: "
+            "CONTAINS, NOT_CONTAINS, IS_EMPTY, IS_NOT_EMPTY"
+        )
+    if filter.filter_condition in [
+        FilterCondition.IS_EMPTY,
+        FilterCondition.IS_NOT_EMPTY,
+    ]:
+        return
+    # Only the plain form of an id: '12'. Python int() also takes '1_0',
+    # '01' and ' 1 ', which the frontend reads as no tag or as a deleted
+    # tag, because it compares the text with the id (#769 review).
+    value = str(filter.filter_value)
+    if not (value.isascii() and value.isdigit()) or value != str(int(value)):
+        raise ValueError(
+            f"Invalid filter_value for {filter.filter_by}:"
+            f" {filter.filter_value}. Must be the id of a tag."
+        )
+    if int(value) <= 0:
+        raise ValueError(
+            f"Invalid filter_value for {filter.filter_by}:"
+            f" {filter.filter_value}. Must be the id of a tag."
+        )
+
+
 def _validate_file_filter(filter: "Filter") -> None:
     """
     Validate file/folder filter.
@@ -413,6 +468,10 @@ class Filter(_FilterBase, table=True):
         # File/Folder conditions
         if filter_by in FILE_COLS:
             _validate_file_filter(self)
+            return self
+        # Tag conditions
+        if filter_by in TAG_COLS:
+            _validate_tag_filter(self)
         return self
 
 

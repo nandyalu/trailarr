@@ -18,6 +18,7 @@ import {CustomFilter, CustomFilterCreate, FilterCreate, FilterType} from 'src/ap
 import {VIDEO_TYPE_OPTIONS} from 'src/app/models/trailerprofile';
 import {CustomfilterService} from 'src/app/services/customfilter.service';
 import {ProfileService} from 'src/app/services/profile.service';
+import {TagService} from 'src/app/services/tag.service';
 import {HelpLinkIconComponent} from 'src/app/shared/help-link-icon/help-link-icon.component';
 import {
   customFilterSchema,
@@ -100,6 +101,19 @@ export class EditFilterDialogComponent implements AfterViewInit {
       return false;
     }
     return !this.profiles.value().some((profile) => String(profile.id) === value);
+  }
+
+  // Tags, for the tags value dropdown (#491).
+  protected readonly tagService = inject(TagService);
+  protected readonly tags = this.tagService.allTags;
+
+  /** True when the value is a tag id that no longer exists (the tag was
+   * deleted). The editor then shows "Deleted [id]" (wargame W1). */
+  protected isDeletedTagId(value: string): boolean {
+    if (!value) {
+      return false;
+    }
+    return !this.tags.value().some((tag) => String(tag.id) === value);
   }
 
   // Get the filter conditions for a given filter key.

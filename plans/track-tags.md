@@ -1,6 +1,6 @@
 # Parallel Track — Media Tags
 
-**Status:** not started · **Releases:** Stage 1 targets v0.14.x, Stage 2 ships with
+**Status:** Stage 1 built (Dec 1, 2026), ships in v0.14.4; Stage 2 not started · **Releases:** Stage 1 v0.14.4, Stage 2 ships with
 Phase 10 (v0.15.0) · **Depends on:** Phase 6 (filter editor + virtual-field validation,
 shipped v0.11.3); Stage 2 wants Phase 10's profile rework
 

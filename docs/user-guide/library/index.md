@@ -158,6 +158,18 @@ However, this will have no effect on items:
 - has a downloaded trailer
 - media not yet downloaded (if `Wait for Media` is enabled)
 
+### Tag
+
+{{ version_badge("add", "0.14.4") }}
+
+This puts a tag on the selected media items. A dialog asks for the tag. Select a tag, or select `New tag…` and type a name, then click `Add Tag`. See [Tags](tags.md).
+
+### Untag
+
+{{ version_badge("add", "0.14.4") }}
+
+This takes a tag off the selected media items. The dialog lists only the tags that the selected items have. See [Tags](tags.md).
+
 ### Delete
 
 This will delete **ALL downloaded trailer files** for each selected Media item that has trailers.

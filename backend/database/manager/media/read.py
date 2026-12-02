@@ -67,10 +67,15 @@ def read_all_raw(
     # `video_count` is not a column: the list pages evaluate the
     # `has_videos` filter from it (Phase 9, H9). A correlated count over
     # the indexed `mediavideo.media_id` costs one index probe per row.
+    # `tag_ids` is not a column either: the ids of the tags on the item,
+    # as '3,7', or NULL for none (#491). The primary key of `media_tag`
+    # starts with `media_id`, so this is one index probe per row too.
     query = text(
         "SELECT media.*,"
         " (SELECT COUNT(*) FROM mediavideo mv WHERE mv.media_id = media.id)"
-        " AS video_count"
+        " AS video_count,"
+        " (SELECT group_concat(mt.tag_id) FROM media_tag mt"
+        " WHERE mt.media_id = media.id) AS tag_ids"
         " FROM media"
     )
     result = _session.execute(query)
