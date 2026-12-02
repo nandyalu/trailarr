@@ -216,6 +216,22 @@ class TestUpgradeDownload:
         renamed, new_path = pipeline.rename.call_args.args
         assert renamed.id == 9 and new_path == str(folder.old)
 
+    async def test_the_rename_uses_the_same_video_name_as_the_move(
+        self, media, profile, folder, pipeline
+    ):
+        """#767 review: the path lookup of the rename got no name, so a
+        `{video_name}` template gave it a path with an empty name."""
+        from services.trailers.trailer import download_trailer
+
+        old = _download(1, folder.old, "search1")
+        with patch(f"{PKG}._video_name", return_value="New Trailer"):
+            assert await download_trailer(media, profile, 0, replace=[old])
+
+        assert pipeline.move.call_args.kwargs["video_name"] == "New Trailer"
+        assert (
+            pipeline.preferred.call_args.kwargs["video_name"] == "New Trailer"
+        )
+
     async def test_keeps_the_old_trailer_when_told_to(
         self, media, profile, folder, pipeline
     ):

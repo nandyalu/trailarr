@@ -389,6 +389,9 @@ async def download_trailer(
         output_file, video_info = __download_and_verify_trailer(
             media, video_id, profile, stop_event=stop_event
         )
+        # The name for `{video_name}`. The upgrade below names the file with
+        # it again, so both give the same path.
+        video_name = _video_name(media, video_id, video_info)
         # Move the trailer to the media folder (create subfolder if needed)
         final_path = trailer_file.move_trailer_to_folder(
             output_file,
@@ -396,7 +399,7 @@ async def download_trailer(
             profile,
             video_info,
             video_id=video_id,
-            video_name=_video_name(media, video_id, video_info),
+            video_name=video_name,
         )
         # Record the download in the database
         recorded = await record_new_trailer_download(
@@ -435,7 +438,13 @@ async def download_trailer(
             # reads "downloaded", then "deleted, replaced".
             try:
                 await _finish_upgrade(
-                    media, profile, replace, final_path, video_info, video_id
+                    media,
+                    profile,
+                    replace,
+                    final_path,
+                    video_info,
+                    video_id,
+                    video_name=video_name,
                 )
             except Exception as e:
                 # The new trailer is in place. A failure here must not
@@ -581,6 +590,8 @@ async def _finish_upgrade(
     new_path: str,
     video_info: VideoInfo | None,
     video_id: str = "",
+    *,
+    video_name: str = "",
 ) -> None:
     """Delete the replaced trailers, when the profile says to.
 
@@ -622,7 +633,13 @@ async def _finish_upgrade(
         )
     if deleted:
         await _take_replaced_name(
-            media, profile, new_path, deleted, video_info, video_id
+            media,
+            profile,
+            new_path,
+            deleted,
+            video_info,
+            video_id,
+            video_name=video_name,
         )
 
 
@@ -633,8 +650,14 @@ async def _take_replaced_name(
     deleted: list[str],
     video_info: VideoInfo | None,
     video_id: str = "",
+    *,
+    video_name: str = "",
 ) -> None:
-    """Rename the new trailer to the name of a trailer it replaced."""
+    """Rename the new trailer to the name of a trailer it replaced.
+
+    The path lookup gets the same `{video_name}` as the move did, so it
+    gives the path that the profile wants for this video (#767 review).
+    """
     current = Path(new_path)
     preferred = trailer_file.get_trailer_path(
         current,
@@ -643,6 +666,7 @@ async def _take_replaced_name(
         profile,
         video_info=video_info,
         video_id=video_id,
+        video_name=video_name,
     )
     if preferred not in deleted:
         # The name that the profile gives now is not a name that this
