@@ -75,6 +75,20 @@ class ItemExistsError(Exception):
     pass
 
 
+class VideoListedByTmdbError(ItemExistsError):
+    """Raised when the user adds a video that TMDB lists for the media item.
+
+    Trailarr keeps the TMDB row. A USER row would hide that TMDB lists the
+    video, and the TMDB badge of its download would go away.
+    """
+
+    def __init__(self, video_id: str) -> None:
+        super().__init__(
+            f"TMDB lists the video '{video_id}' for this item already."
+            " Download it from the Known videos list."
+        )
+
+
 class ItemNotFoundError(Exception):
     """Raised when an Item is not found in the database"""
 
