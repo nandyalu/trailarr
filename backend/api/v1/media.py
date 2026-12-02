@@ -30,16 +30,18 @@ from services.trailers.trailers.pending import (
     FailingDownload,
     MediaPendingView,
     PendingSummary,
+    UnmonitoredUpgrades,
     compute_failing_downloads,
     compute_library_pending,
     compute_media_pending,
+    compute_unmonitored_upgrades,
 )
 from tasks.files_scan import scan_media_folder
 from tasks.download_trailers import (
     batch_download_trailers,
     download_trailer_by_id,
 )
-from exceptions import ItemNotFoundError
+from exceptions import ItemNotFoundError, VideoListedByTmdbError
 
 logger = ModuleLogger("MediaAPI")
 
@@ -140,6 +142,22 @@ async def get_failing_downloads() -> list[FailingDownload]:
         list[FailingDownload]: One row per (media, profile) pair, by title. \n
     """
     return compute_failing_downloads()
+
+
+@media_router.get("/unmonitored_upgrades")
+async def get_unmonitored_upgrades() -> UnmonitoredUpgrades:
+    """The unmonitored media items that the TMDB upgrade skips. \n
+    Each item has a trailer, and an enabled profile with `Upgrade To TMDB
+    Trailer` matches it. The profile replaces the trailer, or Trailarr
+    never asked TMDB about the item. The download task skips an
+    unmonitored item, so the upgrade never reaches these. The library page
+    shows them in a banner, and the user decides whether to monitor them.
+    Performs no writes. \n
+    Returns:
+        UnmonitoredUpgrades: The media ids, and how many of them also get
+            a new download for another profile when monitored. \n
+    """
+    return compute_unmonitored_upgrades()
 
 
 @media_router.get("/downloads_raw")
@@ -599,6 +617,10 @@ async def monitor_media(media_id: int, monitor: bool = True) -> str:
             "model": ErrorResponse,
             "description": "Invalid YouTube URL/ID",
         },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "TMDB lists the video for this item already",
+        },
     },
     deprecated=True,
 )
@@ -622,6 +644,8 @@ async def update_yt_id(media_id: int, yt_id: str) -> str:
     video_id = _read_youtube_id(yt_id)
     try:
         media_service.add_video(media_id, video_id, video_type="trailer")
+    except VideoListedByTmdbError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         raise errors.as_http_error(
             e,
@@ -685,6 +709,10 @@ async def get_media_videos(media_id: int) -> list[MediaVideoRead]:
             "model": ErrorResponse,
             "description": "Invalid YouTube URL/ID",
         },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "TMDB lists the video for this item already",
+        },
     },
 )
 async def add_media_video(
@@ -703,13 +731,21 @@ async def add_media_video(
             `teaser`, `clip`, `featurette`, `behind_the_scenes`, `bloopers`
             or `other`. A profile of that type can then use it. \n
     Returns:
-        MediaVideoRead: The video that was added.
+        MediaVideoRead: The video that was added. 
+
+    Raises:
+        409: TMDB lists the video for this item already. Download it from
+            the known videos instead.
     """
     video_id = _read_youtube_id(yt_id)
     try:
         row = media_service.add_video(
             media_id, video_id, language or None, video_type=video_type
         )
+    except VideoListedByTmdbError as e:
+        # The user asked for a video that TMDB lists. Trailarr keeps the
+        # TMDB row, so the TMDB badge of its download stays (#748).
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         raise errors.as_http_error(
             e,

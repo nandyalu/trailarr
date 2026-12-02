@@ -98,6 +98,28 @@
   fill: var(--color-primary);
 }
 
+// The downloaded icon says a fact. It does nothing when clicked.
+.icon-link.status-only {
+  cursor: default;
+}
+
+// The monitor toggle is a real button, so it takes keyboard focus.
+.monitor-toggle {
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
 .nav-icons {
   display: flex;
   flex-direction: row;
@@ -440,6 +462,54 @@
   margin-top: 0.75rem;
 }
 
+/* Shown when the user typed a video that TMDB lists for this item. */
+.tmdb-listed-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  background-color: color-mix(in srgb, var(--color-info) 12%, transparent);
+  color: var(--color-on-surface);
+
+  > svg {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: var(--color-info);
+  }
+
+  > span {
+    flex: 1;
+  }
+}
+
+.tmdb-listed-close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: currentColor;
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+}
+
 /* The per-row download button: a circle, like the remove button, but it
    reads as the primary action of a row. */
 .known-video-download {
@@ -507,6 +577,11 @@
 
   &:hover {
     background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+
+  // A profile whose filters do not match this item comes last.
+  &.not-matching {
+    color: var(--color-on-surface-variant);
   }
 }
 

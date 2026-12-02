@@ -49,7 +49,9 @@ async def on_job_completed_event(event: Event, task: Task, job: Job) -> None:
     await ws_manager.broadcast(
         f"'{task.task_name}' Task Completed",
         type="Success",
-        reload="media,tasks,downloading",
+        # A task can change the known videos, and the TMDB badge of a
+        # download reads them. Reload the downloads when a task ends.
+        reload="media,tasks,downloading,downloads",
     )
 
 
@@ -57,7 +59,9 @@ async def on_job_failed_event(event: Event, task: Task, job: Job) -> None:
     await ws_manager.broadcast(
         f"'{task.task_name}' Task Failed",
         type="Error",
-        reload="media,tasks,downloading",
+        # A task can change the known videos, and the TMDB badge of a
+        # download reads them. Reload the downloads when a task ends.
+        reload="media,tasks,downloading,downloads",
     )
 
 
