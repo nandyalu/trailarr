@@ -49,6 +49,12 @@ any feedback loop. State this explicitly in the validation code next to the
 Ships with Phase 10 because that release reworks profiles anyway (movie/series
 classification + presets), so the profile-editor work overlaps.
 
+A related request: [#764](https://github.com/nandyalu/trailarr/issues/764) asks for
+trailers only for the favorites or playlists of one Plex, Emby or Jellyfin user. With
+Stage 2, a sync that tags those items (`favorite:<user>`) gives this with no new
+download mode. That sync is not part of this track. It is post-v1.0 at the earliest, and
+it follows the Arr-tags rule below: a tag that a sync writes is read-only.
+
 ## Settled decision — Arr tags are a separate, read-only field
 
 Radarr and Sonarr have their own tags, and users will expect Trailarr to show them.

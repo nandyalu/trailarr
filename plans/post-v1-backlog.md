@@ -38,6 +38,16 @@ dual-resolution folders already merge into one media row via folder_path linking
 No linking work planned. Docs recipe (`monitor_new_media=False` on a secondary
 instance) can be added to the connections docs if questions appear post-Phase 4.
 
+## Trailers for media that is not in Radarr or Sonarr ([#759](https://github.com/nandyalu/trailarr/issues/759))
+
+A request to download a trailer by TMDB id through the API, with a profile, an optional
+path, and an optional folder pattern, so that people can watch a trailer before they add
+the item. When the item comes to Radarr or Sonarr later, Trailarr finds the file and
+does not download it again. This changes the model: today every media row comes from a
+connection (Arr or Plex). It needs media rows with no connection, a place for their
+files, and the linking when the connection adds the item (the same shape as the Plex ↔
+Arr linking by `folder_path`). Not before v1.0.
+
 ## Also post-v1.0
 
 - **UI translations / i18n** (per-profile *trailer* language ships in Phase 8; this is

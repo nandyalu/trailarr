@@ -302,3 +302,24 @@ none justify their own release. Check items off with the release that shipped th
   - **Consider `executor="process"` for Download Missing Trailers** so a stuck ffmpeg
     can be killed without a container restart; the `TASK_REGISTRY` handlers are
     importable by name already.
+
+- [ ] **H26 — the rest of the large-library profile ([#732](https://github.com/nandyalu/trailarr/issues/732)).**
+  v0.14.2 shipped suggestions 1 and 2 (the `download.media_id` and `filefolderinfo`
+  indexes, `ANALYZE`, and `PRAGMA optimize` at start and in Cleanup). On an 88,572-item
+  library this cut the scan from 6.8 h to 42 min. Still open, from the same profile:
+  - **Suggestion 3:** the Arr refresh loads the downloads of every item. It needs only
+    the ids.
+  - **Suggestion 4:** the skip events take the write lock one at a time. Write them in
+    a batch.
+  - **Suggestion 5:** the Plex pass builds its maps again for each item. Build them once
+    for each pass.
+  - **`PUT /task-configs` blocks** while a long task holds the lock.
+  Each item is separate. Measure on a large library before and after, as #732 did.
+- [ ] **H27 — downloads run one at a time across jobs ([#762](https://github.com/nandyalu/trailarr/issues/762)).**
+  Each manual download is its own quiv job, and up to 10 run at the same time (the
+  default `pool_size`). One download needs about 350 MB for yt-dlp and Deno, so six
+  parallel downloads went over a 1 GiB limit, and the OOM killer stopped Trailarr. The
+  pause between downloads applies only inside one job. Fix: one process-wide lock that a
+  download takes before yt-dlp starts, for the scheduled task, a batch and a single
+  download. The larger part is the UI: a waiting download shows as queued, not as
+  downloading. Fold into v0.14.x or v0.15.0.
