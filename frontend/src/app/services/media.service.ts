@@ -9,6 +9,7 @@ import {buildDownloadMap, computeMediaStatus, Download, FolderInfo, hasActiveTra
 import {FailingDownload, mapFailingDownloads, mapUnmonitoredUpgrades, UnmonitoredUpgrades} from '../models/pending';
 import {mapMediaPending, MediaPendingView} from '../models/pending';
 import {CustomfilterService} from './customfilter.service';
+import {ProfileService} from './profile.service';
 import {WebsocketService} from './websocket.service';
 
 /** The localStorage key that remembers a closed unmonitored-upgrades banner. */
@@ -31,6 +32,7 @@ export class MediaService {
   private readonly httpClient = inject(HttpClient);
   private readonly customfilterService = inject(CustomfilterService);
   private readonly webSocketService = inject(WebsocketService);
+  private readonly profileService = inject(ProfileService);
 
   private mediaUrl = environment.apiUrl + environment.media;
   private filesUrl = environment.apiUrl + environment.files;
@@ -245,9 +247,17 @@ export class MediaService {
 
   /** The unmonitored items with a trailer that Upgrade To TMDB Trailer
    * skips (GET /media/unmonitored_upgrades, #707). Not read once the user
-   * closed the banner. */
+   * closed the banner. The list depends on the profiles, so it is read
+   * again when a profile changes. */
   readonly unmonitoredUpgradesResource = httpResource<UnmonitoredUpgrades>(
-    () => (this.unmonitoredUpgradesDismissed() ? undefined : {url: this.mediaUrl + 'unmonitored_upgrades'}),
+    () => {
+      if (this.unmonitoredUpgradesDismissed()) return undefined;
+      const profiles = this.profileService.allProfiles;
+      // Wait for the profiles, so that the first load is one request.
+      if (profiles.isLoading()) return undefined;
+      profiles.value();
+      return {url: this.mediaUrl + 'unmonitored_upgrades'};
+    },
     {
       defaultValue: {media_ids: [], other_downloads: 0},
       parse: (response) => mapUnmonitoredUpgrades(response),
@@ -360,6 +370,7 @@ export class MediaService {
     this.mediaFilesResource.reload();
     this.mediaDownloadsResource.reload();
     this.downloadingResource.reload();
+    this.unmonitoredUpgradesResource.reload();
   }
 
   /**

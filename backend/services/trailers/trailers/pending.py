@@ -408,7 +408,7 @@ def compute_unmonitored_upgrades() -> UnmonitoredUpgrades:
     An item counts when an upgrade profile that matches it replaces its
     trailer, or keeps it because Trailarr never asked TMDB about the item.
     An item whose trailer is a TMDB trailer already does not count, and
-    neither does one that TMDB lists nothing for.
+    neither does one that TMDB lists nothing for, or one with no TMDB id.
 
     Returns:
         UnmonitoredUpgrades: The media ids, in library order.
@@ -418,15 +418,19 @@ def compute_unmonitored_upgrades() -> UnmonitoredUpgrades:
     ]
     if not any(upgrade_enabled(p) for p in enabled_profiles):
         return UnmonitoredUpgrades(media_ids=[])
+    # Check each item as it is after the user monitors it. A profile can
+    # filter on `monitor`, so the current value gives the wrong profiles.
     unmonitored = (
-        media
+        media.model_copy(update={"monitor": True})
         for media in media_manager.read_all_generator(downloaded_only=True)
         if not media.monitor
     )
     media_ids: list[int] = []
     other_downloads = 0
     for media, result in _evaluate_media(unmonitored, enabled_profiles):
-        never_asked = media.last_videos_refresh is None
+        # Refresh Video Lists skips an item with no TMDB id, so monitoring
+        # it never gets an answer from TMDB.
+        never_asked = bool(media.tmdb_id) and media.last_videos_refresh is None
         if not any(
             d.upgrade or (d.satisfied and d.awaiting_tmdb and never_asked)
             for d in result.details

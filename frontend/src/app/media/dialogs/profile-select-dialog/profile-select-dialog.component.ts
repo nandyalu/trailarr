@@ -47,10 +47,14 @@ export class ProfileSelectDialogComponent {
    * list as it is. */
   readonly matchingProfileIds = input<readonly number[] | null>(null);
 
+  /** The profiles to offer. Null offers every profile. A video that the
+   * user typed is downloaded only with a profile of its type. */
+  readonly profiles = input<readonly TrailerProfileRead[] | null>(null);
+
   onSubmit = output<number>();
   onClosed = output<void>();
 
-  protected readonly options = computed(() => orderProfiles(this.allProfiles(), this.matchingProfileIds()));
+  protected readonly options = computed(() => orderProfiles(this.profiles() ?? this.allProfiles(), this.matchingProfileIds()));
 
   /** The first option, until the user picks another one. */
   readonly selectedProfileID = linkedSignal(() => this.options()[0]?.profile.id ?? 0);

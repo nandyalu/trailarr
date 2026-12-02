@@ -1,5 +1,5 @@
 import {TitleCasePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, ViewContainerRef} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, Injector, input, signal, ViewContainerRef} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {catchError, of} from 'rxjs';
@@ -82,6 +82,7 @@ export class MediaDetailsComponent {
   private readonly profileService = inject(ProfileService);
   private readonly webSocketService = inject(WebsocketService);
   private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
 
   RouteMedia = RouteMedia;
@@ -224,8 +225,18 @@ export class MediaDetailsComponent {
   openProfileSelectDialog(isNextActionSearch: boolean): void {
     // Open the dialog for selecting a profile
     const dialogRef = this.viewContainerRef.createComponent(ProfileSelectDialogComponent);
-    // The profiles that match this item come first (#707).
-    dialogRef.setInput('matchingProfileIds', this.matchingProfileIds());
+    // The profiles that match this item come first (#707). The profile
+    // matrix can still be loading, so the dialog follows it while open.
+    const syncMatching = effect(() => dialogRef.setInput('matchingProfileIds', this.matchingProfileIds()), {injector: this.injector});
+    dialogRef.onDestroy(() => syncMatching.destroy());
+    // Download sends the id of a typed video, and the backend records it
+    // as the type of the profile. Offer only the profiles of its type.
+    if (!isNextActionSearch && this.newVideoUrl.trim()) {
+      dialogRef.setInput(
+        'profiles',
+        this.profilesForType(this.newVideoType).map((option) => option.profile),
+      );
+    }
     dialogRef.instance.onSubmit.subscribe((profileId: number) => {
       this.onProfileChosen(profileId, isNextActionSearch);
       setTimeout(() => {
@@ -254,7 +265,9 @@ export class MediaDetailsComponent {
     if (isNextActionSearch) {
       this.searchTrailer(profileId);
     } else if (this.newVideoUrl.trim()) {
-      this.addChosenVideo((video) => this.downloadTrailer(profileId, video.video_id));
+      // The item of the added video, not the one open when the add
+      // finishes: the user can move to the next item meanwhile.
+      this.addChosenVideo((video) => this.downloadTrailer(profileId, video.video_id, video.media_id));
     } else {
       this.downloadTrailer(profileId);
     }
@@ -269,11 +282,12 @@ export class MediaDetailsComponent {
    *
    * @param {number} profileId - The ID of the profile to use.
    * @param {string} videoId - The YouTube id to download, or empty.
+   * @param {number} mediaId - The media item. Defaults to the open one.
    */
-  downloadTrailer(profileId: number, videoId: string = ''): void {
+  downloadTrailer(profileId: number, videoId: string = '', mediaId: number = this.mediaId()): void {
     this.isLoadingDownload.set(true);
     this.mediaService
-      .downloadMediaTrailer(this.mediaId(), profileId, videoId)
+      .downloadMediaTrailer(mediaId, profileId, videoId)
       .pipe(
         catchError((error) => {
           this.webSocketService.showToast(error.error?.detail || 'Could not start the download.', 'Error');

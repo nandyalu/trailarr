@@ -22,6 +22,7 @@ import database.manager.mediavideo as video_manager
 from database.engine import write_session
 from database.models.connection import ArrType, Connection
 from database.models.download import DownloadCreate
+from database.models.filter import FilterCondition
 from database.models.media import MediaCreate
 from database.models.mediavideo import MediaVideoCreate, VideoSource
 from services.trailers.trailers.pending import compute_unmonitored_upgrades
@@ -58,20 +59,36 @@ def _download(youtube_id: str, profile_id: int = 1) -> SimpleNamespace:
     )
 
 
+class _FakeMedia(SimpleNamespace):
+    """A media item with the one `MediaRead` method the code calls."""
+
+    def model_copy(self, update: dict) -> "_FakeMedia":
+        return _FakeMedia(**{**vars(self), **update})
+
+
 def _media(
     media_id: int,
     youtube_id: str = "search1",
     monitor: bool = False,
     tmdb_asked: bool = False,
-) -> SimpleNamespace:
-    return SimpleNamespace(
+    tmdb_id: str | int | None = None,
+) -> _FakeMedia:
+    return _FakeMedia(
         id=media_id,
         title=f"Media {media_id}",
         is_movie=True,
         monitor=monitor,
         downloads=[_download(youtube_id)],
-        tmdb_id=media_id,
+        tmdb_id=media_id if tmdb_id is None else tmdb_id,
         last_videos_refresh=NOW if tmdb_asked else None,
+    )
+
+
+def _monitor_filter(value: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        filter_by="monitor",
+        filter_condition=FilterCondition.EQUALS,
+        filter_value=value,
     )
 
 
@@ -140,6 +157,25 @@ class TestWhichItemsCount:
             [_media(1, "search1", monitor=True)],
             {1: [_tmdb("tmdb1")]},
         )
+        assert result.media_ids == []
+
+    def test_an_item_with_no_tmdb_id_does_not_count(self):
+        """Refresh Video Lists skips it, so TMDB is never asked."""
+        result, _ = _run([_profile()], [_media(1, tmdb_id="")], {})
+        assert result.media_ids == []
+
+    def test_a_profile_that_needs_monitor_true_counts(self):
+        """The item is checked as it is after the user monitors it."""
+        profile = _profile()
+        profile.customfilter.filters = [_monitor_filter("true")]
+        result, _ = _run([profile], [_media(1, "search1")], {1: [_tmdb("tmdb1")]})
+        assert result.media_ids == [1]
+
+    def test_a_profile_that_needs_monitor_false_does_not_count(self):
+        """Once monitored, the item no longer matches that profile."""
+        profile = _profile()
+        profile.customfilter.filters = [_monitor_filter("false")]
+        result, _ = _run([profile], [_media(1, "search1")], {1: [_tmdb("tmdb1")]})
         assert result.media_ids == []
 
     def test_only_items_with_a_trailer_are_read(self):
@@ -216,7 +252,13 @@ def _make_connection(*, _session: Session = None) -> Connection:  # type: ignore
     return conn
 
 
-def _seed(conn_id: int, arr_id: int, youtube_id: str, monitor: bool) -> int:
+def _seed(
+    conn_id: int,
+    arr_id: int,
+    youtube_id: str,
+    monitor: bool,
+    tmdb_id: int | None = None,
+) -> int:
     """One real media item with one trailer on disk."""
     media = media_manager.create(
         MediaCreate(
@@ -226,6 +268,7 @@ def _seed(conn_id: int, arr_id: int, youtube_id: str, monitor: bool) -> int:
             title=f"Upgrade Item {arr_id}",
             txdb_id=f"upgrade-{arr_id}",
             monitor=monitor,
+            tmdb_id=tmdb_id,
         )
     )
     path = f"/media/upgrade-{arr_id}/trailer.mkv"
@@ -274,7 +317,11 @@ class TestAgainstTheRealDatabase:
         already = _seed(conn.id, 97002, "tmdb97002", monitor=False)
         _list_on_tmdb(already, "tmdb97002")
         # The same video id, but TMDB does not list it for this item.
-        other_item = _seed(conn.id, 97003, "tmdb97002", monitor=False)
+        other_item = _seed(
+            conn.id, 97003, "tmdb97002", monitor=False, tmdb_id=97003
+        )
+        # Never asked too, but with no TMDB id there is nothing to ask.
+        no_tmdb_id = _seed(conn.id, 97005, "search97005", monitor=False)
         monitored = _seed(conn.id, 97004, "search97004", monitor=True)
         _list_on_tmdb(monitored, "tmdb97004")
 
@@ -304,3 +351,4 @@ class TestAgainstTheRealDatabase:
         assert other_item in ids
         assert already not in ids
         assert monitored not in ids
+        assert no_tmdb_id not in ids

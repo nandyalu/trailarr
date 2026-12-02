@@ -95,7 +95,7 @@ There are up to 2 action buttons that can appear depending on the selected Media
 - Clicking on this will open a dialog asking you to select a Profile to use for download.
 - {{ version_badge("upd", "0.14.3") }} The dialog lists the profiles whose filters match the item first, and selects the first of them. A profile whose filters do not match comes last, with `(filters don't match)` after its name. The download button of a row in [Known videos](#known-videos) lists the profiles in the same order.
 - This will schedule a task for Trailarr to download a trailer for this Media, with the first [known video](#known-videos) that the profile can use.
-- {{ version_badge("upd", "0.14.3") }} When the [Add a video](#add-a-video) box has a link that you did not add yet, `Download` adds the video first and then downloads that video.
+- {{ version_badge("upd", "0.14.3") }} When the [Add a video](#add-a-video) box has a link that you did not add yet, `Download` adds the video first and then downloads that video. The dialog then lists only the profiles of the type that you chose for the video.
 
 !!! tip "Multiple trailers"
     Because Trailarr supports downloading multiple trailers per media item (one per matching [Profile](../../settings/profiles/index.md)), the Download button is always shown so you can trigger additional downloads at any time.

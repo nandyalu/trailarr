@@ -10,6 +10,9 @@
     </div>
     <div class="app-dialog-body">
       <p class="profile-description">Select a profile to use for searching/downloading</p>
+      @if (options().length === 0) {
+        <p class="profile-description">No profile downloads this type of video. Add a profile for this type in Settings.</p>
+      }
       <label class="profile-label" for="profile-select">Profile</label>
       <select name="profiles" id="profile-select" [(ngModel)]="selectedProfileID" required="true">
         @for (option of options(); track option.profile.id) {
