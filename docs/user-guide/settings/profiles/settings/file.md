@@ -65,6 +65,7 @@ You can use the following placeholders in the file name:
 | resolution           | Resolution of the media. Eg: '1080p'                                                                          |
 | vcodec               | Video codec of the media. Eg: 'h264'                                                                          |
 | youtube_id           | YouTube ID of the trailer. Eg: 'KbWtUJjMj3Y'                                                                  |
+| video_name           | {{ version_badge("add", "0.14.4") }} The name of the video. Eg: `New Trailer`. For a TMDB video, the name that TMDB gives it. For a search result or a link that you added, the YouTube title, when the profile has [Embed Metadata](#embed-metadata) on. Empty when Trailarr knows no name. |
 | video_type           | {{ version_badge("add", "0.14.0") }} The suffix that Plex and Jellyfin read for the [Video Type](general.md#video-type) of the profile. Eg: 'trailer', 'featurette'. See the table below. |
 
 {{ version_badge("add", "0.14.0") }} A player reads the kind of an extra from the end of its file name, so the `{video_type}` placeholder writes a name that both Plex and Jellyfin read. Neither player knows a teaser or bloopers, and Plex does not know a clip, so Trailarr writes the nearest name that both read. The download still records its real type. One consequence: when the row of such a file is lost, for example after a media item is removed and added again, the next scan reads the file back by its name, so a teaser file becomes a trailer and a bloopers file becomes other.
@@ -139,6 +140,7 @@ You can use the following placeholders in the custom save folder path:
 | resolution           | Resolution of the media. Eg: '1080p'                                                                          |
 | vcodec               | Video codec of the media. Eg: 'h264'                                                                          |
 | youtube_id           | YouTube ID of the trailer. Eg: 'KbWtUJjMj3Y'                                                                  |
+| video_name           | {{ version_badge("add", "0.14.4") }} The name of the video. Eg: `New Trailer`. For a TMDB video, the name that TMDB gives it. For a search result or a link that you added, the YouTube title, when the profile has [Embed Metadata](#embed-metadata) on. Empty when Trailarr knows no name. |
 
 !!! info
     Filename will be cleaned to remove restricted characters `<>:"/\\|?*\x00-\x1F` to ensure compatibility with filesystems.
