@@ -13,6 +13,8 @@ import {
   virtualDateFilterKeys,
   virtualNumberFilterKeys,
   virtualStringFilterKeys,
+  TagFilterCondition,
+  tagFilterKeys,
 } from 'src/app/models/customfilter';
 import { FileFolderInfo } from 'src/app/models/filefolderinfo';
 import {Media} from 'src/app/models/media';
@@ -196,6 +198,26 @@ function applyDownloadFilter(filter: Filter, media: Media): boolean {
   }
 }
 
+/**
+ * Evaluates the `tags` filter (#491). The value is the id of a tag. A tag
+ * that was deleted is on no item, so CONTAINS matches nothing and
+ * NOT_CONTAINS matches everything (wargame W1).
+ */
+export function applyTagFilter(tagIds: readonly number[], condition: TagFilterCondition, value: string): boolean {
+  switch (condition) {
+    case TagFilterCondition.IS_EMPTY:
+      return tagIds.length === 0;
+    case TagFilterCondition.IS_NOT_EMPTY:
+      return tagIds.length > 0;
+    case TagFilterCondition.CONTAINS:
+      return tagIds.includes(Number(value));
+    case TagFilterCondition.NOT_CONTAINS:
+      return !tagIds.includes(Number(value));
+    default:
+      return false;
+  }
+}
+
 // Main filter dispatcher
 function applyFilter(filter: Filter, media: Media): boolean {
   const {filter_by, filter_value, filter_condition} = filter;
@@ -209,6 +231,11 @@ function applyFilter(filter: Filter, media: Media): boolean {
   if (fileFilterKeys.includes(filter_by)) {
     const fileType = filter_by === 'has_file' ? 'FILE' : 'FOLDER';
     return findInFileTree(media.files, fileType, filter_value, filter_condition as StringFilterCondition);
+  }
+
+  // Tags: the value is a tag id, so read the ids, not the names
+  if (tagFilterKeys.includes(filter_by)) {
+    return applyTagFilter(media.tag_ids ?? [], filter_condition as TagFilterCondition, filter_value);
   }
 
   // General case for media properties

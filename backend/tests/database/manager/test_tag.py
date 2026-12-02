@@ -76,7 +76,7 @@ class TestNames:
         """W5: decide at creation, so there are never two 'reviewed'."""
         base = _name("Reviewed")
         tag_manager.create(TagCreate(name=base))
-        with pytest.raises(ItemExistsError):
+        with pytest.raises(ItemExistsError, match=f"'{base}' exists"):
             tag_manager.create(TagCreate(name=base.upper()))
         with pytest.raises(ItemExistsError):
             tag_manager.create(TagCreate(name=f" {base.lower()} "))
@@ -261,7 +261,7 @@ class TestTheBatchActions:
         messages = [c.args[0] for c in broadcast.await_args_list]
         assert messages == [
             f"Trailarr put the tag '{tag.name}' on 2 media items.",
-            f"Trailarr took the tag '{tag.name}' off 1 media items.",
+            f"Trailarr took the tag '{tag.name}' off 1 media item.",
         ]
         assert tag_manager.read(tag.id).media_count == 1
 

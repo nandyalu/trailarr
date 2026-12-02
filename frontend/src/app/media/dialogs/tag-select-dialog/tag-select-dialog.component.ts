@@ -1,0 +1,99 @@
+import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, output, signal, viewChild} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {firstValueFrom} from 'rxjs';
+import {normalizeTagName, Tag, TAG_NAME_MAX_LENGTH} from 'src/app/models/tag';
+import {TagService} from 'src/app/services/tag.service';
+
+/** A new tag, in the tag list of the Tag dialog. */
+export const NEW_TAG_ID = 0;
+
+/**
+ * Picks the tag to put on media items, or to take off them (#491).
+ *
+ * In `tag` mode the user can also type the name of a new tag: the dialog
+ * creates it and emits its id. A name that an existing tag has, in any
+ * case, takes that tag.
+ */
+@Component({
+  selector: 'app-tag-select-dialog',
+  imports: [FormsModule],
+  templateUrl: './tag-select-dialog.component.html',
+  styleUrl: './tag-select-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TagSelectDialogComponent {
+  private readonly tagService = inject(TagService);
+
+  /** `tag` puts the tag on the items, `untag` takes it off. */
+  readonly mode = input<'tag' | 'untag'>('tag');
+  /** How many items the action changes, for the text. */
+  readonly itemCount = input<number>(0);
+  /** In `untag` mode, the tag ids that the items have. Null lists every tag. */
+  readonly offeredTagIds = input<readonly number[] | null>(null);
+
+  readonly onSubmit = output<number>();
+  readonly onClosed = output<void>();
+
+  protected readonly NEW_TAG_ID = NEW_TAG_ID;
+  protected readonly maxLength = TAG_NAME_MAX_LENGTH;
+
+  /** The tags to choose from. */
+  protected readonly tags = computed<Tag[]>(() => {
+    const all = this.tagService.allTags.value();
+    const offered = this.offeredTagIds();
+    if (this.mode() === 'untag' && offered !== null) {
+      const set = new Set(offered);
+      return all.filter((tag) => set.has(tag.id));
+    }
+    return all;
+  });
+
+  /** The chosen tag. A new tag in `tag` mode when there are no tags. */
+  protected readonly selectedTagId = linkedSignal(() => this.tags()[0]?.id ?? (this.mode() === 'tag' ? NEW_TAG_ID : -1));
+  protected readonly newTagName = signal('');
+  protected readonly error = signal('');
+  protected readonly saving = signal(false);
+
+  protected readonly canConfirm = computed(() => {
+    if (this.saving()) return false;
+    if (this.selectedTagId() === NEW_TAG_ID) return normalizeTagName(this.newTagName()).length > 0;
+    return this.selectedTagId() > 0;
+  });
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('tagSelectDialog');
+
+  ngAfterViewInit() {
+    this.dialog().nativeElement.showModal();
+  }
+
+  protected async onConfirm(): Promise<void> {
+    if (!this.canConfirm()) return;
+    this.error.set('');
+    let tagId = this.selectedTagId();
+    if (tagId === NEW_TAG_ID) {
+      const name = normalizeTagName(this.newTagName());
+      // A name that a tag has already, in any case, is that tag (W5).
+      const existing = this.tagService.allTags.value().find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        tagId = existing.id;
+      } else {
+        this.saving.set(true);
+        try {
+          tagId = (await firstValueFrom(this.tagService.createTag(name))).id;
+        } catch (e: any) {
+          this.error.set(e?.error?.detail || 'Could not create the tag.');
+          this.saving.set(false);
+          return;
+        }
+        this.saving.set(false);
+      }
+    }
+    this.onSubmit.emit(tagId);
+    this.dialog().nativeElement.close();
+  }
+
+  protected onCancel(): void {
+    this.onClosed.emit();
+    this.dialog().nativeElement.close();
+  }
+}

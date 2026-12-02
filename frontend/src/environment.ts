@@ -9,6 +9,7 @@ export const environment = {
   notifications: 'notifications/',
   profiles: 'trailerprofiles/',
   settings: 'settings/',
+  tags: 'tags/',
   jobs: 'jobs/',
   tasks: 'tasks/',
   taskConfigs: 'task-configs/',

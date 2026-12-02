@@ -34,13 +34,20 @@ def _media_count(tag_id: int, _session: Session) -> int:
     return int(_session.exec(statement).one())
 
 
-def _name_taken(name: str, exclude_id: int | None, _session: Session) -> bool:
-    """True when another tag has this name. The column compares names with
-    no attention to case (NOCASE), so 'Reviewed' finds 'reviewed'."""
-    statement = select(Tag.id).where(Tag.name == name)
+def _taken_name(
+    name: str, exclude_id: int | None, _session: Session
+) -> str | None:
+    """The name of another tag that has this name, or None. The column
+    compares names with no attention to case (NOCASE), so 'reviewed' finds
+    'Reviewed', and the error names the tag the user has."""
+    statement = select(Tag.name).where(Tag.name == name)
     if exclude_id is not None:
         statement = statement.where(Tag.id != exclude_id)
-    return _session.exec(statement).first() is not None
+    return _session.exec(statement).first()
+
+
+def _exists_error(name: str) -> ItemExistsError:
+    return ItemExistsError(f"The tag '{name}' exists already.")
 
 
 @read_session
@@ -88,8 +95,8 @@ def create(
     Raises:
         ItemExistsError: If a tag has this name, in any case.
     """
-    if _name_taken(tag.name, None, _session):
-        raise ItemExistsError(f"A tag with the name '{tag.name}' exists.")
+    if taken := _taken_name(tag.name, None, _session):
+        raise _exists_error(taken)
     db_tag = Tag(name=tag.name)
     _session.add(db_tag)
     try:
@@ -97,7 +104,7 @@ def create(
     except IntegrityError:
         # Another request created the same name in the meantime.
         _session.rollback()
-        raise ItemExistsError(f"A tag with the name '{tag.name}' exists.")
+        raise _exists_error(tag.name)
     _session.refresh(db_tag)
     return _to_read(db_tag)
 
@@ -117,15 +124,15 @@ def rename(
         ItemExistsError: If another tag has the new name, in any case.
     """
     db_tag = _get(tag_id, _session)
-    if _name_taken(tag.name, tag_id, _session):
-        raise ItemExistsError(f"A tag with the name '{tag.name}' exists.")
+    if taken := _taken_name(tag.name, tag_id, _session):
+        raise _exists_error(taken)
     db_tag.name = tag.name
     _session.add(db_tag)
     try:
         _session.commit()
     except IntegrityError:
         _session.rollback()
-        raise ItemExistsError(f"A tag with the name '{tag.name}' exists.")
+        raise _exists_error(tag.name)
     _session.refresh(db_tag)
     return _to_read(db_tag, _media_count(tag_id, _session))
 

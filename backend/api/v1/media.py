@@ -951,9 +951,13 @@ def _tag_media(action: str, tag_id: int, media_ids: list[int]) -> str:
     tag = tag_manager.read(tag_id)
     if action == "tag":
         count = tag_manager.add_to_media(tag_id, media_ids)
-        return f"Trailarr put the tag '{tag.name}' on {count} media items."
+        return f"Trailarr put the tag '{tag.name}' on {_items(count)}."
     count = tag_manager.remove_from_media(tag_id, media_ids)
-    return f"Trailarr took the tag '{tag.name}' off {count} media items."
+    return f"Trailarr took the tag '{tag.name}' off {_items(count)}."
+
+
+def _items(count: int) -> str:
+    return f"{count} media item" if count == 1 else f"{count} media items"
 
 
 @media_router.post(

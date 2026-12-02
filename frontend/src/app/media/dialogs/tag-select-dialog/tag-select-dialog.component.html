@@ -1,0 +1,55 @@
+<dialog #tagSelectDialog (click)="onCancel()" (cancel)="$event.preventDefault(); onCancel()">
+  <div class="app-dialog-container" (click)="$event.stopPropagation()">
+    <div class="app-dialog-header">
+      <h2 class="app-dialog-title">{{ mode() === 'tag' ? 'Add Tag' : 'Remove Tag' }}</h2>
+      <button class="app-dialog-close" (click)="onCancel()" title="Close">
+        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+          <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+        </svg>
+      </button>
+    </div>
+    <div class="app-dialog-body">
+      <p class="tag-description">
+        @if (mode() === 'tag') {
+          Select the tag to add to {{ itemCount() }} media item{{ itemCount() === 1 ? '' : 's' }}.
+        } @else {
+          Select the tag to remove from {{ itemCount() }} media item{{ itemCount() === 1 ? '' : 's' }}.
+        }
+      </p>
+      @if (mode() === 'untag' && tags().length === 0) {
+        <p class="tag-description">The selected items have no tags.</p>
+      } @else {
+        <label class="tag-label" for="tag-select">Tag</label>
+        <select id="tag-select" name="tag" [(ngModel)]="selectedTagId">
+          @for (tag of tags(); track tag.id) {
+            <option [ngValue]="tag.id">{{ tag.name }}</option>
+          }
+          @if (mode() === 'tag') {
+            <option [ngValue]="NEW_TAG_ID">New tag…</option>
+          }
+        </select>
+        @if (selectedTagId() === NEW_TAG_ID) {
+          <label class="tag-label" for="new-tag-name">Name</label>
+          <input
+            id="new-tag-name"
+            name="newTagName"
+            type="text"
+            placeholder="Reviewed"
+            [maxlength]="maxLength"
+            [(ngModel)]="newTagName"
+            (keydown.enter)="onConfirm()"
+          />
+        }
+      }
+      @if (error()) {
+        <p class="tag-error" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <div class="app-dialog-footer">
+      <button class="tertiary" (click)="onCancel()">Cancel</button>
+      <button [class]="mode() === 'tag' ? 'primary' : 'danger'" [disabled]="!canConfirm()" (click)="onConfirm()">
+        {{ mode() === 'tag' ? 'Add Tag' : 'Remove Tag' }}
+      </button>
+    </div>
+  </div>
+</dialog>

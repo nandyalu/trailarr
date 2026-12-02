@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, ElementRef, inject, viewChild, ViewC
 import {MediaService} from 'src/app/services/media.service';
 import {WebsocketService} from 'src/app/services/websocket.service';
 import {ProfileSelectDialogComponent} from '../../dialogs/profile-select-dialog/profile-select-dialog.component';
+import {TagSelectDialogComponent} from '../../dialogs/tag-select-dialog/tag-select-dialog.component';
 
 @Component({
   selector: 'app-edit-header',
@@ -27,6 +28,37 @@ export class EditHeaderComponent {
   clearSelection(): void {
     // Clear the selection of media items
     this.checkedMediaIDs.set([]);
+  }
+
+  /**
+   * Opens the dialog that picks a tag, then puts it on the selected items or
+   * takes it off them, in one request (#491, wargame W2).
+   */
+  openTagSelectDialog(mode: 'tag' | 'untag'): void {
+    const ids = this.checkedMediaIDs();
+    if (ids.length === 0) {
+      this.webSocketService.showToast('Select at least one media item.', 'Error');
+      return;
+    }
+    const dialogRef = this.viewContainerRef.createComponent(TagSelectDialogComponent);
+    dialogRef.setInput('mode', mode);
+    dialogRef.setInput('itemCount', ids.length);
+    if (mode === 'untag') {
+      // Offer only the tags that the selected items have.
+      const selected = new Set(ids);
+      const offered = new Set<number>();
+      for (const media of this.mediaService.combinedMedia()) {
+        if (selected.has(media.id)) media.tag_ids.forEach((id) => offered.add(id));
+      }
+      dialogRef.setInput('offeredTagIds', [...offered]);
+    }
+    dialogRef.instance.onSubmit.subscribe((tagId: number) => {
+      this.batchUpdate(mode, -1, tagId);
+      setTimeout(() => dialogRef.destroy(), 3000);
+    });
+    dialogRef.instance.onClosed.subscribe(() => {
+      setTimeout(() => dialogRef.destroy(), 3000);
+    });
   }
 
   openProfileSelectDialog(): void {
@@ -77,9 +109,9 @@ export class EditHeaderComponent {
     this.batchUpdate('delete');
   }
 
-  batchUpdate(action: string, profileID: number = -1): void {
+  batchUpdate(action: string, profileID: number = -1, tagID: number | null = null): void {
     this.webSocketService.showToast(`Batch update: ${action} ${this.checkedMediaIDs().length} items`);
-    this.mediaService.batchUpdate(this.checkedMediaIDs(), action, profileID).subscribe(() => {
+    this.mediaService.batchUpdate(this.checkedMediaIDs(), action, profileID, tagID).subscribe(() => {
       this.mediaService.refreshContent(); // Fetch updated media items
     });
     this.checkedMediaIDs.set([]);

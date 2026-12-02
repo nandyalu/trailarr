@@ -33,6 +33,14 @@ export enum FileFilterCondition {
   NOT_ENDS_WITH = 'NOT_ENDS_WITH',
 }
 
+/** The conditions of the `tags` filter. The value is the id of a tag. */
+export enum TagFilterCondition {
+  CONTAINS = 'CONTAINS',
+  NOT_CONTAINS = 'NOT_CONTAINS',
+  IS_EMPTY = 'IS_EMPTY',
+  IS_NOT_EMPTY = 'IS_NOT_EMPTY',
+}
+
 export enum StringFilterCondition {
   CONTAINS = 'CONTAINS',
   NOT_CONTAINS = 'NOT_CONTAINS',
@@ -82,7 +90,8 @@ export type FilterCondition =
   | StringFilterCondition
   | NumberFilterCondition
   | DateFilterCondition
-  | FileFilterCondition;
+  | FileFilterCondition
+  | TagFilterCondition;
 
 // Virtual fields are computed from download/file rows instead of a media
 // column. Every download field uses ANY semantics: the media matches when at
@@ -134,7 +143,17 @@ export const stringFilterKeys = [
 
 export const fileFilterKeys = ['has_file', 'has_folder'];
 
-export const allFilterKeys = [...booleanFilterKeys, ...dateFilterKeys, ...numberFilterKeys, ...stringFilterKeys, ...fileFilterKeys].sort();
+// The tags of a media item (#491). The value is a tag id, so a view keeps
+// working when the user renames the tag. Mirrors TAG_COLS in
+// backend/database/models/filter.py.
+export const tagFilterKeys = ['tags'];
+
+// A profile (TRAILER) filter cannot use these YET. Unlike the view-only
+// fields, tags are not circular: they are user input. Tags Stage 2 (with
+// v0.15.0) lets a profile filter on them. Mirrors PROFILE_DEFERRED_COLS.
+export const profileDeferredFilterKeys = [...tagFilterKeys];
+
+export const allFilterKeys = [...booleanFilterKeys, ...dateFilterKeys, ...numberFilterKeys, ...stringFilterKeys, ...fileFilterKeys, ...tagFilterKeys].sort();
 
 export interface Filter {
   id: number;

@@ -1,0 +1,39 @@
+<div class="labeled-text tags-field">
+  <span class="label">Tags</span>
+  <div class="tag-chips">
+    @for (tag of itemTags(); track tag.id) {
+      <span class="tag-chip">
+        {{ tag.name }}
+        <button class="tag-chip-remove" [attr.aria-label]="'Remove the tag ' + tag.name" title="Remove tag" [disabled]="tagBusy()" (click)="removeTag(tag.id)">
+          <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+            <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+          </svg>
+        </button>
+      </span>
+    }
+    <button class="tag-add" popovertarget="addTagPopover" [disabled]="tagBusy()" title="Add a tag">
+      <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+        <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
+      </svg>
+      Add Tag
+    </button>
+    <div id="addTagPopover" popover="auto" class="popover tag-popover" #addTagPopover>
+      <div class="dropdown-list" role="listbox" aria-label="Tags">
+        @for (tag of addableTags(); track tag.id) {
+          <button role="option" [attr.aria-selected]="false" (click)="addTag(tag.id, addTagPopover)">{{ tag.name }}</button>
+        }
+      </div>
+      <div class="tag-new">
+        <input
+          type="text"
+          placeholder="New tag"
+          aria-label="New tag name"
+          [maxlength]="tagNameMaxLength"
+          [(ngModel)]="newTagName"
+          (keydown.enter)="createAndAddTag(addTagPopover)"
+        />
+        <button class="primary" [disabled]="!newTagName.trim() || tagBusy()" (click)="createAndAddTag(addTagPopover)">Add</button>
+      </div>
+    </div>
+  </div>
+</div>
