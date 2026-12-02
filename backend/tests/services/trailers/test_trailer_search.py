@@ -1,7 +1,10 @@
 import pytest
 from database.models.customfilter import CustomFilterRead, FilterType
 from database.models.trailerprofile import TrailerProfileRead
-from services.trailers.trailers.utils import extract_youtube_id
+from services.trailers.trailers.utils import (
+    extract_youtube_id,
+    is_valid_youtube_id,
+)
 from services.trailers.trailer_search import _yt_search_filter
 from services.trailers.trailer_search import __replace_media_options
 from services.trailers.trailer_search import __has_all_words
@@ -27,14 +30,28 @@ from services.trailers.trailer_search import __has_any_words
         ("https://www.youtube.com/v/abcdefghijk", "abcdefghijk"),
         # /u/1/ URLs
         ("https://www.youtube.com/u/1/abcdefghijk", "abcdefghijk"),
+        # Shorts and live URLs
+        ("https://www.youtube.com/shorts/abcdefghijk", "abcdefghijk"),
+        ("https://www.youtube.com/live/abcdefghijk", "abcdefghijk"),
+        # Case-insensitive URL prefix preserves exact video ID casing
+        ("HTTPS://YOUTU.BE/gCBDaA3eo18", "gCBDaA3eo18"),
         # With additional parameters
         (
             "https://www.youtube.com/watch?v=abcdefghijk&list=PL1234567890",
             "abcdefghijk",
         ),
+        (
+            "https://www.youtube.com/watch?list=PL1234567890&v=abcdefghijk",
+            "abcdefghijk",
+        ),
         # Invalid: wrong length
         ("https://www.youtube.com/watch?v=abcde", None),
         ("https://youtu.be/abcde", None),
+        ("https://www.youtube.com/watch?v=abcdefghijkl", None),
+        # Invalid: illegal characters even when length is 11
+        ("https://youtu.be/abc/def/ghi", None),
+        ("https://www.youtube.com/watch?v=abc def ghi", None),
+        ("https://www.youtube.com/watch?v=abc$def!ghi", None),
         # Invalid: no video id
         ("https://www.youtube.com/", None),
         ("https://youtu.be/", None),
@@ -50,6 +67,29 @@ def test_extract_youtube_id(url, expected):
     else:
         result = extract_youtube_id(url)
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "video_id,expected",
+    [
+        ("gCBDaA3eo18", True),
+        ("eN_8Pl0gexo", True),
+        ("a-B_0123456", True),
+        ("", False),
+        ("short", False),
+        ("too_long_123", False),
+        ("abc/def/ghi", False),
+        ("abc?v=12345", False),
+        ("abc def ghi", False),
+        (
+            'yt-dlp -f "bestvideo+bestaudio/best" -o "input.%(ext)s"'
+            " --no-warnings https://www.youtube.com/watch?v=gCBDaA3eo18",
+            False,
+        ),
+    ],
+)
+def test_is_valid_youtube_id(video_id, expected):
+    assert is_valid_youtube_id(video_id) is expected
 
 
 class DummyMedia:

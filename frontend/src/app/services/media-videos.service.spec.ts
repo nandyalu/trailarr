@@ -67,11 +67,21 @@ describe('MediaService known videos', () => {
     request.flush({});
   });
 
-  it('puts the video id in the path when removing', () => {
+  it('sends the video id as a query parameter when removing', () => {
     service.deleteMediaVideo(7, 'abc12345678').subscribe();
 
-    const request = http.expectOne('api/v1/media/7/videos/abc12345678');
-    expect(request.request.method).toBe('DELETE');
+    const request = http.expectOne((r) => r.url === 'api/v1/media/7/videos' && r.method === 'DELETE');
+    expect(request.request.params.get('video_id')).toBe('abc12345678');
+    request.flush({});
+  });
+
+  it('safely encodes malformed legacy video ids containing slashes, pluses, and query chars when removing', () => {
+    const legacy = 'yt-dlp -f "bestvideo+bestaudio/best" -o "input.%(ext)s" --no-warnings https://www.youtube.com/watch?v=gCBDaA3eo18';
+    service.deleteMediaVideo(7, legacy).subscribe();
+
+    const request = http.expectOne((r) => r.url === 'api/v1/media/7/videos' && r.method === 'DELETE');
+    expect(request.request.params.get('video_id')).toBe(legacy);
+    expect(request.request.urlWithParams).toContain('bestvideo%2Bbestaudio');
     request.flush({});
   });
 });
