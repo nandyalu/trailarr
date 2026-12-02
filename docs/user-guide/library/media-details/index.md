@@ -54,6 +54,8 @@ The `Tags` row shows your tags for this item. Click the `×` on a tag to take it
 
 The `YouTube Trailer ID` box of earlier versions is gone. Add a video to the [Known videos](#known-videos) list instead: paste a YouTube link or id, choose its language and its type, and click `Add`. The video goes to the top of the list, Trailarr tries it before every other source, and no task removes it.
 
+{{ version_badge("upd", "0.14.4") }} The box takes one video: a YouTube link, or a video id of 11 characters. Trailarr refuses other text, such as a `yt-dlp` command. If an older version saved such text as a known video, click the `×` on its row to remove it.
+
 !!! note ""
     Adding a video only stores it in Trailarr. It does not download it. Click `Download` on the row to get it now, or wait for the `Download Missing Trailers` task. {{ version_badge("upd", "0.14.3") }} The [Download](#download) button below the box adds a video that you typed and did not add yet, and then downloads it.
 

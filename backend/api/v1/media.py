@@ -760,6 +760,54 @@ async def add_media_video(
     return row
 
 
+async def _delete_media_video(media_id: int, video_id: str) -> str:
+    try:
+        removed = media_service.remove_video(media_id, video_id)
+    except Exception as e:
+        raise errors.as_http_error(
+            e,
+            logger=logger,
+            action="Remove the video",
+            safe_status=status.HTTP_404_NOT_FOUND,
+        )
+    if not removed:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This media item does not have that video.",
+        )
+    await websockets.ws_manager.broadcast(
+        "Trailarr removed the video.", "Success", reload="media"
+    )
+    return "Trailarr removed the video."
+
+
+@media_router.delete(
+    "/{media_id}/videos",
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_500_INTERNAL_SERVER_ERROR: {
+            "model": ErrorResponse,
+            "description": "Unexpected error",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "Video Not Found",
+        },
+    },
+)
+async def delete_media_video_by_query(media_id: int, video_id: str) -> str:
+    """Remove one known video from a media item. \n
+    Takes `video_id` as a query parameter so any stored value — even one with
+    slashes or query characters from an older version — can be removed safely. \n
+    Args:
+        media_id (int): ID of the media item.
+        video_id (str): The video ID to remove. \n
+    Returns:
+        str: A line that says what changed.
+    """
+    return await _delete_media_video(media_id, video_id)
+
+
 @media_router.delete(
     "/{media_id}/videos/{video_id}",
     status_code=status.HTTP_200_OK,
@@ -782,24 +830,25 @@ async def delete_media_video(media_id: int, video_id: str) -> str:
     Returns:
         str: A line that says what changed.
     """
-    try:
-        removed = media_service.remove_video(media_id, video_id)
-    except Exception as e:
-        raise errors.as_http_error(
-            e,
-            logger=logger,
-            action="Remove the video",
-            safe_status=status.HTTP_404_NOT_FOUND,
-        )
-    if not removed:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="This media item does not have that video.",
-        )
-    await websockets.ws_manager.broadcast(
-        "Trailarr removed the video.", "Success", reload="media"
-    )
-    return "Trailarr removed the video."
+    return await _delete_media_video(media_id, video_id)
+
+
+# The add box takes one video. A pasted command or a list of links was
+# stored whole before, and its delete button then failed (Discord report).
+_INVALID_YOUTUBE_ID = (
+    "Trailarr could not read a YouTube video from this text. Paste a YouTube"
+    " link or an 11-character video id."
+)
+
+_YOUTUBE_URL_PREFIXES = (
+    "http://",
+    "https://",
+    "youtube.com/",
+    "www.youtube.com/",
+    "m.youtube.com/",
+    "music.youtube.com/",
+    "youtu.be/",
+)
 
 
 def _read_youtube_id(yt_id: str) -> str:
@@ -809,18 +858,23 @@ def _read_youtube_id(yt_id: str) -> str:
         HTTPException: 406 when the value is not a YouTube id or URL.
     """
     yt_id = (yt_id or "").strip()
-    if yt_id.startswith("http"):
+    if not yt_id or any(ch.isspace() for ch in yt_id):
+        raise HTTPException(
+            status_code=status.HTTP_406_NOT_ACCEPTABLE,
+            detail=_INVALID_YOUTUBE_ID,
+        )
+    if yt_id.lower().startswith(_YOUTUBE_URL_PREFIXES):
         extracted = trailer_utils.extract_youtube_id(yt_id)
         if not extracted:
             raise HTTPException(
                 status_code=status.HTTP_406_NOT_ACCEPTABLE,
-                detail="Invalid YouTube URL/ID!",
+                detail=_INVALID_YOUTUBE_ID,
             )
         yt_id = extracted
-    if len(yt_id) < 11:
+    if not trailer_utils.is_valid_youtube_id(yt_id):
         raise HTTPException(
             status_code=status.HTTP_406_NOT_ACCEPTABLE,
-            detail="Invalid YouTube ID!",
+            detail=_INVALID_YOUTUBE_ID,
         )
     return yt_id
 
