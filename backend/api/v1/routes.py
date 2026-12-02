@@ -20,6 +20,7 @@ from api.v1.notifications import notifications_router
 from api.v1.settings import settings_router
 from api.v1.setup import setup_router
 from api.v1.logs import logs_router
+from api.v1.tags import tags_router
 from api.v1.tasks import tasks_router
 from api.v1.trailerprofiles import trailerprofiles_router
 
@@ -49,6 +50,7 @@ authenticated_router.include_router(media_router)
 authenticated_router.include_router(notifications_router)
 authenticated_router.include_router(settings_router)
 authenticated_router.include_router(setup_router)
+authenticated_router.include_router(tags_router)
 authenticated_router.include_router(tasks_router)
 authenticated_router.include_router(trailerprofiles_router)
 
