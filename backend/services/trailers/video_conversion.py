@@ -557,6 +557,34 @@ def _get_subtitle_options(
 #     return ffmpeg_cmd
 
 
+def _get_mp4_hevc_tag_options(
+    profile: TrailerProfileRead, video_stream: StreamInfo | None
+) -> list[str]:
+    """Tag H.265 video in an MP4 file as `hvc1`. 
+
+    ffmpeg tags H.265 in MP4 as `hev1` by default. Apple players (QuickTime,
+    Apple TV, iPhone, Mac) show no picture for `hev1`, but other players
+    play both tags. The tag does not change the video. 
+
+    Args:
+        profile (TrailerProfileRead): Trailer profile to use.
+        video_stream (StreamInfo | None): Video stream of the download.
+    Returns:
+        list[str]: The tag options, or an empty list."""
+    if profile.file_format != "mp4":
+        return []
+    # The video is H.265 when the profile converts to it, or when it copies
+    # a stream that is H.265 already.
+    copies_hevc = (
+        profile.video_format == "copy"
+        and video_stream is not None
+        and video_stream.codec_name == "hevc"
+    )
+    if profile.video_format == "h265" or copies_hevc:
+        return ["-tag:v", "hvc1"]
+    return []
+
+
 def get_ffmpeg_cmd(
     profile: TrailerProfileRead,
     input_file: str,
@@ -616,6 +644,8 @@ def get_ffmpeg_cmd(
             _video_stream,
         )
     )
+    # Tag H.265 in MP4 so that Apple players show the picture (#760)
+    ffmpeg_cmd.extend(_get_mp4_hevc_tag_options(profile, _video_stream))
     # Set audio specific options
     ffmpeg_cmd.extend(
         _get_audio_options(

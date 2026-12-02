@@ -8,6 +8,9 @@ from unittest.mock import patch
 
 from database.models.customfilter import CustomFilterRead, FilterType
 from database.models.trailerprofile import TrailerProfileRead
+from datetime import datetime
+
+from services.trailers.video_analysis import StreamInfo, VideoInfo
 from services.trailers.video_conversion import (
     _get_video_options_nvidia,
     _get_video_options_vaapi,
@@ -406,3 +409,93 @@ class TestVideoConversionHardwareAcceleration:
         assert "libx264" in cmd
         assert "h264_nvenc" not in cmd
         assert "h264_vaapi" not in cmd
+
+
+class TestMp4HevcTag:
+    """H.265 in MP4 is tagged `hvc1`, so Apple players show the picture.
+
+    ffmpeg tags it `hev1` by default, and QuickTime, Apple TV, iPhone and
+    Mac then play the sound with no picture (#760).
+    """
+
+    @staticmethod
+    def _profile(video_format: str, file_format: str) -> TrailerProfileRead:
+        cf = CustomFilterRead(
+            id=1, filter_name="Test CF", filter_type=FilterType.TRAILER, filters=[]
+        )
+        return TrailerProfileRead(
+            id=1,
+            customfilter=cf,
+            customfilter_id=cf.id,
+            video_format=video_format,
+            audio_format="aac",
+            file_format=file_format,
+            subtitles_enabled=False,
+        )
+
+    @staticmethod
+    def _video(codec: str) -> VideoInfo:
+        now = datetime.now()
+        return VideoInfo(
+            name="in.mkv",
+            file_path="in.mkv",
+            format_name="matroska",
+            streams=[StreamInfo(index=0, codec_type="video", codec_name=codec)],
+            created_at=now,
+            updated_at=now,
+        )
+
+    def _cmd(self, profile, media_info=None, nvidia=False) -> list[str]:
+        with (
+            patch("services.trailers.video_conversion.app_settings") as settings,
+            patch(
+                "services.trailers.video_conversion.get_media_info",
+                return_value=media_info,
+            ),
+        ):
+            settings.ffmpeg_path = "ffmpeg"
+            settings.gpu_available_nvidia = nvidia
+            settings.gpu_enabled_nvidia = nvidia
+            settings.gpu_available_intel = False
+            settings.gpu_enabled_intel = False
+            settings.gpu_available_amd = False
+            settings.gpu_enabled_amd = False
+            return get_ffmpeg_cmd(profile, "in.mkv", "out.mp4")
+
+    @staticmethod
+    def _has_hvc1_tag(cmd: list[str]) -> bool:
+        return any(
+            cmd[i] == "-tag:v" and cmd[i + 1] == "hvc1"
+            for i in range(len(cmd) - 1)
+        )
+
+    def test_an_h265_mp4_is_tagged_hvc1(self):
+        cmd = self._cmd(self._profile("h265", "mp4"), self._video("vp9"))
+        assert "libx265" in cmd
+        assert self._has_hvc1_tag(cmd)
+        # An output option: after the input, before the output file.
+        assert cmd.index("-i") < cmd.index("-tag:v") < cmd.index("out.mp4")
+
+    def test_the_hardware_encoder_is_tagged_too(self):
+        cmd = self._cmd(
+            self._profile("h265", "mp4"), self._video("vp9"), nvidia=True
+        )
+        assert "hevc_nvenc" in cmd
+        assert self._has_hvc1_tag(cmd)
+
+    def test_a_copied_hevc_stream_is_tagged(self):
+        cmd = self._cmd(self._profile("copy", "mp4"), self._video("hevc"))
+        assert self._has_hvc1_tag(cmd)
+
+    def test_a_copied_stream_of_another_codec_is_not_tagged(self):
+        cmd = self._cmd(self._profile("copy", "mp4"), self._video("h264"))
+        assert "-tag:v" not in cmd
+
+    def test_h264_in_mp4_is_not_tagged(self):
+        cmd = self._cmd(self._profile("h264", "mp4"), self._video("vp9"))
+        assert "-tag:v" not in cmd
+
+    def test_h265_in_mkv_is_not_tagged(self):
+        """MKV has no such tag, and the players read it as it is."""
+        cmd = self._cmd(self._profile("h265", "mkv"), self._video("vp9"))
+        assert "-tag:v" not in cmd
