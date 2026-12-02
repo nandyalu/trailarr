@@ -9,6 +9,8 @@ class BatchUpdate(BaseModel):
     media_ids: list[int]
     action: str
     profile_id: int | None = None
+    # The tag for the `tag` and `untag` actions (#491).
+    tag_id: int | None = None
 
 
 class ErrorResponse(BaseModel):

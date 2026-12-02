@@ -16,6 +16,7 @@ from database.models.filter import Filter
 from database.models.customfilter import CustomFilter
 from database.models.notificationchannel import NotificationChannel
 from database.models.startuppass import StartupPass
+from database.models.tag import MediaTag, Tag
 from database.models.task_config import ScheduledTaskConfig
 from database.models.trailerprofile import TrailerProfile
 
