@@ -15,6 +15,9 @@ Trailarr will try to download trailer in the selected codec if available, else i
 !!! warning
     If `av1` is selected, app will try to download trailer in `av1` format. If not available, it will fallback to `vp9`. App will not convert the downloaded trailer to `av1` format.
 
+!!! note "H.265 in MP4"
+    {{ version_badge("add", "0.14.4") }} When the video is `h265` and the `File Format` is `mp4`, Trailarr tags the video as `hvc1`. Apple players (QuickTime, Apple TV, iPhone and Mac) show the picture of an H.265 MP4 file only with this tag. Other players play the file as before. The tag does not change the video.
+
 ### Video Resolution
 
 | Type    | Required | Default | Valid Values                      |
