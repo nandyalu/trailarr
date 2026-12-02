@@ -46,6 +46,17 @@ def normalize_tag_name(name: str) -> str:
     return normalized
 
 
+def tag_name_key(name: str) -> str:
+    """The key that makes two tag names one tag: the name in lower case.
+
+    Python `str.lower()` and JavaScript `toLowerCase()` both use the
+    Unicode case mapping, so 'Été' and 'été' are one tag in the database
+    and in the dialogs. SQLite `NOCASE` folds only ASCII letters, so the
+    rule cannot live in a collation (#769 review).
+    """
+    return normalize_tag_name(name).lower()
+
+
 class _TagBase(AppSQLModel):
     """
     Base model for Tag.\n
@@ -70,15 +81,17 @@ class Tag(_TagBase, table=True):
         🚨DO NOT USE THIS CLASS OUTSIDE OF DATABASE MANAGER.🚨 \n
     """
 
+    # AUTOINCREMENT: SQLite never gives a new tag the id of a deleted one.
+    # A saved view filter stores the tag id, so a reused id would make the
+    # filter of a deleted tag match the new tag (wargame W1, #769 review).
+    __table_args__ = {"sqlite_autoincrement": True}
+
     id: int | None = Field(default=None, primary_key=True)
-    # NOCASE: 'Reviewed' and 'reviewed' are one tag (wargame W5).
     name: str = Field(
-        sa_column=Column(
-            String(TAG_NAME_MAX_LENGTH, collation="NOCASE"),
-            unique=True,
-            nullable=False,
-        )
+        sa_column=Column(String(TAG_NAME_MAX_LENGTH), nullable=False)
     )
+    # `tag_name_key(name)`: 'Reviewed' and 'reviewed' are one tag (W5).
+    name_key: str = Field(sa_column=Column(String, unique=True, nullable=False))
     added_at: datetime = Field(default_factory=get_current_time)
 
 

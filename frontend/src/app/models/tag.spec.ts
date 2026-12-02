@@ -8,7 +8,7 @@ import {getFilterConditions, getFilterFieldGroups, getFilterValueType} from '../
 import {applyTagFilter} from '../media/utils/apply-filters';
 import {TagFilterCondition} from './customfilter';
 import {mapMedia} from './media';
-import {normalizeTagName, parseTagIds} from './tag';
+import {normalizeTagName, parseTagIds, tagNameKey} from './tag';
 
 describe('parseTagIds', () => {
   it('reads the ids that the raw list sends', () => {
@@ -32,6 +32,13 @@ describe('normalizeTagName', () => {
   it('trims the name and collapses its spaces, as the backend does (W5)', () => {
     expect(normalizeTagName('  Reviewed   twice ')).toBe('Reviewed twice');
     expect(normalizeTagName('   ')).toBe('');
+  });
+});
+
+describe('tagNameKey', () => {
+  it('makes names one tag across case, also for non-ASCII letters', () => {
+    expect(tagNameKey(' Été ')).toBe(tagNameKey('été'));
+    expect(tagNameKey('REVIEWED')).toBe('reviewed');
   });
 });
 

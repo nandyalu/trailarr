@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, output, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {firstValueFrom} from 'rxjs';
-import {normalizeTagName, Tag, TAG_NAME_MAX_LENGTH} from 'src/app/models/tag';
+import {normalizeTagName, Tag, TAG_NAME_MAX_LENGTH, tagNameKey} from 'src/app/models/tag';
 import {TagService} from 'src/app/services/tag.service';
 
 /** A new tag, in the tag list of the Tag dialog. */
@@ -53,6 +53,9 @@ export class TagSelectDialogComponent {
   protected readonly newTagName = signal('');
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  /** Set when the user closes the dialog. A tag that is still being
+   * created is then not applied (#769 review). */
+  private cancelled = false;
 
   protected readonly canConfirm = computed(() => {
     if (this.saving()) return false;
@@ -73,7 +76,7 @@ export class TagSelectDialogComponent {
     if (tagId === NEW_TAG_ID) {
       const name = normalizeTagName(this.newTagName());
       // A name that a tag has already, in any case, is that tag (W5).
-      const existing = this.tagService.allTags.value().find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+      const existing = this.tagService.allTags.value().find((tag) => tagNameKey(tag.name) === tagNameKey(name));
       if (existing) {
         tagId = existing.id;
       } else {
@@ -88,11 +91,15 @@ export class TagSelectDialogComponent {
         this.saving.set(false);
       }
     }
+    // The user closed the dialog while the tag was created: the tag stays
+    // in the list, but the items do not get it.
+    if (this.cancelled) return;
     this.onSubmit.emit(tagId);
     this.dialog().nativeElement.close();
   }
 
   protected onCancel(): void {
+    this.cancelled = true;
     this.onClosed.emit();
     this.dialog().nativeElement.close();
   }

@@ -9,7 +9,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from database.engine import read_session, write_session
-from database.models.tag import MediaTag, Tag, TagCreate, TagRead
+from database.models.tag import (
+    MediaTag,
+    Tag,
+    TagCreate,
+    TagRead,
+    tag_name_key,
+)
 from exceptions import ItemExistsError, ItemNotFoundError
 
 
@@ -37,10 +43,9 @@ def _media_count(tag_id: int, _session: Session) -> int:
 def _taken_name(
     name: str, exclude_id: int | None, _session: Session
 ) -> str | None:
-    """The name of another tag that has this name, or None. The column
-    compares names with no attention to case (NOCASE), so 'reviewed' finds
-    'Reviewed', and the error names the tag the user has."""
-    statement = select(Tag.name).where(Tag.name == name)
+    """The name of another tag that has this name in any case, or None.
+    'reviewed' finds 'Reviewed', and the error names the tag the user has."""
+    statement = select(Tag.name).where(Tag.name_key == tag_name_key(name))
     if exclude_id is not None:
         statement = statement.where(Tag.id != exclude_id)
     return _session.exec(statement).first()
@@ -64,7 +69,7 @@ def read_all(
     statement = (
         select(Tag, func.coalesce(counts.c.media_count, 0))
         .outerjoin(counts, col(Tag.id) == counts.c.tag_id)
-        .order_by(func.lower(Tag.name))
+        .order_by(col(Tag.name_key))
     )
     return [_to_read(tag, count) for tag, count in _session.exec(statement)]
 
@@ -97,7 +102,7 @@ def create(
     """
     if taken := _taken_name(tag.name, None, _session):
         raise _exists_error(taken)
-    db_tag = Tag(name=tag.name)
+    db_tag = Tag(name=tag.name, name_key=tag_name_key(tag.name))
     _session.add(db_tag)
     try:
         _session.commit()
@@ -127,6 +132,7 @@ def rename(
     if taken := _taken_name(tag.name, tag_id, _session):
         raise _exists_error(taken)
     db_tag.name = tag.name
+    db_tag.name_key = tag_name_key(tag.name)
     _session.add(db_tag)
     try:
         _session.commit()

@@ -81,6 +81,14 @@ class TestNames:
         with pytest.raises(ItemExistsError):
             tag_manager.create(TagCreate(name=f" {base.lower()} "))
 
+    def test_non_ascii_names_follow_the_same_case_rule(self):
+        """#769 review: SQLite NOCASE folds only ASCII, so 'Été' and 'été'
+        were two tags while the dialogs treated them as one."""
+        base = uuid4().hex[:8]
+        tag_manager.create(TagCreate(name=f"Été {base}"))
+        with pytest.raises(ItemExistsError, match=f"'Été {base}' exists"):
+            tag_manager.create(TagCreate(name=f"été {base}"))
+
     @pytest.mark.parametrize("bad", ["", "   ", "x" * 51])
     def test_an_empty_or_long_name_is_refused(self, bad):
         with pytest.raises(ValidationError):
@@ -147,6 +155,15 @@ class TestTaggingMedia:
 
 
 class TestDeleting:
+    def test_a_deleted_tag_id_is_never_given_to_a_new_tag(self):
+        """#769 review: SQLite reused the highest id after a delete, so a
+        saved filter for the deleted tag matched the new tag (W1)."""
+        first = tag_manager.create(TagCreate(name=_name()))
+        last = tag_manager.create(TagCreate(name=_name()))
+        tag_manager.delete_tag(last.id)
+        new = tag_manager.create(TagCreate(name=_name()))
+        assert new.id > last.id > first.id
+
     def test_deleting_a_tag_takes_it_off_its_items(self):
         conn = _make_connection()
         a = _media(conn.id)
