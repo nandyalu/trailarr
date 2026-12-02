@@ -14,7 +14,7 @@ You can create a tag in three places:
 - **The details page of a media item**: click `Add Tag`, type a name in the `New tag` box and click `Add`. Trailarr creates the tag and puts it on the item.
 - **The Edit view of a library page**: click `Tag`, select `New tag…` and type a name. Trailarr creates the tag and puts it on the selected items.
 
-A tag name can have at most 50 characters. Trailarr removes the spaces at the start and at the end, and changes each run of spaces to one space. The case of the letters does not make a different tag: `Reviewed` and `reviewed` are one tag. If you type the name of a tag that exists, Trailarr uses that tag.
+A tag name can have at most 50 characters. Trailarr removes the spaces at the start and at the end, and changes each run of spaces to one space. The case of the letters does not make a different tag: `Reviewed` and `reviewed` are one tag. On the details page and in the Edit view, if you type the name of a tag that exists, Trailarr uses that tag. In **Settings > Tags**, Trailarr refuses the name and tells you that the tag exists.
 
 ## Tag many items at once
 
@@ -53,4 +53,4 @@ A filter stores the tag itself, not its name. So when you rename a tag, the view
 Go to **Settings > Tags**.
 
 - **Rename:** click the pencil, type the new name and press `Enter`. The items keep the tag, and the views that use it keep working.
-- **Delete:** click the bin. The dialog says how many items have the tag. When you confirm, Trailarr deletes the tag and takes it off those items. Trailers and media items do not change. A view that filters on the deleted tag then matches no item, and the filter editor shows the tag as `Deleted [id]`. Edit or delete that view.
+- **Delete:** click the bin. The dialog says how many items have the tag. When you confirm, Trailarr deletes the tag and takes it off those items. Trailers and media items do not change. The filter editor shows the deleted tag as `Deleted [id]`. No item has a deleted tag, so a `Contains` filter on it matches no item, and a `Not Contains` filter on it matches every item. Edit or delete the views that use it.

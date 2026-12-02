@@ -38,27 +38,32 @@ export class MediaTagsComponent {
     return this.tagService.allTags.value().filter((tag) => !ids.has(tag.id));
   });
 
-  /** The name typed into the Add Tag popover. */
-  protected newTagName = '';
+  /** The name typed into the Add Tag popover. A signal: the app is
+   * zoneless, so clearing a plain field after an await did not render. */
+  protected readonly newTagName = signal('');
+  /** One popover id for each instance, so two of these never collide. */
+  protected readonly popoverId = computed(() => `addTagPopover-${this.mediaId()}`);
   protected readonly tagNameMaxLength = TAG_NAME_MAX_LENGTH;
   /** True while a tag change for this item is on its way. */
   protected readonly tagBusy = signal(false);
 
   /** Puts a tag on this item. */
   protected addTag(tagId: number, popover?: HTMLElement): void {
+    if (this.tagBusy()) return;
     popover?.hidePopover();
     this.changeTag('tag', tagId, this.mediaId());
   }
 
   /** Takes a tag off this item. */
   protected removeTag(tagId: number): void {
+    if (this.tagBusy()) return;
     this.changeTag('untag', tagId, this.mediaId());
   }
 
   /** Creates the tag typed into the popover, or finds it when a tag has
    * that name in any case (W5), then puts it on this item. */
   protected async createAndAddTag(popover?: HTMLElement): Promise<void> {
-    const name = normalizeTagName(this.newTagName);
+    const name = normalizeTagName(this.newTagName());
     if (!name || this.tagBusy()) return;
     // The item that is open now. The user can move to the next item while
     // the tag is created, and the tag must not go there (#769 review).
@@ -76,7 +81,7 @@ export class MediaTagsComponent {
       }
       this.tagBusy.set(false);
     }
-    this.newTagName = '';
+    this.newTagName.set('');
     popover?.hidePopover();
     this.changeTag('tag', tagId, mediaId);
   }
@@ -89,7 +94,11 @@ export class MediaTagsComponent {
       .batchUpdate([mediaId], action, -1, tagId)
       .pipe(
         catchError((error) => {
-          this.webSocketService.showToast(error.error?.detail || 'Could not change the tags.', 'Error');
+          // The server broadcasts its own error toast. Show one here only
+          // when the request did not reach it (#769 review).
+          if (!error?.status) {
+            this.webSocketService.showToast('Could not change the tags.', 'Error');
+          }
           return of(null);
         }),
       )

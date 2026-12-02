@@ -257,3 +257,25 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
         create.customfilter.filter_type = FilterType.HOME
         profile = trailerprofile_manager.create_trailerprofile(create)
         assert profile.customfilter.filter_type == FilterType.TRAILER
+
+    def test_the_customfilters_endpoint_cannot_make_it_a_view_filter(self):
+        """#769 review: PUT /customfilters/{id} changed a profile's filter
+        to HOME, and then accepted tags and download fields."""
+        profile = trailerprofile_manager.create_trailerprofile(
+            _profile_create(
+                [_filter("is_movie", FilterCondition.EQUALS, "true")]
+            )
+        )
+        update = CustomFilterCreate.model_validate(
+            profile.customfilter.model_dump()
+            | {
+                "filter_type": FilterType.HOME,
+                "filters": [
+                    _filter("tags", FilterCondition.CONTAINS, "3").model_dump()
+                ],
+            }
+        )
+        with pytest.raises(ValueError, match="tags"):
+            customfilter_manager.update_customfilter(
+                profile.customfilter.id, update
+            )

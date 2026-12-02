@@ -120,11 +120,15 @@
     }
   }
 
+  // The line between the list and the name box, only when there is a list.
+  .dropdown-list + .tag-new {
+    border-top: 1px solid var(--color-outline-variant);
+  }
+
   .tag-new {
     display: flex;
     gap: 0.35rem;
     padding: 0.35rem 0.25rem 0.15rem;
-    border-top: 1px solid var(--color-outline-variant);
 
     input {
       flex: 1;

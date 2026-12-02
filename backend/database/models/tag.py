@@ -34,9 +34,13 @@ def normalize_tag_name(name: str) -> str:
     kept, and the database compares names with no attention to case.
 
     Raises:
-        ValueError: If the name is empty or too long.
+        ValueError: If the name is not text, is empty, or is too long.
     """
-    normalized = " ".join(str(name).split())
+    # The validator runs before the type check, so refuse a number, null
+    # or a list here. `str(None)` made a tag named 'None' (#769 review).
+    if not isinstance(name, str):
+        raise ValueError("A tag name must be text.")
+    normalized = " ".join(name.split())
     if not normalized:
         raise ValueError("A tag name cannot be empty.")
     if len(normalized) > TAG_NAME_MAX_LENGTH:

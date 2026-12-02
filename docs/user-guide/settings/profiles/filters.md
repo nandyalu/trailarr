@@ -106,7 +106,7 @@ The `Tags` filter reads the [tags](../../library/tags.md) of each media item. It
 |----------:|:-----------|:------------|
 | `Tags` | `Contains`, `Not Contains`, `Is Empty`, `Is Not Empty` | `Contains` matches an item that has the selected tag. `Is Empty` matches an item with no tags. |
 
-The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, a filter that uses it matches nothing, and the editor shows the tag as `Deleted [id]`.
+The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, the editor shows it as `Deleted [id]`. No item has a deleted tag, so `Contains` then matches no item, and `Not Contains` matches every item.
 
 !!! warning "Not available in Trailer Profile filters yet"
     Tag filters work in view filters only for now. A later version lets a Trailer Profile filter on tags.

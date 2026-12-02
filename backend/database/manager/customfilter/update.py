@@ -6,6 +6,7 @@ from database.models.customfilter import (
     CustomFilter,
     CustomFilterCreate,
     CustomFilterRead,
+    FilterType,
 )
 from database.models.filter import (
     Filter,
@@ -92,8 +93,13 @@ def update_customfilter(
     if db_filter is None:
         raise ItemNotFoundError(model_name="CustomFilter", id=filter_id)
     # Update the customfilter from input
+    was_profile_filter = db_filter.filter_type == FilterType.TRAILER
     _update_data = filter_create.model_dump(exclude_unset=True)
     db_filter.sqlmodel_update(_update_data)
+    # A profile owns its filter. This endpoint cannot turn it into a view
+    # filter, which skipped the profile-only checks below (#769 review).
+    if was_profile_filter:
+        db_filter.filter_type = FilterType.TRAILER
     # Update the filters
     __update_filters(db_filter, filter_create, _session=_session)
     # Commit the changes to the database

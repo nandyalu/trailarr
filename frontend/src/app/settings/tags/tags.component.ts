@@ -25,11 +25,12 @@ export class TagsComponent {
   protected readonly isLoading = this.tagService.allTags.isLoading;
   protected readonly maxLength = TAG_NAME_MAX_LENGTH;
 
-  /** The name in the Add field. */
-  protected newName = '';
+  /** The name in the Add field. Signals, not plain fields: the app is
+   * zoneless, so clearing a plain field after an await did not render. */
+  protected readonly newName = signal('');
   /** The tag being renamed, and its new name. */
   protected readonly editingId = signal<number | null>(null);
-  protected editName = '';
+  protected readonly editName = signal('');
   /** The tag that the delete dialog asks about. */
   protected readonly deleting = signal<Tag | null>(null);
   protected readonly busy = signal(false);
@@ -41,16 +42,16 @@ export class TagsComponent {
   }
 
   protected async create(): Promise<void> {
-    const name = normalizeTagName(this.newName);
+    const name = normalizeTagName(this.newName());
     if (!name || this.busy()) return;
     if (await this.run(() => firstValueFrom(this.tagService.createTag(name)), 'Could not create the tag.')) {
-      this.newName = '';
+      this.newName.set('');
     }
   }
 
   protected startRename(tag: Tag): void {
     this.editingId.set(tag.id);
-    this.editName = tag.name;
+    this.editName.set(tag.name);
   }
 
   protected cancelRename(): void {
@@ -58,7 +59,9 @@ export class TagsComponent {
   }
 
   protected async saveRename(tag: Tag): Promise<void> {
-    const name = normalizeTagName(this.editName);
+    // Enter twice sent two renames (#769 review).
+    if (this.busy()) return;
+    const name = normalizeTagName(this.editName());
     if (!name || name === tag.name) {
       this.cancelRename();
       return;
@@ -80,7 +83,7 @@ export class TagsComponent {
 
   protected async confirmDelete(): Promise<void> {
     const tag = this.deleting();
-    if (!tag) return;
+    if (!tag || this.busy()) return;
     await this.run(() => firstValueFrom(this.tagService.deleteTag(tag.id)), 'Could not delete the tag.');
     this.closeDeleteDialog();
   }
