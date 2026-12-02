@@ -61,6 +61,28 @@ class TestTheToken:
         assert ":" not in name
         assert name == "Part 1 2 Final.mkv"
 
+    @pytest.mark.parametrize("name", ["/../", "..", ".", " . ", "../", "-..-"])
+    def test_a_name_never_becomes_a_parent_folder(self, name):
+        """#767 review: '/../' cleaned to '..', and the folder template
+        `{media_folder}/{video_name}` then pointed at the parent folder."""
+        assert trailer_file._clean_video_name(name) == ""
+
+    def test_dots_inside_a_name_stay(self):
+        assert trailer_file._clean_video_name("Vol. 2/3") == "Vol. 2 3"
+
+    def test_a_dot_name_keeps_the_download_in_the_media_folder(self, tmp_path):
+        src = tmp_path / "src.mkv"
+        src.write_bytes(b"x")
+        profile = _profile("trailer", folder_enabled=False)
+        profile.custom_folder = "{media_folder}/{video_name}"
+        with patch.object(
+            trailer_file, "get_folder_permissions", return_value=None
+        ):
+            dst = move_trailer_to_folder(
+                src, _media(tmp_path), profile, video_name="/../"
+            )
+        assert Path(dst).resolve().parent == tmp_path.resolve()
+
     def test_an_unknown_name_writes_nothing(self, tmp_path):
         profile = _profile("trailer", file_name="{title}{video_name}.{ext}")
         name = get_trailer_filename(_media(tmp_path), profile, "mkv", 1)

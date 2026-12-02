@@ -107,7 +107,11 @@ def _clean_video_name(video_name: str) -> str:
     """
     if not video_name:
         return ""
-    return normalize_filename(video_name).strip()
+    # Strip spaces and edge dots together: '/../' becomes ' .. ' after the
+    # clean-up, and a plain strip() then left '..', which a folder template
+    # such as `{media_folder}/{video_name}` read as the parent folder
+    # (#767 review). No name is ever '.' or '..' after this.
+    return normalize_filename(video_name).strip(" ._-")
 
 
 def get_trailer_filename(
