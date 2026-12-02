@@ -19,6 +19,7 @@ import {DownloadsComponent} from './downloads/downloads.component';
 import {FilesComponent} from './files/files.component';
 import {MediaEventsComponent} from './media-events/media-events.component';
 import {PendingComponent} from './pending/pending.component';
+import {MediaTagsComponent} from './tags/media-tags.component';
 
 /** The known videos of one type, in the order the server sent them. */
 export interface VideoGroup {
@@ -62,6 +63,7 @@ export function groupVideosByType(videos: MediaVideo[]): VideoGroup[] {
     DurationConvertPipe,
     FilesComponent,
     FormsModule,
+    MediaTagsComponent,
     LoadIndicatorComponent,
     MediaEventsComponent,
     PendingComponent,

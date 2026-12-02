@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
-import {RouteAbout, RouteConnections, RouteGeneral, RouteHealth, RouteNotifications, RouteProfiles} from 'src/routing';
+import {RouteAbout, RouteConnections, RouteGeneral, RouteHealth, RouteNotifications, RouteProfiles, RouteTags} from 'src/routing';
 
 @Component({
   selector: 'app-settings',
@@ -16,4 +16,5 @@ export class SettingsComponent {
   protected readonly RouteGeneral = RouteGeneral;
   protected readonly RouteHealth = RouteHealth;
   protected readonly RouteNotifications = RouteNotifications;
+  protected readonly RouteTags = RouteTags;
 }

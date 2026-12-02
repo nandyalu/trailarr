@@ -99,6 +99,8 @@ export const MEDIA_FIELDS: readonly MediaFieldDef[] = [
     value: (m) => (m.is_movie || !m.season_count ? null : String(m.season_count)),
     tag: (m) => (m.is_movie || !m.season_count ? null : `${m.season_count} Season${m.season_count !== 1 ? 's' : ''}`),
   },
+  // The user's own tags (#491), by name. The expanded tag lists them all.
+  {key: 'tags', label: 'Tags', group: 'media', value: (m) => (m.tags.length ? m.tags.join(', ') : null), tagPrefix: 'Tags'},
   {key: 'monitor', label: 'Monitored', group: 'media', value: (m) => yesNo(m.monitor), tag: (m) => (m.monitor ? 'Monitored' : 'Unmonitored')},
   {key: 'arr_monitored', label: 'Arr Monitored', group: 'media', value: (m) => yesNo(m.arr_monitored), tag: (m) => `Arr: ${m.arr_monitored ? 'Monitored' : 'Unmonitored'}`},
   {key: 'media_exists', label: 'Media Exists', group: 'media', value: (m) => yesNo(m.media_exists), tagPrefix: 'Media'},

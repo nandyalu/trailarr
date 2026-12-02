@@ -12,8 +12,11 @@ import {
   FilterType,
   NumberFilterCondition,
   numberFilterKeys,
+  profileDeferredFilterKeys,
   StringFilterCondition,
   stringFilterKeys,
+  TagFilterCondition,
+  tagFilterKeys,
   viewOnlyFilterKeys,
 } from 'src/app/models/customfilter';
 
@@ -72,10 +75,13 @@ export interface FilterFieldGroup {
  *
  * Profile (TRAILER) filters do not get the Downloads group: the backend
  * rejects download fields on profiles — a profile that filters on its own
- * downloads is circular. Media and Files fields are available to all types.
+ * downloads is circular. They do not get `tags` yet either: Tags Stage 2
+ * (v0.15.0) adds it. Media and Files fields are available to all types.
  */
 export function getFilterFieldGroups(filterType: keyof typeof FilterType): FilterFieldGroup[] {
-  const mediaKeys = allFilterKeys.filter((k) => !viewOnlyFilterKeys.includes(k) && !fileFilterKeys.includes(k));
+  const mediaKeys = allFilterKeys.filter(
+    (k) => !viewOnlyFilterKeys.includes(k) && !fileFilterKeys.includes(k) && (filterType !== 'TRAILER' || !profileDeferredFilterKeys.includes(k)),
+  );
   const groups: FilterFieldGroup[] = [{label: 'Media', keys: mediaKeys}];
   if (filterType !== 'TRAILER') {
     groups.push({label: 'Downloads', keys: [...viewOnlyFilterKeys].sort()});
@@ -88,6 +94,7 @@ export function getFilterFieldGroups(filterType: keyof typeof FilterType): Filte
  * displayTitle pipe. Every other field keeps the pipe's title case. */
 const FILTER_FIELD_LABELS: Record<string, string> = {
   download_video_type: 'Trailer Type',
+  tags: 'Tags',
 };
 
 /** The label of a field in the field picker, or '' to let the displayTitle
@@ -112,6 +119,9 @@ export function getFilterConditions(filterKey: string): string[] {
     // conditions make no sense for an id.
     return [NumberFilterCondition.EQUALS, NumberFilterCondition.NOT_EQUALS];
   }
+  if (tagFilterKeys.includes(filterKey)) {
+    return Object.values(TagFilterCondition);
+  }
   if (booleanFilterKeys.includes(filterKey)) {
     return boolFilterConditions;
   } else if (dateFilterKeys.includes(filterKey)) {
@@ -131,6 +141,13 @@ export function getFilterValueType(filterKey: string, filterCondition: string): 
   if (filterKey === 'download_profile') {
     // Rendered as a profile dropdown that stores the profile id
     return 'profile';
+  }
+  if (tagFilterKeys.includes(filterKey)) {
+    if (filterCondition === TagFilterCondition.IS_EMPTY || filterCondition === TagFilterCondition.IS_NOT_EMPTY) {
+      return 'none';
+    }
+    // Rendered as a tag dropdown that stores the tag id
+    return 'tag';
   }
   if (booleanFilterKeys.includes(filterKey)) {
     return 'boolean';

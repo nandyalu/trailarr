@@ -125,10 +125,12 @@ async def delete_tag(tag_id: int) -> str:
         deleted = tag_manager.delete_tag(tag_id)
     except Exception as e:
         raise errors.as_http_error(e, logger=logger, action="Delete the tag")
-    msg = (
-        f"Trailarr deleted the tag '{deleted.name}' and took it off"
-        f" {deleted.media_count} media items."
+    items = (
+        "1 media item"
+        if deleted.media_count == 1
+        else f"{deleted.media_count} media items"
     )
+    msg = f"Trailarr deleted the tag '{deleted.name}' and took it off {items}."
     logger.info(msg)
     await websockets.ws_manager.broadcast(msg, "Success", reload="tags,media")
     return msg

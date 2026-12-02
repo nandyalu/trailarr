@@ -10,6 +10,7 @@ import {
   RouteParamProfileId,
   RoutePlex,
   RouteProfiles,
+  RouteTags,
 } from 'src/routing';
 import {AboutComponent} from './about/about.component';
 import {EditConnectionComponent} from './connections/edit-connection/edit-connection.component';
@@ -21,6 +22,7 @@ import {NotificationsComponent} from './notifications/notifications.component';
 import {EditProfileComponent} from './profiles/edit-profile/edit-profile.component';
 import {ShowProfilesComponent} from './profiles/show-profiles/show-profiles.component';
 import {SettingsComponent} from './settings.component';
+import {TagsComponent} from './tags/tags.component';
 
 export default [
   {
@@ -37,6 +39,7 @@ export default [
       {path: RouteGeneral, component: GeneralComponent},
       {path: RouteHealth, component: HealthComponent},
       {path: RouteNotifications, component: NotificationsComponent},
+      {path: RouteTags, component: TagsComponent},
       {path: RouteAbout, component: AboutComponent},
       {path: '**', redirectTo: RouteGeneral, pathMatch: 'prefix'},
     ],

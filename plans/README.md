@@ -232,7 +232,7 @@ the release before it.
   retention, #681) DONE (v0.13.0, Sep 24 2026); D (diagnostics bundle) and E2 (Backups
   UI) not started.
 - `track-tags.md` — parallel track: media tags. Stage 1 (tags + view filters + bulk
-  tag/untag) targets v0.14.x; Stage 2 (tags in profile filters) ships with Phase 10.
+  tag/untag) built Dec 1, 2026, ships in v0.14.4; Stage 2 (tags in profile filters) ships with Phase 10.
 - `track-tmdb-upgrade.md` — parallel track: profile setting `Upgrade To TMDB Trailer`
   (+ `Delete Replaced Trailer`) to rebuild an existing library with TMDB trailers.
   DONE (v0.13.1, Oct 4 2026, PR #696). Phase 9 made its match type-aware

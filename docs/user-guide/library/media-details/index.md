@@ -42,6 +42,12 @@ If a [Plex connection](../../../getting-started/03-setup/plex-connection.md) is 
 !!! tip ""
     This status is what Trailarr checks when **Skip if Plex Trailer** is enabled in a profile. If Plex already has a qualifying trailer, Trailarr will skip the download for that media item.
 
+## Tags
+
+{{ version_badge("add", "0.14.4") }}
+
+The `Tags` row shows your tags for this item. Click the `×` on a tag to take it off the item. Click `Add Tag` to put a tag on the item: select a tag from the list, or type a new name and click `Add`. See [Tags](../tags.md).
+
 ## Add a video
 
 {{ version_badge("upd", "0.14.0") }}
