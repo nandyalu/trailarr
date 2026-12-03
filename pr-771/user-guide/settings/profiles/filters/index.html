@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -14,6 +16,7 @@
       
       
       
+      
         <link rel="prev" href="../settings/plex/">
       
       
@@ -24,7 +27,7 @@
       
       
       <link rel="icon" href="https://raw.githubusercontent.com/nandyalu/trailarr/main/assets/images/trailarr-48.png">
-      <meta name="generator" content="zensical-0.1.1">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
@@ -35,12 +38,13 @@
       
         
       
-      <link rel="stylesheet" href="../../../../assets/stylesheets/modern/main.ebb7f775.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
       
         
           
         
         <link rel="stylesheet" href="../../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
       
       
 
@@ -3384,7 +3388,7 @@
 </ul>
 <p>See below for the available filters in each category.</p>
 <h3 id="boolean-filters">Boolean Filters</h3>
-<p><span class="twemoji orange" title="Updated in v0.11.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0113-august-21-2026">v0.11.3</a></p>
+<p><span aria-hidden="true" class="twemoji orange" title="Updated in v0.11.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0113-august-21-2026">v0.11.3</a></p>
 <p>Here are the available boolean filters:</p>
 <table>
 <thead>
@@ -3415,7 +3419,7 @@
 <p><code>Has Downloads</code> is now part of the <a href="#download-filters-view-filters-only">Download Filters</a> family, which is available in view filters only.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>Trailer Exists</code> and <code>Status</code> filters removed in v0.11.0</p>
-<p><span class="twemoji orange" title="Updated in v0.11.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0110-august-9-2026">v0.11.0</a>
+<p><span aria-hidden="true" class="twemoji orange" title="Updated in v0.11.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0110-august-9-2026">v0.11.0</a>
 Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that already owns a downloaded video never downloads again, so profiles no longer need a filter to prevent re-downloads. Trailarr migrated existing filters automatically. View filters on <code>Trailer Exists</code> became <code>Has Downloads</code>, view filters like <code>Status = downloaded</code> became <code>Has Downloads = true</code>, and profile filters on these fields were removed. See the <a href="../../../../release-notes/2026/">v0.11.0 release notes</a> for the full migration table.</p>
 </div>
 <h3 id="integer-filters">Integer Filters</h3>
@@ -3535,7 +3539,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 </tbody>
 </table>
 <h3 id="file-filters">File Filters</h3>
-<p><span class="twemoji golden" title="Added in v0.6.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v065-beta-january-04-2026">v0.6.5</a></p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.6.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v065-beta-january-04-2026">v0.6.5</a></p>
 <p>Here are the available file filters:</p>
 <table>
 <thead>
@@ -3560,7 +3564,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 <p>File filters look for files/folders relative to the media item's root folder (anywhere in the media item's folder structure). For example, to check if a movie has a subtitle file, you would use the <code>Has File</code> filter with something like <code>Ends With</code> condition and the value as <code>.srt</code>.</p>
 </div>
 <h3 id="tag-filters">Tag Filters</h3>
-<p><span class="twemoji golden" title="Added in v0.14.4"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0144-december-2-2026">v0.14.4</a></p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.14.4"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0144-december-2-2026">v0.14.4</a></p>
 <p>The <code>Tags</code> filter reads the <a href="../../../library/tags/">tags</a> of each media item. It is in the <strong>Media</strong> group of the filter editor, and the value is a tag that you select from a list.</p>
 <table>
 <thead>
@@ -3584,7 +3588,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 <p>Tag filters work in view filters only for now. A later version lets a Trailer Profile filter on tags.</p>
 </div>
 <h3 id="download-filters-view-filters-only">Download Filters (view filters only)</h3>
-<p><span class="twemoji golden" title="Added in v0.11.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0113-august-21-2026">v0.11.3</a></p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.11.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0113-august-21-2026">v0.11.3</a></p>
 <p>Download filters read the download records of each media item. They are grouped under <strong>Downloads</strong> in the filter editor. Here are the available download filters:</p>
 <table>
 <thead>
@@ -3633,12 +3637,12 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 <tr>
 <td style="text-align: right;"><code>Has Videos</code></td>
 <td style="text-align: center;">Boolean</td>
-<td style="text-align: left;"><span class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> <code>true</code> if the media item has at least one <a href="../../../library/media-details/#known-videos">known video</a>. A saved <code>YouTube Trailer ID</code> filter with <code>Is Empty</code> or <code>Is Not Empty</code> became this filter in <code>v0.14.0</code>; a filter with another condition was removed, and the log named it.</td>
+<td style="text-align: left;"><span aria-hidden="true" class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> <code>true</code> if the media item has at least one <a href="../../../library/media-details/#known-videos">known video</a>. A saved <code>YouTube Trailer ID</code> filter with <code>Is Empty</code> or <code>Is Not Empty</code> became this filter in <code>v0.14.0</code>; a filter with another condition was removed, and the log named it.</td>
 </tr>
 <tr>
 <td style="text-align: right;"><code>Download Type</code></td>
 <td style="text-align: center;">String</td>
-<td style="text-align: left;"><span class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> The <a href="../settings/general/#video-type">Video Type</a> of a downloaded video: <code>trailer</code>, <code>teaser</code>, <code>clip</code>, <code>featurette</code>, <code>behind_the_scenes</code>, <code>bloopers</code> or <code>other</code>.</td>
+<td style="text-align: left;"><span aria-hidden="true" class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> The <a href="../settings/general/#video-type">Video Type</a> of a downloaded video: <code>trailer</code>, <code>teaser</code>, <code>clip</code>, <code>featurette</code>, <code>behind_the_scenes</code>, <code>bloopers</code> or <code>other</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -3789,7 +3793,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 </tbody>
 </table>
 <h3 id="file-conditions">File Conditions</h3>
-<p><span class="twemoji golden" title="Added in v0.6.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v065-beta-january-04-2026">v0.6.5</a></p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.6.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v065-beta-january-04-2026">v0.6.5</a></p>
 <table>
 <thead>
 <tr>
@@ -3841,7 +3845,7 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 <li><strong>Date Values</strong>: A date in the format <code>YYYY-MM-DD</code> or a number of days (e.g., <code>7</code> for the last 7 days).</li>
 </ul>
 <h2 id="sync-like-behavior-with-arr-monitored">Sync-like behavior with <code>arr_monitored</code></h2>
-<p><span class="twemoji golden" title="Added in v0.10.2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0102-july-30-2026">v0.10.2</a></p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.10.2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0102-july-30-2026">v0.10.2</a></p>
 <p>Before <code>v0.10.2</code>, the connection <strong>Monitor Type</strong> <code>Sync</code> made Trailarr follow the monitored state from Radarr/Sonarr. Monitoring is now yours alone — syncs never change it — but Trailarr still updates the <code>ARR Monitored</code> <strong>fact</strong> on every sync, so you can get the same effect with a profile filter:</p>
 <table>
 <thead>
@@ -3869,6 +3873,38 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
 
 
 
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 2, 2026 04:34:23 UTC">December 2, 2026 04:34:23</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Created">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="June 21, 2025 22:08:46 UTC">June 21, 2025 22:08:46</span>
+  </span>
+
+    
+    
+    
+  </aside>
 
 
 
@@ -4022,7 +4058,8 @@ Trailarr tracks downloads per profile since <code>v0.10.0</code>. A profile that
       <script id="__config" type="application/json">{"annotate":null,"base":"../../../..","features":["content.code.annotate","content.code.copy","content.code.select","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.preview","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","search.highlight","search.suggest","toc.follow"],"redirect":null,"search":"../../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.3cb411a8.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
       
         <script src="../../../../copyright-year.js"></script>
       

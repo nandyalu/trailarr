@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -14,6 +16,7 @@
       
       
       
+      
         <link rel="prev" href="../backup-restore/">
       
       
@@ -24,7 +27,7 @@
       
       
       <link rel="icon" href="https://raw.githubusercontent.com/nandyalu/trailarr/main/assets/images/trailarr-48.png">
-      <meta name="generator" content="zensical-0.1.1">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
@@ -35,12 +38,13 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.ebb7f775.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
       
         
           
         
         <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
       
       
 
@@ -3197,26 +3201,26 @@
 <h2 id="trailarr-downloaded-an-incorrect-trailer-for-a-movie-or-series-how-can-i-fix-it">Trailarr downloaded an incorrect trailer for a Movie or Series. How can I fix it?</h2>
 <p>Open the media details page and look at <strong>Known videos</strong>. The list shows every video Trailarr can download for that item, in the order it tries them: a video you chose, then the trailers that TMDB lists, then the id that Radarr or Sonarr reports, then the result of an earlier YouTube search. Trailarr takes the first one that works — see <a href="../../user-guide/library/media-details/#known-videos">Known videos</a>.</p>
 <p>To choose a different video, find it on YouTube, paste its link into the field above the list, and click the save button. Your video goes to the top of the list, and Trailarr never removes it. Click <strong>Download</strong> to get it now.</p>
-<p><span class="twemoji orange" title="Updated in v0.13.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0130-september-24-2026">v0.13.0</a> Radarr reports a YouTube trailer id, and Trailarr uses it. Sonarr has no such field, because it takes its metadata from TVDB and TVDB holds no YouTube trailer ids, so for a series Trailarr searched YouTube by the title and the year — which is where a wrong trailer usually came from. A <a href="../../user-guide/settings/tmdb/">TMDB API key</a> changes that the most for series: Trailarr then takes a trailer that TMDB lists instead of searching.</p>
+<p><span aria-hidden="true" class="twemoji orange" title="Updated in v0.13.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0130-september-24-2026">v0.13.0</a> Radarr reports a YouTube trailer id, and Trailarr uses it. Sonarr has no such field, because it takes its metadata from TVDB and TVDB holds no YouTube trailer ids, so for a series Trailarr searched YouTube by the title and the year — which is where a wrong trailer usually came from. A <a href="../../user-guide/settings/tmdb/">TMDB API key</a> changes that the most for series: Trailarr then takes a trailer that TMDB lists instead of searching.</p>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>Trailarr will not delete the trailer that was already downloaded. You have to manually click on <code>Delete</code> button to delete the trailer.</p>
 </div>
 <h2 id="i-added-a-tmdb-api-key-how-do-i-replace-my-existing-trailers-with-tmdb-trailers">I added a TMDB API key. How do I replace my existing trailers with TMDB trailers?</h2>
-<p><span class="twemoji golden" title="Added in v0.13.1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0131-october-4-2026">v0.13.1</a> Turn on <a href="../../user-guide/settings/profiles/settings/general/#upgrade-to-tmdb">Upgrade To TMDB</a> in the profile. You do not have to delete your trailers, and you do not have to download your whole library again.</p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.13.1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0131-october-4-2026">v0.13.1</a> Turn on <a href="../../user-guide/settings/profiles/settings/general/#upgrade-to-tmdb">Upgrade To TMDB</a> in the profile. You do not have to delete your trailers, and you do not have to download your whole library again.</p>
 <p>Trailarr replaces only the trailers that are not TMDB trailers. It keeps a trailer that TMDB already lists in the <a href="../../user-guide/settings/profiles/settings/general/#trailer-language">Trailer Language</a> of the profile, it keeps a trailer when TMDB lists none for the item, and it keeps a trailer whose video it does not know unless <a href="../../user-guide/settings/profiles/settings/general/#replace-unknown-videos">Replace Unknown Videos</a> is on. The <a href="../../user-guide/tasks/#download-missing-trailers">Download Missing Trailers</a> task does the replacements on its normal runs. The media details page shows, for each profile, which trailer it replaces and why, and which it keeps and why. To keep one trailer that the upgrade would replace, paste its YouTube link on the media details page: a video that you chose is never replaced.</p>
 <p>Set <a href="../../user-guide/settings/profiles/settings/general/#delete-replaced-file">Delete Replaced File</a> to decide if the old file stays. On a large library, the upgrade takes a few days, because Trailarr asks TMDB about 200 items in each run of <a href="../../user-guide/tasks/#refresh-video-lists">Refresh Video Lists</a>. To go faster, run that task by hand from the Tasks page. See <a href="../../user-guide/settings/tmdb/#upgrade-an-existing-library">Upgrade an existing library</a>.</p>
-<p><span class="twemoji golden" title="Added in v0.14.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0143-december-1-2026">v0.14.3</a> If the upgrade replaces nothing, check that the items are monitored. The upgrade skips an item that is not monitored, and before <code>v0.10.0</code> Trailarr turned off monitoring after each download. The library pages show a banner with a <strong>Monitor them</strong> button for these items. A trailer that TMDB lists shows a <strong>TMDB</strong> badge, so you can see which trailers are TMDB trailers already.</p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.14.3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0143-december-1-2026">v0.14.3</a> If the upgrade replaces nothing, check that the items are monitored. The upgrade skips an item that is not monitored, and before <code>v0.10.0</code> Trailarr turned off monitoring after each download. The library pages show a banner with a <strong>Monitor them</strong> button for these items. A trailer that TMDB lists shows a <strong>TMDB</strong> badge, so you can see which trailers are TMDB trailers already.</p>
 <div class="admonition warning">
 <p class="admonition-title">Do not use a batch download for this</p>
 <p>A batch <code>Download</code> from the library pages does not replace a trailer. It skips the video that is already on disk and saves a second trailer next to the first one.</p>
 </div>
 <h2 id="some-trailers-fail-to-download-again-and-again-how-do-i-find-and-fix-them">Some trailers fail to download again and again. How do I find and fix them?</h2>
-<p><span class="twemoji golden" title="Added in v0.13.1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0131-october-4-2026">v0.13.1</a> When a download fails on two task runs, the library pages show a banner: <code>N media items have a trailer download that keeps failing</code>. Click <strong>Review</strong> to see those items, or pick the <strong>Failing Downloads</strong> quick filter. Open an item: the <a href="../../user-guide/library/media-details/#download-profiles-section">Download Profiles</a> section shows the reason of the last failure and, when Trailarr knows it, the fix. After you fix the cause, click <strong>Download</strong> on the item, or select the items and use the batch <strong>Download</strong>: a manual download does not wait for the next retry. An item leaves the banner when a download succeeds, when you unmonitor it, or when no profile matches it any more.</p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.13.1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0131-october-4-2026">v0.13.1</a> When a download fails on two task runs, the library pages show a banner: <code>N media items have a trailer download that keeps failing</code>. Click <strong>Review</strong> to see those items, or pick the <strong>Failing Downloads</strong> quick filter. Open an item: the <a href="../../user-guide/library/media-details/#download-profiles-section">Download Profiles</a> section shows the reason of the last failure and, when Trailarr knows it, the fix. After you fix the cause, click <strong>Download</strong> on the item, or select the items and use the batch <strong>Download</strong>: a manual download does not wait for the next retry. An item leaves the banner when a download succeeds, when you unmonitor it, or when no profile matches it any more.</p>
 <h2 id="trailarr-not-downloading-the-specified-youtube-video-but-downloading-a-different-video-why">Trailarr not downloading the specified youtube video, but downloading a different video. Why?</h2>
 <p>Trailarr uses yt-dlp to download youtube videos. Some videos have restrictions on downloading, and yt-dlp might not be able to download them. The solution is to supply a cookie file (<code>Yt-dlp Cookies Path</code>) in <code>Settings &gt; General</code> to download restricted videos. See <a href="../../user-guide/settings/general-settings/#yt-dlp-cookies-path">Settings</a> for more info.</p>
 <h2 id="can-trailarr-download-extras-such-as-featurettes-clips-or-teasers">Can Trailarr download extras, such as featurettes, clips or teasers?</h2>
-<p><span class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> Yes. Give a <a href="../../user-guide/settings/profiles/">Trailer Profile</a> a <a href="../../user-guide/settings/profiles/settings/general/#video-type">Video Type</a> other than <code>Trailer</code>, and it downloads that kind of video from the list that TMDB keeps for each media item. This needs a <a href="../../user-guide/settings/tmdb/">TMDB API key</a>. Such a profile takes its videos from TMDB; turn <a href="../../user-guide/settings/profiles/settings/search/#search-youtube">Search YouTube</a> on in it when you want a search too, for example for interviews. See <a href="../../user-guide/settings/profiles/examples/#example-5-featurettes-profile">Example 5</a> for a featurettes profile. If you used a trailer profile with <code>featurette</code> in its search query before, see <a href="../../user-guide/settings/profiles/settings/general/#switch-an-extras-profile">Switch an extras profile</a>.</p>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.14.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0140-october-20-2026">v0.14.0</a> Yes. Give a <a href="../../user-guide/settings/profiles/">Trailer Profile</a> a <a href="../../user-guide/settings/profiles/settings/general/#video-type">Video Type</a> other than <code>Trailer</code>, and it downloads that kind of video from the list that TMDB keeps for each media item. This needs a <a href="../../user-guide/settings/tmdb/">TMDB API key</a>. Such a profile takes its videos from TMDB; turn <a href="../../user-guide/settings/profiles/settings/search/#search-youtube">Search YouTube</a> on in it when you want a search too, for example for interviews. See <a href="../../user-guide/settings/profiles/examples/#example-5-featurettes-profile">Example 5</a> for a featurettes profile. If you used a trailer profile with <code>featurette</code> in its search query before, see <a href="../../user-guide/settings/profiles/settings/general/#switch-an-extras-profile">Switch an extras profile</a>.</p>
 <h2 id="can-i-download-multiple-trailers-for-a-movie-or-series">Can I download multiple trailers for a Movie or Series?</h2>
 <p>Yes — create multiple <a href="../../user-guide/settings/profiles/">Trailer Profiles</a> that match the same media. Each matching profile downloads and keeps track of its own video (for example, an English trailer profile and a Spanish trailer profile will each download one trailer). You can also manually update the youtube trailer link and click <code>Download</code> on the Media Details page to download another video at any time — it is saved alongside the existing ones.</p>
 <h2 id="media-shows-downloading-status-for-a-long-time-what-should-i-do">Media shows "Downloading" status for a long time. What should I do?</h2>
@@ -3241,6 +3245,38 @@
 
 
 
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="November 12, 2026 23:28:43 UTC">November 12, 2026 23:28:43</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Created">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="September 10, 2024 19:32:03 UTC">September 10, 2024 19:32:03</span>
+  </span>
+
+    
+    
+    
+  </aside>
 
 
 
@@ -3394,7 +3430,8 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.annotate","content.code.copy","content.code.select","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.preview","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","search.highlight","search.suggest","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.3cb411a8.min.js"></script>
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
       
         <script src="../../copyright-year.js"></script>
       
