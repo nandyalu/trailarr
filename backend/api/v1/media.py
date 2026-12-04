@@ -109,13 +109,13 @@ async def get_downloading() -> list[InflightDownload]:
     Returns:
         list[InflightDownload]: In-flight (media_id, profile_id) pairs. \n
     """
-    downloading = inflight_registry.snapshot()
+    downloading, queued = inflight_registry.snapshot_all()
     return [
         InflightDownload(media_id=media_id, profile_id=profile_id)
         for media_id, profile_id in downloading.items()
     ] + [
         InflightDownload(media_id=media_id, profile_id=profile_id, queued=True)
-        for media_id, profile_id in inflight_registry.queued_snapshot().items()
+        for media_id, profile_id in queued.items()
         if media_id not in downloading
     ]
 

@@ -23,10 +23,10 @@ class InflightRegistry:
 
     A download is first queued, then downloading. Downloads from different
     jobs (scheduled task, batch, manual) can wait at the same time, so
-    entries for different media may coexist. If the same media is
-    downloaded concurrently by two paths (manual + task), the later start
-    overwrites and the earlier finish clears — the overlay self-corrects on
-    the next broadcast; no locking beyond the dict guard.
+    entries for different media may coexist. Two jobs can also download
+    for the same media with different profiles (a trailer and a
+    featurette). An entry is removed only by the profile that owns it, so
+    one job does not remove the entry of the other job.
     """
 
     def __init__(self) -> None:
@@ -34,22 +34,27 @@ class InflightRegistry:
         self._in_flight: dict[int, int] = {}
         self._queued: dict[int, int] = {}
 
+    @staticmethod
+    def _pop_if(entries: dict[int, int], media_id: int, profile_id: int):
+        if entries.get(media_id) == profile_id:
+            del entries[media_id]
+
     def queue(self, media_id: int, profile_id: int) -> None:
         # A retry queues the media again while the entry of the failed
         # attempt is still there. The retry waits, so it is not downloading.
         with self._lock:
-            self._in_flight.pop(media_id, None)
+            self._pop_if(self._in_flight, media_id, profile_id)
             self._queued[media_id] = profile_id
 
     def start(self, media_id: int, profile_id: int) -> None:
         with self._lock:
-            self._queued.pop(media_id, None)
+            self._pop_if(self._queued, media_id, profile_id)
             self._in_flight[media_id] = profile_id
 
-    def finish(self, media_id: int) -> None:
+    def finish(self, media_id: int, profile_id: int) -> None:
         with self._lock:
-            self._queued.pop(media_id, None)
-            self._in_flight.pop(media_id, None)
+            self._pop_if(self._queued, media_id, profile_id)
+            self._pop_if(self._in_flight, media_id, profile_id)
 
     def clear(self) -> None:
         with self._lock:
@@ -65,6 +70,15 @@ class InflightRegistry:
         """The downloads that wait for the download slot."""
         with self._lock:
             return dict(self._queued)
+
+    def snapshot_all(self) -> tuple[dict[int, int], dict[int, int]]:
+        """The downloads that run and the downloads that wait.
+
+        One read under the lock, so a download that starts between two
+        reads is not missing from both.
+        """
+        with self._lock:
+            return dict(self._in_flight), dict(self._queued)
 
     def is_downloading(self, media_id: int) -> bool:
         with self._lock:
@@ -101,10 +115,14 @@ class DownloadSlot:
         Gives True when the download has the slot. Gives False, without
         the slot, when the stop event is set during the wait.
         """
-        while not self._lock.acquire(timeout=1):
+        # Check the stop first, so a stop that is already set never takes
+        # a free slot.
+        while True:
             if stop_event is not None and stop_event.is_set():
                 yield False
                 return
+            if self._lock.acquire(timeout=0.5):
+                break
         try:
             yield True
         finally:
