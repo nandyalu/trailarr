@@ -67,6 +67,13 @@ export function mapDownload(download: any): Download {
 export interface InflightDownload {
   media_id: number;
   profile_id: number;
+  /** True when the download waits for another download to finish (H27). */
+  queued?: boolean;
+}
+
+/** True when a download for the media is queued or runs now. */
+export function isDownloadInFlight(status: string): boolean {
+  return status === 'downloading' || status === 'queued';
 }
 
 /** True for a download of the trailer type. A download with no type is a

@@ -2,10 +2,15 @@
 state (plans/phase-03-dynamic-status.md, design decision 2)."""
 
 import threading
+import time
 
 import pytest
 
-from services.trailers.inflight import InflightRegistry, inflight_registry
+from services.trailers.inflight import (
+    DownloadSlot,
+    InflightRegistry,
+    inflight_registry,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -77,6 +82,82 @@ class TestInflightRegistry:
         assert registry.snapshot() == {}
 
 
+class TestQueuedDownloads:
+    """H27 (#762): a download waits in the queued state for the slot."""
+
+    def test_start_moves_queued_to_downloading(self):
+        registry = InflightRegistry()
+        registry.queue(1, 10)
+        assert registry.queued_snapshot() == {1: 10}
+        assert registry.snapshot() == {}
+        registry.start(1, 10)
+        assert registry.queued_snapshot() == {}
+        assert registry.snapshot() == {1: 10}
+
+    def test_a_retry_is_queued_not_downloading(self):
+        """A failed attempt retries while its own entry is still there.
+        The retry waits for the slot, so the media must show as queued."""
+        registry = InflightRegistry()
+        registry.queue(1, 10)
+        registry.start(1, 10)
+        registry.queue(1, 10)  # the retry
+        assert registry.snapshot() == {}
+        assert registry.queued_snapshot() == {1: 10}
+
+    def test_finish_clears_a_queued_download(self):
+        registry = InflightRegistry()
+        registry.queue(1, 10)
+        registry.finish(1)
+        assert registry.queued_snapshot() == {}
+
+
+class TestDownloadSlot:
+
+    def test_one_download_at_a_time_across_threads(self):
+        """Each scheduler job runs in its own thread. Only one may hold
+        the slot at a time."""
+        slot = DownloadSlot()
+        guard = threading.Lock()
+        running = 0
+        peak = 0
+
+        def download():
+            nonlocal running, peak
+            with slot.hold() as has_slot:
+                assert has_slot
+                with guard:
+                    running += 1
+                    peak = max(peak, running)
+                time.sleep(0.01)
+                with guard:
+                    running -= 1
+
+        threads = [threading.Thread(target=download) for _ in range(6)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert peak == 1
+        assert not slot.is_busy()
+
+    def test_stop_during_the_wait_gives_no_slot(self):
+        slot = DownloadSlot()
+        stop_event = threading.Event()
+        stop_event.set()
+        with slot.hold():
+            with slot.hold(stop_event) as has_slot:
+                assert has_slot is False
+            assert slot.is_busy()
+        assert not slot.is_busy()
+
+    def test_an_error_gives_the_slot_back(self):
+        slot = DownloadSlot()
+        with pytest.raises(RuntimeError):
+            with slot.hold():
+                raise RuntimeError("yt-dlp failed")
+        assert not slot.is_busy()
+
+
 class TestDownloadingEndpoint:
 
     @pytest.mark.asyncio
@@ -86,6 +167,18 @@ class TestDownloadingEndpoint:
         inflight_registry.start(5, 3)
         result = await get_downloading()
         assert [(r.media_id, r.profile_id) for r in result] == [(5, 3)]
+
+    @pytest.mark.asyncio
+    async def test_marks_queued_downloads(self):
+        from api.v1.media import get_downloading
+
+        inflight_registry.start(5, 3)
+        inflight_registry.queue(6, 3)
+        result = await get_downloading()
+        assert [(r.media_id, r.queued) for r in result] == [
+            (5, False),
+            (6, True),
+        ]
 
     @pytest.mark.asyncio
     async def test_empty_when_nothing_in_flight(self):

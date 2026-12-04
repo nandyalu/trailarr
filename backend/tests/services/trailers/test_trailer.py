@@ -735,9 +735,55 @@ class TestDownloadTrailerDownloadFacts:
 
         # Failure must never leave an in-flight entry behind (W3: a crash or
         # failure can't produce a stuck DOWNLOADING state anywhere)
-        from services.trailers.inflight import inflight_registry
+        from services.trailers.inflight import download_slot, inflight_registry
 
         assert inflight_registry.snapshot() == {}
+        # H27: a failed download gives the slot back for the next one
+        assert not download_slot.is_busy()
+
+    @pytest.mark.asyncio
+    @patch("services.trailers.trailer.trailer_search.get_video_id")
+    @patch("services.trailers.trailer.download_video")
+    @patch(
+        "services.trailers.trailer.websockets.ws_manager.broadcast",
+        new_callable=AsyncMock,
+    )
+    async def test_stop_while_queued_skips_the_download(
+        self,
+        mock_broadcast,
+        mock_download,
+        mock_get_video_id,
+        mock_media,
+        mock_profile,
+    ):
+        """H27 (#762): a download that waits for the slot is queued, not
+        downloading. A stop during the wait ends it without yt-dlp."""
+        import threading
+
+        from services.trailers.inflight import download_slot, inflight_registry
+        from services.trailers.trailer import download_trailer
+
+        mock_get_video_id.return_value = "video_id"
+        stop_event = threading.Event()
+        # The stop comes while the download waits for the slot.
+        timer = threading.Timer(0.2, stop_event.set)
+
+        # Another download holds the slot.
+        with download_slot.hold() as has_slot:
+            assert has_slot
+            timer.start()
+            result = await download_trailer(
+                mock_media, mock_profile, stop_event=stop_event
+            )
+        timer.join()
+
+        assert result is False
+        mock_download.assert_not_called()
+        assert inflight_registry.snapshot() == {}
+        assert inflight_registry.queued_snapshot() == {}
+        # The slot was busy, so the UI was told that the download waits.
+        messages = [call.args[0] for call in mock_broadcast.call_args_list]
+        assert any("queued" in message for message in messages)
 
 
 class TestCheckPlexTrailer:
