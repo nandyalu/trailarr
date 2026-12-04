@@ -31,12 +31,12 @@ class TestInflightRegistry:
     def test_finish_removes_entry(self):
         registry = InflightRegistry()
         registry.start(1, 10)
-        registry.finish(1)
+        registry.finish(1, 10)
         assert registry.snapshot() == {}
 
     def test_finish_is_idempotent(self):
         registry = InflightRegistry()
-        registry.finish(999)  # never started — no error
+        registry.finish(999, 1)  # never started — no error
         assert registry.snapshot() == {}
 
     def test_restart_overwrites_profile(self):
@@ -72,7 +72,7 @@ class TestInflightRegistry:
         def churn(media_id: int):
             for _ in range(500):
                 registry.start(media_id, media_id * 10)
-                registry.finish(media_id)
+                registry.finish(media_id, media_id * 10)
 
         threads = [threading.Thread(target=churn, args=(i,)) for i in range(8)]
         for t in threads:
@@ -107,8 +107,22 @@ class TestQueuedDownloads:
     def test_finish_clears_a_queued_download(self):
         registry = InflightRegistry()
         registry.queue(1, 10)
-        registry.finish(1)
+        registry.finish(1, 10)
         assert registry.queued_snapshot() == {}
+
+    def test_jobs_for_one_media_keep_their_own_entries(self):
+        """PR #779 review: a trailer downloads while a featurette of the
+        same media waits. Neither job removes the entry of the other."""
+        registry = InflightRegistry()
+        registry.queue(1, 10)
+        registry.start(1, 10)  # trailer downloads
+        registry.queue(1, 20)  # featurette waits
+        assert registry.snapshot_all() == ({1: 10}, {1: 20})
+        registry.finish(1, 10)  # trailer done
+        assert registry.snapshot_all() == ({}, {1: 20})
+        registry.start(1, 20)
+        registry.finish(1, 10)  # a late finish of the trailer job
+        assert registry.snapshot() == {1: 20}
 
 
 class TestDownloadSlot:
@@ -149,6 +163,14 @@ class TestDownloadSlot:
                 assert has_slot is False
             assert slot.is_busy()
         assert not slot.is_busy()
+
+    def test_a_stop_that_is_set_never_takes_a_free_slot(self):
+        slot = DownloadSlot()
+        stop_event = threading.Event()
+        stop_event.set()
+        with slot.hold(stop_event) as has_slot:
+            assert has_slot is False
+            assert not slot.is_busy()
 
     def test_an_error_gives_the_slot_back(self):
         slot = DownloadSlot()

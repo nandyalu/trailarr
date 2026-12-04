@@ -219,7 +219,12 @@ def __download_and_verify_trailer(
     # Use system temp directory for cross-platform compatibility
     tmp_dir = Path(tempfile.gettempdir()) / "trailarr"
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    output_file = tmp_dir / f"{media.id}-trailer.{profile.file_format}"
+    # The profile id is in the name: the download slot is free again while
+    # this file moves, and a download for the same media with another
+    # profile must not write over it.
+    output_file = (
+        tmp_dir / f"{media.id}-{profile.id}-trailer.{profile.file_format}"
+    )
     output_file = download_video(
         trailer_url, str(output_file), profile, stop_event=stop_event
     )
@@ -493,7 +498,7 @@ async def download_trailer(
         # Finish BEFORE broadcasting so clients refetching the downloading
         # overlay on this message no longer see this media in flight. The
         # downloads reload matters too: computed status derives from it.
-        inflight_registry.finish(media.id)
+        inflight_registry.finish(media.id, profile.id)
         await websockets.ws_manager.broadcast(
             msg, "Success", reload="media,downloads,downloading"
         )
@@ -563,7 +568,7 @@ async def download_trailer(
         # their own frame; the pop is idempotent). Stale entries are also
         # cleared by task-lifecycle broadcasts and cost at most a lingering
         # spinner until the next 'downloading' reload.
-        inflight_registry.finish(media.id)
+        inflight_registry.finish(media.id, profile.id)
 
 
 def _upgrade_still_needed(
