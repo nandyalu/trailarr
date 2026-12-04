@@ -5,7 +5,7 @@ import {firstValueFrom, Observable} from 'rxjs';
 import {environment} from '../../environment';
 import {applySelectedFilter, applySelectedSort, MOVIES_ONLY_FILTERS} from '../media/utils/apply-filters';
 import {buildMediaTreeMap, FileFolderInfo, mapFileFolderInfo} from '../models/filefolderinfo';
-import {buildDownloadMap, computeMediaStatus, Download, FolderInfo, hasActiveTrailer, mapDownload, mapFolderInfo, mapMedia, Media, MediaVideo, SearchMedia} from '../models/media';
+import {buildDownloadMap, computeMediaStatus, Download, FolderInfo, hasActiveTrailer, InflightDownload, mapDownload, mapFolderInfo, mapMedia, Media, MediaVideo, SearchMedia} from '../models/media';
 import {FailingDownload, mapFailingDownloads, mapUnmonitoredUpgrades, UnmonitoredUpgrades} from '../models/pending';
 import {mapMediaPending, MediaPendingView} from '../models/pending';
 import {CustomfilterService} from './customfilter.service';
@@ -100,16 +100,17 @@ export class MediaService {
       parse: (response) => (response ? mapMediaPending(response) : null),
     },
   );
-  /** Runtime in-flight downloads (media_id -> profile_id). Backend pushes
+  /** Runtime in-flight downloads (media_id -> queued). Backend pushes
    * reload="downloading" whenever it changes; empty on app restart by
-   * construction, so a stuck 'downloading' status is impossible. */
-  readonly downloadingResource = httpResource<Map<number, number>>(() => ({url: this.mediaUrl + 'downloading'}), {
-    defaultValue: new Map<number, number>(),
+   * construction, so a stuck 'downloading' status is impossible. A queued
+   * download waits for another download to finish (H27). */
+  readonly downloadingResource = httpResource<Map<number, boolean>>(() => ({url: this.mediaUrl + 'downloading'}), {
+    defaultValue: new Map<number, boolean>(),
     parse: (response) => {
-      const inflight = new Map<number, number>();
+      const inflight = new Map<number, boolean>();
       if (response && Array.isArray(response)) {
-        for (const item of response) {
-          inflight.set(item.media_id, item.profile_id);
+        for (const item of response as InflightDownload[]) {
+          inflight.set(item.media_id, item.queued ?? false);
         }
       }
       return inflight;
@@ -142,7 +143,7 @@ export class MediaService {
       const files = filesMap.get(media.id) || null;
       let status = media.status;
       if (downloadingMap.has(media.id)) {
-        status = 'downloading';
+        status = downloadingMap.get(media.id) ? 'queued' : 'downloading';
       } else if (downloadsReady) {
         status = computeMediaStatus(media.monitor, downloads);
       }

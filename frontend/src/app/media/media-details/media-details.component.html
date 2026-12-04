@@ -375,10 +375,10 @@
             (click)="openProfileSelectDialog(false)"
             class="primary"
             title="Download a video with a profile"
-            [disabled]="isLoadingDownload() || selectedMedia_.status == 'downloading'"
+            [disabled]="isLoadingDownload() || isInFlight(selectedMedia_.status)"
           >
             <span>Download </span>
-            @if (isLoadingDownload() || selectedMedia_.status == 'downloading') {
+            @if (isLoadingDownload() || isInFlight(selectedMedia_.status)) {
               <span class="loading-icon">
                 <!-- Cycle icon - Google Fonts -->
                 <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" class="loading">

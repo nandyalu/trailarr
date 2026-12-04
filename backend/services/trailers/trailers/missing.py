@@ -39,7 +39,6 @@ from services.satisfaction import evaluate_satisfaction, needs_videos
 from services.trailers.trailers.pending import read_known_videos
 from services.trailers import trailer as trailer_downloader
 from services.tmdb.refresh import TMDBRefresher
-from services.trailers.inflight import inflight_registry
 from services.trailers.trailers import utils
 from services.files.files_handler import FilesHandler, is_disk_available
 from services.files.restore import (
@@ -467,11 +466,6 @@ async def download_missing_trailers(
             "Trailarr asks TMDB which videos belong to a media item before"
             " it searches YouTube."
         )
-
-    # Defensive: no in-flight entries can survive between runs (the registry
-    # is process-local and download_trailer cleans up in finally), but a
-    # fresh task run must never start with a stale overlay.
-    inflight_registry.clear()
 
     # Prune attempt rows for profiles that no longer exist (lazy cleanup)
     all_profiles = trailerprofile.get_trailerprofiles()

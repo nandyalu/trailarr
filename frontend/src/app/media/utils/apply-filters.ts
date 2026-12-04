@@ -17,7 +17,7 @@ import {
   tagFilterKeys,
 } from 'src/app/models/customfilter';
 import { FileFolderInfo } from 'src/app/models/filefolderinfo';
-import {Media} from 'src/app/models/media';
+import {isDownloadInFlight, Media} from 'src/app/models/media';
 import {CacheDecorator} from 'src/util';
 
 // Virtual fields read from the media's download rows
@@ -314,7 +314,8 @@ export function applySelectedFilter(
       case 'downloaded':
         return hasActiveDownload(media);
       case 'downloading':
-        return media.status.toLowerCase() === 'downloading';
+        // A queued download (H27) is part of this filter too.
+        return isDownloadInFlight(media.status.toLowerCase());
       case 'missing':
         return !hasActiveDownload(media);
       case 'monitored':

@@ -75,7 +75,7 @@ Media items in the view can be filtered using the following options:
 
 - All: No filter applied
 - Downloaded: Has at least one downloaded video
-- Downloading: Download currently in progress (live)
+- Downloading: Download currently in progress (live). A queued download is also in this filter. {{ version_badge("upd", "0.14.5") }}
 - Missing: No downloaded video (also includes monitored items)
 - Monitored: Monitored for trailer download
 - Unmonitored: No downloaded video and not monitored
@@ -84,6 +84,9 @@ Media items in the view can be filtered using the following options:
 
 !!! info "Status is computed live"
     {{ version_badge("upd", "0.10.2") }} Status is always derived from your actual downloads and the monitor flag: any active download → **Downloaded**, else monitored → **Monitored**, else **Missing**. It can never get stuck or drift out of sync with reality. **Downloading** is a live indicator of in-progress downloads (updated in real time) — it is not stored, so a crash or restart can never leave items showing *Downloading* forever.
+
+!!! info "One download at a time"
+    {{ version_badge("add", "0.14.5") }} Trailarr downloads one video at a time. This rule applies to all downloads together: the [Download Missing Trailers](../tasks/index.md#download-missing-trailers) task, a batch **Download**, and a download from the media details page. When you start a download while another download runs, your download waits. The status icon of the item then shows a clock (**Queued**). The download starts when the current download is complete. One download needs approximately 350 MB of memory. Thus Trailarr can operate in a container that has a small memory limit.
 
 !!! note "Downloads with no profile assigned"
     {{ version_badge("add", "0.9.9") }}

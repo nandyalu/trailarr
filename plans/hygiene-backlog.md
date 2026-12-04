@@ -315,11 +315,11 @@ none justify their own release. Check items off with the release that shipped th
     for each pass.
   - **`PUT /task-configs` blocks** while a long task holds the lock.
   Each item is separate. Measure on a large library before and after, as #732 did.
-- [ ] **H27 — downloads run one at a time across jobs ([#762](https://github.com/nandyalu/trailarr/issues/762)).**
+- [x] **H27 — downloads run one at a time across jobs ([#762](https://github.com/nandyalu/trailarr/issues/762)).** — DONE on `dev` (Dec 4, 2026), ships in v0.14.5: `download_slot` in `services/trailers/inflight.py` is a `threading.Lock` that `download_trailer` holds around yt-dlp, ffprobe, and the silence pass; a waiting download is `queued` in the registry and the API, and the UI shows a clock icon. Checked on a real backend: 3 manual downloads gave 1 downloading and 2 queued, and a stop of a queued job ended it at once. Not changed: the pause between downloads is still per job, so two jobs can take turns without a pause.
   Each manual download is its own quiv job, and up to 10 run at the same time (the
   default `pool_size`). One download needs about 350 MB for yt-dlp and Deno, so six
   parallel downloads went over a 1 GiB limit, and the OOM killer stopped Trailarr. The
   pause between downloads applies only inside one job. Fix: one process-wide lock that a
   download takes before yt-dlp starts, for the scheduled task, a batch and a single
   download. The larger part is the UI: a waiting download shows as queued, not as
-  downloading. Fold into v0.14.x or v0.15.0.
+  downloading. Ships in v0.14.5.
