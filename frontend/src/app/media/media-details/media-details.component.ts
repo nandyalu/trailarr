@@ -7,7 +7,7 @@ import {CopyToClipboardDirective} from 'src/app/shared/directives/copy-to-clipbo
 import {RemoveStartingSlashPipe} from 'src/app/shared/pipes/remove-starting-slash.pipe';
 import {ConnectionService} from 'src/app/services/connection.service';
 import {LoadIndicatorComponent} from 'src/app/shared/load-indicator';
-import {MediaVideo} from 'src/app/models/media';
+import {isDownloadInFlight, MediaVideo} from 'src/app/models/media';
 import {DEFAULT_VIDEO_TYPE, TrailerProfileRead, VIDEO_TYPE_OPTIONS, VIDEO_TYPES, videoTypeLabel} from 'src/app/models/trailerprofile';
 import {ProfileService} from 'src/app/services/profile.service';
 import {RouteMedia} from 'src/routing';
@@ -96,6 +96,7 @@ export class MediaDetailsComponent {
   isLoading = computed(() => this.mediaService.mediaResource.isLoading());
   isLoadingMonitor = signal<boolean>(false);
   isLoadingDownload = signal<boolean>(false);
+  protected readonly isInFlight = isDownloadInFlight;
   arr_url = computed(() => {
     let media = this.selectedMedia();
     if (!media) return '';
@@ -187,7 +188,7 @@ export class MediaDetailsComponent {
   mediaDataChangeEffect = effect(() => {
     const media = this.selectedMedia();
     if (media) {
-      this.isLoadingDownload.set(media.status === 'downloading');
+      this.isLoadingDownload.set(isDownloadInFlight(media.status));
     }
   });
 

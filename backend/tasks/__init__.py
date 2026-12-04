@@ -65,6 +65,17 @@ async def on_job_failed_event(event: Event, task: Task, job: Job) -> None:
     )
 
 
+async def on_job_cancelled_event(event: Event, task: Task, job: Job) -> None:
+    # A stopped download leaves the downloading and queued lists. Without
+    # this reload, the item keeps its Queued or Downloading icon.
+    await ws_manager.broadcast(
+        f"'{task.task_name}' Task Stopped",
+        type="Info",
+        reload="media,tasks,downloading,downloads",
+    )
+
+
 scheduler.add_listener(Event.JOB_STARTED, on_job_started_event)
 scheduler.add_listener(Event.JOB_COMPLETED, on_job_completed_event)
 scheduler.add_listener(Event.JOB_FAILED, on_job_failed_event)
+scheduler.add_listener(Event.JOB_CANCELLED, on_job_cancelled_event)

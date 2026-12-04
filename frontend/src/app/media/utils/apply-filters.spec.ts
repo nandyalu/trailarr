@@ -100,6 +100,9 @@ describe('applySelectedFilter — downloads-driven built-ins (Phase 3)', () => {
   it('downloading reads the (overlay-derived) status string', () => {
     const inflight = makeMedia(4, [], {status: 'downloading'});
     expect(applySelectedFilter([...all, inflight], 'downloading', [])).toEqual([inflight]);
+    // H27: a download that waits for the slot is in the filter too
+    const queued = makeMedia(5, [], {status: 'queued'});
+    expect(applySelectedFilter([...all, inflight, queued], 'downloading', [])).toEqual([inflight, queued]);
   });
 
   it('movies/series require an active download', () => {

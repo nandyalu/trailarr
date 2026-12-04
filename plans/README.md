@@ -85,6 +85,7 @@ Standard checklist, in addition to each phase's listed pages:
 | v0.14.1 | — | Unplanned fixes (a refused folder write, Remove Silence timestamps #725) + Apprise 2, FastAPI 0.162, quiv 1.4.0, and the Pillow 13 and Brotli security fixes | ✅ shipped Oct 29, 2026 | — |
 | v0.14.2 | — | Unplanned fixes: Cleanup keeps trailers on an unmounted share and restores returned files (#733), lookup indexes for large libraries (#732, partly), 128-char API keys (#734), `{tmdb_id}`/`{tvdb_id}` placeholders (#735), Remove Silence trim fixes (#741, #742) + quiv 1.5.0 | ✅ shipped Nov 5, 2026 | — |
 | v0.14.3 | — | Unplanned fixes: TMDB badge, a banner that reaches the unmonitored items of an older library for `Upgrade To TMDB`, monitor button and profile order on the media details page (#707), a TMDB video is not re-added as a user video, a failed copy no longer leaves an empty trailer (#705), a stop ends the pause between downloads (#753), Remove Silence skips the video decode (#761) + Apprise 2.2, FastAPI 0.165, Angular 22.3 | ✅ shipped Dec 1, 2026 | — |
+| v0.14.4 | — | Media tags, Stage 1 (#491), a `{video_name}` placeholder (#763), H.265 MP4 tagged as `hvc1` for Apple players (#760), a known video with a bad id can be removed + yt-dlp 2026.11.23, Apprise 2.3, SQLModel 0.0.50, bcrypt 5.1 | ✅ shipped Dec 3, 2026 | — |
 | v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets) | ~December 2026 | ~3 weeks |
 | v1.0.0 | 11 | Issues section + delight items + stabilization | ~Dec 10, 2026 | — |
 
@@ -232,7 +233,7 @@ the release before it.
   retention, #681) DONE (v0.13.0, Sep 24 2026); D (diagnostics bundle) and E2 (Backups
   UI) not started.
 - `track-tags.md` — parallel track: media tags. Stage 1 (tags + view filters + bulk
-  tag/untag) built Dec 1, 2026, ships in v0.14.4; Stage 2 (tags in profile filters) ships with Phase 10.
+  tag/untag) built Dec 1, 2026, ✅ shipped in v0.14.4 (Dec 3, 2026); Stage 2 (tags in profile filters) ships with Phase 10.
 - `track-tmdb-upgrade.md` — parallel track: profile setting `Upgrade To TMDB Trailer`
   (+ `Delete Replaced Trailer`) to rebuild an existing library with TMDB trailers.
   DONE (v0.13.1, Oct 4 2026, PR #696). Phase 9 made its match type-aware

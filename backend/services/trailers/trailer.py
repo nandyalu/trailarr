@@ -28,7 +28,7 @@ from database.models.media import MediaRead
 from database.models.video_type import is_trailer_type, video_type_label
 from database.models.trailerprofile import TrailerProfileRead
 from services.files import service as files_service
-from services.trailers.inflight import inflight_registry
+from services.trailers.inflight import download_slot, inflight_registry
 from services.trailers.trailers.service import (
     record_new_trailer_download,
     rename_trailer_download,
@@ -219,7 +219,12 @@ def __download_and_verify_trailer(
     # Use system temp directory for cross-platform compatibility
     tmp_dir = Path(tempfile.gettempdir()) / "trailarr"
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    output_file = tmp_dir / f"{media.id}-trailer.{profile.file_format}"
+    # The profile id is in the name: the download slot is free again while
+    # this file moves, and a download for the same media with another
+    # profile must not write over it.
+    output_file = (
+        tmp_dir / f"{media.id}-{profile.id}-trailer.{profile.file_format}"
+    )
     output_file = download_video(
         trailer_url, str(output_file), profile, stop_event=stop_event
     )
@@ -378,17 +383,39 @@ async def download_trailer(
 
     # Runtime in-flight state — replaces the old DOWNLOADING status write.
     # The broadcast tells the frontend to refresh its downloading overlay.
-    inflight_registry.start(media.id, profile.id)
-    await websockets.ws_manager.broadcast(
-        f"Trailarr downloads the {kind} for '{media.title}'.",
-        "Info",
-        reload="downloading",
-    )
-    try:
-        # Download the trailer and verify
-        output_file, video_info = __download_and_verify_trailer(
-            media, video_id, profile, stop_event=stop_event
+    # The download is queued until it gets the download slot (H27). Each
+    # message shows as a toast, so tell the UI only when the download
+    # must wait.
+    inflight_registry.queue(media.id, profile.id)
+    if download_slot.is_busy():
+        await websockets.ws_manager.broadcast(
+            f"Trailarr queued the {kind} download for '{media.title}'."
+            " It starts when the current download is complete.",
+            "Info",
+            reload="downloading",
         )
+    try:
+        # Only one download runs at a time across all jobs (H27, #762).
+        # The slot covers yt-dlp, ffprobe, and the silence pass, which use
+        # the memory. A retry waits for the slot again.
+        with download_slot.hold(stop_event) as has_slot:
+            if not has_slot:
+                logger.info(
+                    f"Trailarr stopped the queued download for"
+                    f" '{media.title}'. A stop was requested.",
+                    **logger.media(media.id),
+                )
+                return False
+            inflight_registry.start(media.id, profile.id)
+            await websockets.ws_manager.broadcast(
+                f"Trailarr downloads the {kind} for '{media.title}'.",
+                "Info",
+                reload="downloading",
+            )
+            # Download the trailer and verify
+            output_file, video_info = __download_and_verify_trailer(
+                media, video_id, profile, stop_event=stop_event
+            )
         # The name for `{video_name}`. The upgrade below names the file with
         # it again, so both give the same path.
         video_name = _video_name(media, video_id, video_info)
@@ -471,7 +498,7 @@ async def download_trailer(
         # Finish BEFORE broadcasting so clients refetching the downloading
         # overlay on this message no longer see this media in flight. The
         # downloads reload matters too: computed status derives from it.
-        inflight_registry.finish(media.id)
+        inflight_registry.finish(media.id, profile.id)
         await websockets.ws_manager.broadcast(
             msg, "Success", reload="media,downloads,downloading"
         )
@@ -541,7 +568,7 @@ async def download_trailer(
         # their own frame; the pop is idempotent). Stale entries are also
         # cleared by task-lifecycle broadcasts and cost at most a lingering
         # spinner until the next 'downloading' reload.
-        inflight_registry.finish(media.id)
+        inflight_registry.finish(media.id, profile.id)
 
 
 def _upgrade_still_needed(

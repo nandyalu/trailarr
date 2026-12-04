@@ -104,12 +104,19 @@ async def get_downloading() -> list[InflightDownload]:
     """Get the media items with a trailer download currently in flight. \n
     Runtime state from the in-memory registry — pushed over the websocket
     with `reload="downloading"` whenever it changes. \n
+    A download that waits for another download to finish has
+    `queued=True` (H27). \n
     Returns:
         list[InflightDownload]: In-flight (media_id, profile_id) pairs. \n
     """
+    downloading, queued = inflight_registry.snapshot_all()
     return [
         InflightDownload(media_id=media_id, profile_id=profile_id)
-        for media_id, profile_id in inflight_registry.snapshot().items()
+        for media_id, profile_id in downloading.items()
+    ] + [
+        InflightDownload(media_id=media_id, profile_id=profile_id, queued=True)
+        for media_id, profile_id in queued.items()
+        if media_id not in downloading
     ]
 
 

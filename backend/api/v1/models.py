@@ -22,10 +22,13 @@ class InflightDownload(BaseModel):
 
     Runtime state (Phase 3): sourced from the in-memory registry, never the
     database — restarting the app empties it by construction.
+    `queued` is True when the download waits for another download to
+    finish (H27).
     """
 
     media_id: int
     profile_id: int
+    queued: bool = False
 
 
 class Log(BaseModel):
