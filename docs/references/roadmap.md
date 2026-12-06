@@ -30,8 +30,8 @@ Each phase ships on its own, is verified against real libraries, and keeps your 
 | **v0.12.0** | September 10, 2026 ✅ | Phase 7 — Internal reorganization for long-term maintainability |
 | **v0.13.0** | September 24, 2026 ✅ | Phase 8 — TMDB integration |
 | **v0.14.0** | October 20, 2026 ✅ | Phase 9 — Video types |
-| **v0.15.0** | December 2026 | Phase 10 — Movie/Series profiles + season trailers |
-| **v1.0.0** | December 2026 | Phase 11 — Issues section + stabilization |
+| **v0.15.0** | January 2027 | Phase 10 — Movie/Series profiles + season trailers |
+| **v1.0.0** | January 2027 | Phase 11 — Issues section + stabilization |
 
 !!! note "Fix releases in between"
     Phase releases are not the only releases. `v0.11.1` and `v0.11.2` are fix-only releases with no phase in them, which is why Phase 6 targets `v0.11.3`. Bug fixes always come out when they are ready, and a pending phase moves to the next free version instead of waiting.
@@ -97,7 +97,7 @@ Profiles gain a **video type**: trailer, teaser, clip, featurette, and more. Non
 
 ### Phase 10 — Movie/Series profiles + season trailers — `v0.15.0`
 
-Profiles become explicitly **for movies or for series**. Series profiles can enable **season-specific trailers** — one trailer per season, up to the show's season count, sourced from TMDB. Existing profiles are classified automatically from their names and filters; the few that can't be classified are set to movies and disabled for you to review and re-enable.
+Profiles become explicitly **for movies or for series**. Series profiles can enable **season-specific trailers** — one trailer per season, up to the show's season count, sourced from TMDB. Existing profiles are classified automatically from their names and filters; the few that can't be classified are set to movies and disabled for you to review and re-enable. The same release lets a profile filter on your own **tags**, so a profile can download trailers only for the media you tagged.
 
 *Action possibly needed:* reviewing auto-classified profiles, and cleaning up old workaround profiles — the app will point them out.
 

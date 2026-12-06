@@ -1,140 +1,113 @@
 # Phase 10 — Movie/Series Profiles + Season Trailers
 
-**Status:** not started · **Release:** v0.15.0, target ~December 2026 (moved from ~Nov 19 on Dec 1, 2026) · **Depends on:** Phases 8, 9.
-**Refresh before execution.** This is the release with the accepted breaking change.
+**Status:** not started · **Release:** v0.15.0, target ~early January 2027 (moved from ~December 2026 on Dec 6, 2026; R0) · **Depends on:** Phases 8, 9; Tags track Stage 1 (v0.14.4).
+This is the release with the accepted breaking change.
+
+Refreshed against the v0.14.5 code on Dec 6, 2026. Paths, names and claims below match the `dev` branch at commit `8c3b5134`. Items marked **Refresh note** record a conflict between the code and a settled decision, or a gap the old plan did not see. Each note carries a recommendation that execution follows unless the maintainer says otherwise. Answered on Dec 6, 2026: R0 (re-dated), R1 (measure first), R2 (option a), W2 (disable).
 
 ## Objective
 
-Profiles become explicitly for movies or series (`for_movies: bool` — maintainer's
-decision over a BOTH enum, accepting a one-time classification migration). Series
-profiles may enable per-season trailers: one trailer per season up to `season_count`,
-TMDB-sourced only.
+Profiles become explicitly for movies or series (`for_movies: bool` — maintainer's decision over a BOTH enum, accepting a one-time classification migration). Series profiles may enable per-season trailers: one trailer per season up to `season_count`, from TMDB season videos. Tags Stage 2 (`track-tags.md`) ships in the same release: a profile filter may use `tags`. Closes [#684](https://github.com/nandyalu/trailarr/issues/684) (season support).
 
 ## Design decisions (settled)
 
 1. **`trailerprofile.for_movies` (bool, no BOTH)** + classification migration:
-   - Profile has `is_movie` customfilter condition → classify from its value (and
-     REMOVE that filter row — now redundant).
-   - Else name/filter keyword heuristics: movie/film → movies; series/tv/show/season
-     → series.
-   - Unclassifiable → `for_movies=True` AND `enabled=False`, surfaced prominently
-     (startup log + release notes + Phase 11 Issue "profile needs review") for the user
-     to set correctly and re-enable. **Disabling is the breaking part — loud comms.**
-2. **Matching:** `for_movies` gates before customfilter evaluation (and before
-   attribution matching). The `is_movie` filter field stays valid for VIEW filters,
-   removed from profile-filter validation.
-3. **`per_season: bool`** on series profiles (UI hidden/disabled for movie profiles).
-   Units: seasons `1..media.season_count` (skip 0/specials). `season_count` grows →
-   new pending units appear automatically (feature); shrinks → orphan-season downloads
-   kept, never re-downloaded (units only ever *demand*, satisfaction is per existing
-   unit).
-4. **`download.season_number`** (nullable int, additive). Satisfaction for per-season
-   profiles: per unit `(profile, season=N)` an active download with that
-   `season_number`. DownloadAttempt `unit` finally carries `"s<NN>"` values — the
-   Phase 2 key shape pays off; no migration.
-5. **Resolution: TMDB season videos ONLY** (`/tv/{tmdb_id}/season/{n}/videos`,
-   candidates stored with `season=N`) — **no YouTube search fallback** (maintainer
-   decision). Missing tmdb_id → profile pending, Issue feed.
+   - Profile has an `is_movie` customfilter condition → classify from its value (and REMOVE that filter row — now redundant).
+   - Else name/filter keyword heuristics: movie/film → movies; series/tv/show/season → series.
+   - Unclassifiable → `for_movies=True` AND `enabled=False`, surfaced prominently (startup log + release notes + a "needs review" mark on the profile, see R9) for the user to set correctly and re-enable. **Disabling is the breaking part — loud comms.**
 
-   **Phase 9 note (Oct 8, 2026):** "no search" is now a per-profile setting, not a
-   rule: `trailerprofile.search_youtube` (default on; turned off when a profile
-   leaves the Trailer type; `always_search` needs it on). Treat `per_season` the
-   same way as a non-trailer type: turning it on turns `search_youtube` off, and a
-   person may turn it back on (a season search query could use `{season_number}`).
-   The "waits for TMDB" state for a search-off profile with no candidate already
-   exists (Phase 9 W3: `awaiting_tmdb` in `services/satisfaction.py`, skipped by the
-   download task, fed to the refresh task); season units reuse it per unit.
-6. **Naming/placement:** decide at execution after checking current player conventions
-   (Plex/Jellyfin season-trailer support); default proposal: media-folder `Trailers/`
-   with `Season {season_number:02d}` prefix; templates gain `{season_number}`.
+   **Refresh note (config-dev result):** the three profiles in `config-dev` all classify from their `is_movie` filter: `Movie Trailers` → movies, `Series Trailers` → series, `Movie Trailers - Copy` (disabled) → movies. Zero profiles become disabled. The copy is old, see R8.
+2. **Matching:** `for_movies` gates before customfilter evaluation (and before attribution matching). The `is_movie` filter field stays valid for VIEW filters, removed from profile-filter validation.
 
-   **Phase 9 note:** the per-type names live in `database/models/video_type.py`
-   (`FILE_SUFFIXES`, `FOLDER_NAMES`, the `{video_type}` token in
-   `services/trailers/trailer_file.py`). Plex reads season extras from
-   `Season XX/<type folder>/` (Phase 9 decision 2 research); add the season folder in
-   front of the type folder there, not a prefix in the name.
-7. Season-video refresh calls are gated to media matched by an enabled per-season
-   profile (protects TMDB quota — a 500-series library × seasons is the cost center).
-8. **Profile presets + import/export** (adoption item, added July 2026): profiles
-   export/import as JSON (customfilter + settings, minus ids), plus a small built-in
-   preset gallery ("Compact 1080p", "Original language", "Extras pack") selectable in
-   the profile-create flow. Timed here because the profile schema is final after this
-   phase (video_type, search_youtube, for_movies, per_season, language all exist). Import validates
-   against current schema and reports what it created; version-stamp the JSON for
-   forward compat.
+   **Refresh note:** `find_matching_profiles` in `services/profiles.py` is already the one helper. All 8 call sites go through it (attribution, `pick_profile_for_download`, the pending view, the failing view, the work list and the eligible-profile read in `services/trailers/trailers/missing.py`). Put the gate inside it, as the first check in the loop. The frontend does not match profiles: `applyCustomFilter` serves views only. Two paths do NOT go through the helper and need the gate too: `batch_download_trailers(profile_id, media_ids)` and `search_for_trailer(media_id, profile_id)` in `api/v1/media.py` take any profile the user picks. Refuse a movie profile for a series (and the reverse) with a clear message, as Phase 9 refused a search for a profile that cannot search.
+3. **`per_season: bool`** on series profiles (UI hidden/disabled for movie profiles). Units: seasons `1..media.season_count` (skip 0/specials). `season_count` grows → new pending units appear automatically (feature); shrinks → orphan-season downloads kept, never re-downloaded (units only ever *demand*, satisfaction is per existing unit).
+4. **`download.season_number`** (nullable int, additive). Satisfaction for per-season profiles: per unit `(profile, season=N)` an active download with that `season_number`. DownloadAttempt `unit` carries `"s<NN>"` values — the Phase 2 key shape pays off; no migration.
+
+   **Refresh note (scope):** the key shape is ready (`downloadattempt.unit`, `DEFAULT_UNIT = "default"`), but nothing above it knows units. `evaluate_satisfaction` in `services/satisfaction.py` returns `unsatisfied` as a list of profiles, and `ProfileSatisfaction` has one entry per profile. The work list, the eligible-profile read, the pending view and `download_trailer` all take a profile, not a unit. This is the largest code change of the phase. Make `unsatisfied` a list of `(profile, season)` units, where `season=None` is the `default` unit. A profile with `per_season=False` gives exactly one unit, so the whole suite must stay green with no per-season profile before any season work starts (Execution step 4).
+5. **Resolution: TMDB season videos by default** (`/tv/{tmdb_id}/season/{n}/videos`, candidates stored with `season=N`). Missing tmdb_id → the unit waits, Issue feed.
+
+   **Phase 9 note (Oct 8, 2026):** "no search" is now a per-profile setting, not a rule: `trailerprofile.search_youtube` (default on; turned off when a profile leaves the Trailer type; `always_search` needs it on). Treat `per_season` the same way as a non-trailer type: turning it on turns `search_youtube` off, and a person may turn it back on (a season search query could use `{season_number}`). The "waits for TMDB" state for a search-off profile with no candidate already exists (Phase 9 W3: `awaiting_tmdb` in `services/satisfaction.py`, skipped by the download task, fed to the refresh task); season units reuse it per unit.
+
+   **Refresh note:** the TMDB client already takes a season: `get_videos(..., season=N)` in `services/tmdb/api_manager.py` builds the season path, `to_candidates(..., season=)` in `services/tmdb/videos.py` stores it, and `mediavideo.season` exists (Phase 8). `TMDBRefresh.refresh_media` in `services/tmdb/refresh.py` asks only for the show list today. See R1 and R2 for two gaps.
+6. **Naming/placement.** Settled by the research below; the folder detail is R3.
+
+   **Phase 9 note:** the per-type names live in `database/models/video_type.py` (`FILE_SUFFIXES`, `FOLDER_NAMES`, the `{video_type}` token in `services/trailers/trailer_file.py`). Plex reads season extras from `Season XX/<type folder>/` (Phase 9 decision 2 research); add the season folder in front of the type folder there, not a prefix in the name.
+
+   **Refresh note (research, Dec 6, 2026):** both players read a type folder inside the season folder. The [Plex TV extras article](https://support.plex.tv/articles/local-files-for-tv-show-trailers-and-extras/) shows `Season 01/Behind The Scenes/…`, and the [Jellyfin shows page](https://jellyfin.org/docs/general/server/media/shows) shows a `trailers` folder inside a season folder. Known limits, for the docs: Plex needs the `Use local assets` and `Find extras` options, and not every Plex app shows season extras. On Jellyfin, forum reports say season extras can fail to show when `Automatically merge series that are spread across multiple folders` is on. So the season unit writes to `<season folder>/<type folder>/<name>`, and templates gain `{season_number}`.
+7. Season-video refresh calls are gated to media matched by an enabled per-season profile (protects TMDB quota — a 500-series library × seasons is the cost center).
+8. **Profile presets + import/export** (adoption item, added July 2026): profiles export/import as JSON (customfilter + settings, minus ids), plus a small built-in preset gallery ("Compact 1080p", "Original language", "Extras pack") selectable in the profile-create flow. Timed here because the profile schema is final after this phase. Import validates against current schema and reports what it created; version-stamp the JSON for forward compat.
+
+   **Refresh note:** nothing of this exists yet. The schema grew since July: the export must carry `video_type`, `search_youtube`, `always_search`, `language`, `upgrade_to_tmdb`, `delete_replaced_trailer`, `replace_unknown_videos`, `for_movies` and `per_season`. A tag in a filter is a tag id (`TAG_COLS` in `database/models/filter.py`), so export writes the tag name, and import finds or creates the tag by name. Recommended stamp: `{"format": 1, "app_version": "0.15.0"}`; import refuses a `format` it does not know.
+
+## Refresh notes
+
+- **R0 — dates. Answered Dec 6, 2026:** re-dated. v0.15.0 moves to ~early January 2027 and v1.0.0 to ~late January 2027, at the plan's own estimates (~4 weeks for this phase, ~3 for Phase 11). The README ladder, `phase-11-issues-v1.md` and `docs/references/roadmap.md` carry the same dates.
+- **R1 — series without a TMDB id. Answered Dec 6, 2026: measure first.** In `config-dev`, 0 of 246 series have a `tmdb_id`; all 246 have a `tvdb_id`. The Sonarr parser reads `tmdbId` (`services/connections/arr/sonarr/data_parser.py`, since Jun 13, 2026), but the copy is from Jul 11 and its schema is older than Phase 8, so the number may be out of date. If many series still have no TMDB id, every per-season unit for them waits forever, and the feature does nothing for that library. Measure on a fresh copy first (R8). If the gap is real, the fix is one TMDB call per series: `/find/{tvdb_id}?external_source=tvdb_id`. Under invariant 6 the Arr sync owns `media.tmdb_id`, so the result must not go into that column. Option if the gap is real: store it in a TMDB-owned place (a new nullable `media.tmdb_lookup_id`, written only by the TMDB refresh, read only when `tmdb_id` is empty). The maintainer decides after the count on a fresh copy (R8); the count is the first task of Execution step 5.
+- **R2 — one video in two lists. Answered Dec 6, 2026: option (a).** `mediavideo` is unique on `(media_id, video_id)` (`uq_mediavideo_media_video`), but `replace_source_rows` in `database/manager/mediavideo.py` reads and replaces one `(source, season)` group. When TMDB lists the same video for the show and for a season, or for two seasons, the second insert raises `IntegrityError`. This is the trap Phase 9 met with types ("What Phase 8 left"), now with seasons. Options: (a) make the key `(media_id, season, video_id)` — a table rebuild in SQLite, and every lookup by `(media, video_id)` adds the season; (b) keep one row per video, and let the most specific list (the season) take it — the show unit then loses that candidate; (c) refresh the show and all its seasons in one `replace_source_rows` call, as Phase 9 did for types, with (b) as the rule inside it. Decided: (a). A season trailer that is also the show trailer is a correct candidate for both units.
+- **R3 — the season folder on disk.** The library decides the folder name, not Trailarr: Sonarr may write `Season 1`, `Season 01`, or no season folders at all (series option `seasonFolder`). Recommended: use the existing folder that matches season N (`Season 1`, `Season 01`, `S01`, case ignored); when the show has none, create `Season {NN}`. Do not invent a name the library does not use.
+- **R4 — a season file already on disk.** The scan is recursive (`MediaScanner.get_folder_files` in `services/files/media_scanner.py`), so a file in `Season 01/Trailers/` is already found today as a trailer row with no season. A show-level trailer profile can claim it as the show trailer. After this phase: the migration backfills `download.season_number` from the path for every existing row (ownership does not change, so the upgrade starts no download); a file with a season claims only a unit of that season; a show-level unit never claims a season file. Season detection goes into `classify_extra_name` in `database/models/video_type.py`, or next to it.
+- **R5 — Plex options on a per-season profile.** `skip_if_plex_trailer` reads a show-level Plex flag, which says nothing about one season. Hide it for a per-season profile. That is a third gate in the editor, next to `searchOn()` and `isTrailerProfile()` (`edit-profile.component.ts`), with a note in `edit-profile/video-type.ts` beside `searchNote` and `nonTrailerPlexNote`.
+- **R6 — Tags Stage 2 rides this release.** Remove the profile rejection of `tags` (`PROFILE_DEFERRED_COLS` in `database/models/filter.py`), keep the comment that says why tags are not view-only, and add a profile case to `tests/services/test_filter_parity.py`. Details and exit criteria in `track-tags.md`, Stage 2.
+- **R7 — release fixture.** The newest fixture is `v0_13_1_hacky_extras.sql`. v0.14.0 (video types) and v0.14.4 (tags) changed the schema with no fixture. Add `v0_14_5_profiles.sql`: the two default profiles, a single match-all profile with a generic name (W2), a profile named "TV" with no `is_movie` filter, a profile filter on a tag, and a series with a trailer in `Season 01/Trailers/`.
+- **R8 — config-dev is stale.** The copy is from Jul 11, 2026, at Alembic `830eaf99eab5`, before Phase 8. The exit criteria need the classification report and the TMDB-id count (R1) on a current copy. Ask the maintainer for a new copy before Execution step 1 ends.
+- **R9 — where a disabled profile shows.** Phase 11's Issues section ships after this release, so the "profile needs review" Issue does not exist yet. Until then: a startup log line that links the docs section, a "Needs review" mark on the profile card in Settings, and the release notes. The mark is cleared when the user saves the profile. Phase 11 takes the same flag as its Issue source.
+- **R10 — related issues.** [#684](https://github.com/nandyalu/trailarr/issues/684) is the season request (the reply links this file). [#764](https://github.com/nandyalu/trailarr/issues/764) is served by Tags Stage 2 (see `track-tags.md`). [#780](https://github.com/nandyalu/trailarr/issues/780) asks for official TMDB trailers; `to_candidates` already puts an official video first inside each type (`services/tmdb/videos.py`), so it is not part of this phase — triage it on its own.
 
 ## Wargame
 
-- W1. Default profiles ("Movie Trailers"/"Series Trailers") classify cleanly via their
-  `is_movie` filters — migration test asserts 0 disabled profiles on a default DB.
-- W2. User's single match-all profile (no is_movie filter, generic name) → disabled ⚠️
-  — the loudest scenario; release notes must lead with it ("you may need to duplicate
-  it into a movie + a series profile"). Consider a migration special case: if the
-  library has BOTH movies and series and the profile matched both, auto-duplicate into
-  two enabled profiles (suffix " (Movies)"/" (Series)") instead of disabling — decide
-  with maintainer at execution; plan default = disable, don't auto-duplicate.
+- W1. Default profiles ("Movie Trailers"/"Series Trailers") classify cleanly via their `is_movie` filters — migration test asserts 0 disabled profiles on a default DB.
+- W2. User's single match-all profile (no is_movie filter, generic name) → disabled ⚠️ — the loudest scenario; release notes must lead with it ("you may need to duplicate it into a movie + a series profile"). Consider a migration special case: if the library has BOTH movies and series and the profile matched both, auto-duplicate into two enabled profiles (suffix " (Movies)"/" (Series)") instead of disabling. **Answered Dec 6, 2026: disable, do not auto-duplicate** (with the "Needs review" mark, R9). The reason: a duplicate needs its own customfilter row, and the existing downloads of the profile belong to one of the two copies; the series copy then owns no downloads and downloads a trailer for every series again. Disabling avoids that.
 - W3. Anime/specials: season 0 skipped by design; document.
 - W4. `season_count=0` series (announced shows): zero units → nothing pending. Good.
-- W5. A season with no TMDB videos: pending forever in the `awaiting_tmdb` state
-  (Phase 9 W3, built Oct 8, 2026: no attempt, no backoff, refresh task re-asks TMDB
-  every 7 days) — Issues surface it; no retry storm. Make the state per unit.
-- W6. Attribution/claiming with seasons: unattributed season files (users with existing
-  season-trailer collections) — classifier needs season detection from filename
-  (`Season 01`, `S01`) to claim into `(profile, season)`; else leave unattributed.
-  Extend `classify_extra_name` in `database/models/video_type.py` (Phase 9), which
-  the scan already calls for every file with no row; claims and attribution already
-  match on `video_type` (`evaluate_satisfaction`, `pick_profile_for_download`,
-  `attribute_unattributed_downloads`), so add the season to the same match.
-- W7. Media flips movie↔series (rare Arr edge): downloads keep season numbers; matching
-  changes; no crash — test.
+- W5. A season with no TMDB videos: pending forever in the `awaiting_tmdb` state (Phase 9 W3, built Oct 8, 2026: no attempt, no backoff, refresh task re-asks TMDB every 7 days) — Issues surface it; no retry storm. Make the state per unit.
+- W6. Attribution/claiming with seasons: unattributed season files (users with existing season-trailer collections) — classifier needs season detection from the path (`Season 01`, `S01`) to claim into `(profile, season)`; else leave unattributed. Claims and attribution already match on `video_type` (`evaluate_satisfaction`, `pick_profile_for_download`, `attribute_unattributed_downloads`), so add the season to the same match. See R4: such a file can already be claimed today by a show-level profile.
+- W7. Media flips movie↔series (rare Arr edge): downloads keep season numbers; matching changes; no crash — test.
+- W8 (new). A 28-season show (the largest in `config-dev`) with a per-season profile: 28 units, 28 TMDB season calls on the first refresh. The refresh cache in `api_manager.py` holds one run; the 7-day cadence holds after it. Check that the first refresh of a large library stays inside the TMDB rate limit (`_retry_after` handles a 429).
+- W9 (new). A user turns `per_season` on for a series profile that already owns a show-level trailer: the show-level download stays and keeps its owner, and the season units are new demand. Turning `per_season` off again leaves the season downloads on disk and owned. Nothing is deleted by a profile setting.
 
 ## Pitfalls
 
-- Every `find_matching_profiles` call site gains the for_movies gate — one helper, not
-  scattered checks. (Phase 9 left `pick_profile_for_download` with a `video_type`
-  argument and the profile sort ascending by `priority`; the docs now say "lowest
-  number first".)
-- Profile editor: the Search section is gated by `searchOn()` and the Plex section by
-  `isTrailerProfile()` (Phase 9); `per_season` adds a third gate. Keep the three notes
-  (`searchNote`, `nonTrailerPlexNote`) in `edit-profile/video-type.ts`.
-- Season-unit expansion must not explode the pending endpoint/matrix UI for 30-season
-  shows — matrix groups per profile with a season sub-list, collapsed by default.
-- Batch download endpoints take profile ids — per-season batch semantics defined
-  (download all missing units).
-- OpenAPI/client regen; filter validation changes; docs (profiles + a new season
-  trailers page).
+- The for_movies gate goes inside `find_matching_profiles`, not at call sites, plus the two manual paths in the decision 2 refresh note. Phase 9 left `pick_profile_for_download` with a `video_type` argument and the profile sort ascending by `priority` ("lowest number first").
+- Profile editor: the Search section is gated by `searchOn()` and the Plex section by `isTrailerProfile()` (Phase 9); `per_season` adds a third gate (R5). Keep the notes (`searchNote`, `nonTrailerPlexNote`) in `edit-profile/video-type.ts`.
+- Season-unit expansion must not explode the pending endpoint/matrix UI for 30-season shows — matrix groups per profile with a season sub-list, collapsed by default.
+- Batch download endpoints take profile ids — per-season batch semantics: download all missing units. A manual download from the details page needs a season choice for a per-season profile.
+- The default `search_query` contains the `{is_movie}` token. It reads `media.is_movie`, which stays, so it needs no change.
+- OpenAPI/client regen; filter validation changes; docs (profiles + a new season trailers page).
+
+## Execution steps
+
+Each step keeps the app releasable.
+
+1. Fixture `v0_14_5_profiles.sql` (R7). Migration: `trailerprofile.for_movies`, `trailerprofile.per_season` (default false), `download.season_number`, the classification data migration with its report in the log, the `is_movie` filter-row removal, and the `season_number` backfill from paths (R4). The R2 key change to `(media_id, season, video_id)`.
+2. The for_movies gate in `find_matching_profiles` and in the two manual paths; profile-filter validation rejects `is_movie`. The "Needs review" mark (R9).
+3. Tags Stage 2 (R6).
+4. Units: `evaluate_satisfaction` returns `(profile, season)` units; work list, pending view and attempts carry the unit. With no per-season profile, behavior is identical: full suite green, no test changed except for the new shape.
+5. TMDB season lists: the TMDB-id count on a fresh copy and the R1 decision, then the gated refresh (decision 7).
+6. Placement (R3) and the `{season_number}` token; season detection and claims (R4, W6).
+7. API and UI: the movie/series choice first in the create flow, the `per_season` toggle and its gates (R5), the season sub-list in the pending matrix, the season choice for a manual download, OpenAPI regen.
+8. Presets and import/export (decision 8).
+9. Comms: startup log line, docs, release notes, roadmap.
 
 ## Verification
 
-Migration matrix incl. W1/W2 fixtures + config-dev copy (maintainer reviews the
-classification report before release); scratch: series with 3 seasons + TMDB key →
-3 downloads with correct names; growth test (bump season_count → 1 new pending unit).
+- Migration matrix on every fixture, including W1/W2 and the new `v0_14_5_profiles.sql`; the gauntlet asserts 0 disabled profiles on a default DB.
+- A current `config-dev` copy (R8): the maintainer reviews the classification report and the series TMDB-id count before release.
+- Scratch: a series with 3 seasons and a TMDB key → 3 downloads in the right season folders, with correct names; Plex and Jellyfin show them per season. Growth test: bump `season_count` → 1 new pending unit. Idempotence: two task runs → zero repeat downloads.
+- A show with no season folders, and one with `Season 1` folders (R3).
+- A user season file in `Season 02/Trailers/` before upgrade: after upgrade it is owned as season 2 and no download starts (R4).
 
 ## Docs to update
 
-- **New season-trailers docs page** (pitfalls deliverable) under the profiles docs:
-  enabling `per_season`, units = seasons 1..season_count (season 0/specials skipped by
-  design — W3), TMDB-only sourcing (needs key + tmdb_id), naming/placement convention
-  (whatever decision 6 lands on), what happens when season_count grows/shrinks.
-- `docs/user-guide/settings/profiles/…` — `for_movies` on every relevant page: the
-  create flow (movie vs series is now the first choice), settings reference, and the
-  examples page (both default examples' `Is Movie` filters are GONE — replaced by the
-  profile type; rewrite Examples 1/2 again, third rewrite after Phases 2 and 5, so
-  check git history for what they should build on).
-- **Breaking-change guidance** (W2, the disabled-profile scenario): a docs section for
-  "my profile was disabled after upgrading" — how classification worked, how to set
-  the type and re-enable, when to duplicate into movie+series pairs. Release notes and
-  the startup log line link here.
-- **Profile presets + import/export** (decision 8): document under profiles docs —
-  export format caveats (no ids, version-stamped), preset gallery contents.
-- `docs/getting-started/03-setup/profiles.md` — the guided-setup profile description
-  must reflect movie/series split + presets as the new starting point.
-- `docs/troubleshooting/faq.md` — anime/specials (W3: season 0 skipped, document);
-  season-trailer player support expectations per decision 6 findings.
-- Release notes: W2 leads; roadmap tick.
+- **New season-trailers docs page** (pitfalls deliverable) under the profiles docs: enabling `per_season`, units = seasons 1..season_count (season 0/specials skipped by design — W3), TMDB sourcing (needs key + TMDB id), the folder rule (R3) and the player options from decision 6 (Plex `Use local assets` and `Find extras`; the Jellyfin merge option), what happens when season_count grows/shrinks.
+- `docs/user-guide/settings/profiles/…` — `for_movies` on every relevant page: the create flow (movie vs series is now the first choice), settings reference, and the examples page (both default examples' `Is Movie` filters are GONE — replaced by the profile type; rewrite Examples 1/2 again, third rewrite after Phases 2 and 5, so check git history for what they should build on). Plus the Tags Stage 2 recipe from `track-tags.md`.
+- **Breaking-change guidance** (W2, the disabled-profile scenario): a docs section for "my profile was disabled after upgrading" — how classification worked, how to set the type and re-enable, when to duplicate into movie+series pairs. Release notes and the startup log line link here.
+- **Profile presets + import/export** (decision 8): document under profiles docs — export format caveats (no ids, tag names, version-stamped), preset gallery contents.
+- `docs/user-guide/settings/profiles/filters.md` — `is_movie` is a view field only; `tags` is now allowed in a profile filter, with the reason.
+- `docs/getting-started/03-setup/profiles.md` — the guided-setup profile description must reflect movie/series split + presets as the new starting point.
+- `docs/troubleshooting/faq.md` — anime/specials (W3: season 0 skipped); season-trailer player support per decision 6.
+- Stale-claim grep: `Is Movie`, `is_movie`, "one trailer per series".
+- Release notes: W2 leads; `Closes #684`; roadmap tick.
 
 ## Exit criteria
 
-Classification report clean on config-dev; season satisfaction idempotent (two runs →
-zero repeat downloads); breaking-change comms in release notes + roadmap page updated;
-Docs section executed (season page live, examples rewritten).
+Classification report clean on a current config-dev copy; season satisfaction idempotent (two runs → zero repeat downloads); breaking-change comms in release notes + roadmap page updated; Tags Stage 2 exit criteria met; Docs section executed (season page live, examples rewritten).

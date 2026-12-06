@@ -1,6 +1,6 @@
 # Phase 11 — Issues Section + v1.0.0 Stabilization
 
-**Status:** not started · **Release:** v1.0.0, target ~Dec 10, 2026 · **Depends on:** everything.
+**Status:** not started · **Release:** v1.0.0, target ~late January 2027 (moved from ~Dec 10, 2026 on Dec 6, 2026) · **Depends on:** everything.
 **Refresh before execution.**
 
 ## Objective

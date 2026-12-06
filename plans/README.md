@@ -87,8 +87,8 @@ Standard checklist, in addition to each phase's listed pages:
 | v0.14.3 | — | Unplanned fixes: TMDB badge, a banner that reaches the unmonitored items of an older library for `Upgrade To TMDB`, monitor button and profile order on the media details page (#707), a TMDB video is not re-added as a user video, a failed copy no longer leaves an empty trailer (#705), a stop ends the pause between downloads (#753), Remove Silence skips the video decode (#761) + Apprise 2.2, FastAPI 0.165, Angular 22.3 | ✅ shipped Dec 1, 2026 | — |
 | v0.14.4 | — | Media tags, Stage 1 (#491), a `{video_name}` placeholder (#763), H.265 MP4 tagged as `hvc1` for Apple players (#760), a known video with a bad id can be removed + yt-dlp 2026.11.23, Apprise 2.3, SQLModel 0.0.50, bcrypt 5.1 | ✅ shipped Dec 3, 2026 | — |
 | v0.14.5 | — | Downloads run one at a time across jobs, and a waiting download shows as `Queued` (#762, H27) | ✅ shipped Dec 5, 2026 | — |
-| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets) | ~December 2026 | ~3 weeks |
-| v1.0.0 | 11 | Issues section + delight items + stabilization | ~Dec 10, 2026 | — |
+| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets, tags in profile filters) | ~early January 2027 | ~3 weeks |
+| v1.0.0 | 11 | Issues section + delight items + stabilization | ~late January 2027 | — |
 
 **Patch releases do not carry phases.** v0.11.1 and v0.11.2 are fix-only releases that
 came out of real-library bug reports, so Phase 6 moved from v0.11.1 to v0.11.3. Expect
@@ -111,12 +111,14 @@ now comes 3–4 weeks after the one before it. The size of the phase sets the ga
 
 - **Phase 9 — 4 weeks (~Oct 22).** A medium phase, but the Sep 24 refresh added work
   (fixtures, wargame W6, open decisions). Phase 8 also needs its full ~3–4 week bake.
-- **Phase 10 — 4 weeks (~December; moved from Nov 19 on Dec 1, 2026).** The largest phase, and the one release with a
+- **Phase 10 — 4 weeks (~early January 2027; moved from Nov 19 on Dec 1, 2026, and from December on Dec 6, 2026).** The largest phase, and the one release with a
   breaking change.
-- **Phase 11 — 3 weeks (~Dec 10).** Its feeds are computed from data that already
-  exists. It needs no large schema change. It ships before the December slowdown.
+- **Phase 11 — 3 weeks (~late January 2027; moved from Dec 10 on Dec 6, 2026).** Its feeds are computed from data that already
+  exists. It needs no large schema change.
 
 v1.0.0 moves from Mar 2027 to Dec 2026. The Aug 11 buffer for December is spent.
+
+**Re-dated (Dec 6, 2026):** Phase 10 had not started by Dec 6, after the fix releases v0.14.1–v0.14.5. At the same phase lengths, v0.15.0 moves to ~early January 2027 and v1.0.0 to ~late January 2027.
 
 **The bake is the time before the next phase ships, not before work on it starts.** Work
 on the next phase continues on `dev` while the last release bakes, as Phase 8 did while
@@ -257,7 +259,7 @@ the release before it.
   `search_youtube` flag), W4 gate not built, W3 built as the `awaiting_tmdb` state,
   priority docs corrected (lowest number first). Amended Oct 1, 2026: decision 11 adds
   the trailer fields to the Expanded and Table views, from one field registry.
-- `phase-10-media-types-seasons.md`
+- `phase-10-media-types-seasons.md` — not started. Refreshed Dec 6, 2026 against v0.14.5 (`8c3b5134`): read its "Refresh notes" (R0–R10) before execution. Carries Tags Stage 2.
 - `phase-11-issues-v1.md`
 - `fix-missing-trailer-scan.md` — DONE (v0.11.5, PR #666, merged Sep 3 2026). Removes
   the per-download library rescan in `download_missing_trailers` and the N+1 lazy load in
