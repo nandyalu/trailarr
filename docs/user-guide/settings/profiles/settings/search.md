@@ -16,6 +16,10 @@ The profile editor hides `Search Query`, `Always Search`, `Include Words in Titl
 !!! note "Off by default for the other video types"
     When you set the [Video Type](general.md#video-type) of a profile to something other than `Trailer`, Trailarr turns `Search YouTube` off, because a search finds trailers and nothing in a result says that a video is a featurette. Turn it on again when you want the search, for example for interviews, which TMDB has no type for: aim the `Search Query` and the `Include Words` at the videos you want, and the downloads take the type of the profile. The editor shows a note on such a profile.
 
+!!! note "Off for a profile with a video for each season"
+    {{ version_badge("add", "0.15.0") }}
+    Turning on [Video For Each Season](general.md#video-for-each-season) turns `Search YouTube` off. You can turn it on again, but a season searches YouTube only when the [Search Query](#search-query) has `{season_number}`, for example `{title} season {season_number} trailer`. Without it, the search would find the trailer of the whole series for each season, so each season waits for TMDB. See [Season Trailers](../seasons.md#search-youtube-for-a-season).
+
 !!! tip "An optional trailer in a second language"
     To keep an English trailer for every movie and a Telugu one where TMDB has it, make two profiles with the same filters: `English Trailers` with the [Trailer Language](general.md#trailer-language) `en`, and `Telugu Trailers` with the language `te` and `Search YouTube` off. The Telugu profile downloads when TMDB lists a Telugu trailer and waits otherwise, without failed downloads in the log.
 
@@ -39,6 +43,7 @@ You can use the following placeholders in the file name:
 | is_movie             | 'movie' if the media is a movie, 'series' if the media is a series.                                           |
 | language             | Language of the media in Radarr/Sonarr. Eg: 'English'                                                         |
 | media_filename       | Filename of the media, Movies only, Series will empty. Eg: 'The.Matrix.1999.1080p.BluRay.x264.DTS-FGT'        |
+| season_number        | {{ version_badge("add", "0.15.0") }} The season of the video, for a profile with [Video For Each Season](general.md#video-for-each-season) on. Eg: `2`, or `02` with `{season_number:02}`. Empty for a video of a whole movie or series (`{season_number:02}` then gives `00`). |
 | studio               | Studio of the media. Eg: 'Village Roadshow Pictures'                                                          |
 | title                | Title of the media. Eg: 'The Matrix'                                                                          |
 | title_slug           | TMDB ID for Movies and a hash seperated title for Series. Eg: '603' (movie) or 'the-big-bang-theory' (series) |

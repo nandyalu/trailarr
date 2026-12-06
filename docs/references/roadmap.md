@@ -97,7 +97,7 @@ Profiles gain a **video type**: trailer, teaser, clip, featurette, and more. Non
 
 ### Phase 10 — Movie/Series profiles + season trailers — `v0.15.0`
 
-Profiles become explicitly **for movies or for series**. Series profiles can enable **season-specific trailers** — one trailer per season, up to the show's season count, sourced from TMDB. Existing profiles are classified automatically from their names and filters; the few that can't be classified are set to movies and disabled for you to review and re-enable. The same release lets a profile filter on your own **tags**, so a profile can download trailers only for the media you tagged.
+Profiles become explicitly **for movies or for series**. Series profiles can enable **season-specific trailers** — one trailer per season, up to the show's season count, sourced from TMDB. Existing profiles are classified automatically from their names and filters; the few that can't be classified are set to movies and disabled for you to review and re-enable. The same release lets a profile filter on your own **tags**, so a profile can download trailers only for the media you tagged. New profiles can start from a **preset** (Compact 1080p, Original language, Extras pack), profiles **export and import** as JSON files, and a profile can ask for the **original language** of each movie or series.
 
 *Action possibly needed:* reviewing auto-classified profiles, and cleaning up old workaround profiles — the app will point them out.
 

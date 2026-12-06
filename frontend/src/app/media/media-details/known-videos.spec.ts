@@ -231,6 +231,20 @@ describe('MediaDetailsComponent known videos', () => {
     expect(component.profilesForType('bloopers')).toEqual([]);
   });
 
+  it('offers a series only the series profiles, and a movie only the movie profiles (Phase 10)', () => {
+    const profiles = TestBed.inject(ProfileService);
+    vi.spyOn(profiles.allProfiles, 'value').mockReturnValue([
+      {...profile(1, 'Movie Trailers'), for_movies: true},
+      {...profile(2, 'Series Trailers'), for_movies: false},
+    ]);
+
+    vi.spyOn(component, 'selectedMedia').mockReturnValue({is_movie: false} as never);
+    expect(component.profilesForType('trailer').map((o) => o.profile.id)).toEqual([2]);
+
+    vi.spyOn(component, 'selectedMedia').mockReturnValue({is_movie: true} as never);
+    expect(component.profilesForType('trailer').map((o) => o.profile.id)).toEqual([1]);
+  });
+
   it('puts the profiles that match the item first and marks the others (#707)', () => {
     const profiles = TestBed.inject(ProfileService);
     vi.spyOn(profiles.allProfiles, 'value').mockReturnValue([profile(1, 'Movie Trailers'), profile(3, 'TV Trailers')]);

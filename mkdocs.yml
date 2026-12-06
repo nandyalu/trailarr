@@ -162,6 +162,7 @@ nav:
           - Subtitle: user-guide/settings/profiles/settings/subtitle.md
           - Search: user-guide/settings/profiles/settings/search.md
           - Plex: user-guide/settings/profiles/settings/plex.md
+        - Season Trailers: user-guide/settings/profiles/seasons.md
         - Filters: user-guide/settings/profiles/filters.md
         - Examples: user-guide/settings/profiles/examples.md
       - About: user-guide/settings/about/index.md

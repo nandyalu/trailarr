@@ -14,8 +14,10 @@ Profiles define the settings for trailers (like quality, format, search, etc.) a
 
 Trailarr comes with two default profiles to get you started:
 
-1.  **Movies:** A pre-configured profile tailored for movies.
-2.  **Series:** A pre-configured profile tailored for TV series.
+1.  **Movie Trailers:** A pre-configured profile for movies.
+2.  **Series Trailers:** A pre-configured profile for TV series.
+
+{{ version_badge("upd", "0.15.0") }} Each profile is for movies or for series. A movie profile never downloads for a series, and a series profile never downloads for a movie.
 
 ![Profiles List](./profiles-list.png)
 
@@ -23,7 +25,7 @@ You can:
 
 *   **Use the default profiles:** For many users, the default profiles will work well out-of-the-box.
 *   **Edit the default profiles:** Navigate to `Settings > Profiles`, select a profile, and click on it to open it where you can customize its settings and filters.
-*   **Create new profiles:** If you have more specific needs, you can create entirely new profiles from scratch by clicking the `Add New` button in `Settings > Profiles`.
+*   **Create new profiles:** If you have more specific needs, click the `Add New` button in `Settings > Profiles`. Pick `Movies` or `Series` first. You can start from a [preset](../../user-guide/settings/profiles/index.md#presets), such as `Original language` for trailers in the language of each movie, or import a profile that someone exported.
 
 Review the default profiles and consider if they meet your needs. If not, adjust them or create new ones before proceeding to set up your connections.
 

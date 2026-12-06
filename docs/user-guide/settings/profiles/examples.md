@@ -9,21 +9,14 @@ These profiles are created with the default settings and filters, and can be edi
 Let's go over these to understand how they work and also explain the Filters.
 
 ## Example 1: Movie Trailers Profile
-The **Movie Trailers** profile is used to download trailers for movies. It comes with all the default settings as defined in the [Settings](./settings/general.md) section, and the following filters:
-
-| ID    | Filter By        | Condition         | Filter Value        |
-|:-----:|:----------------:|:-----------------:|:-------------------:|
-| 1     | Is Movie         | Equals            | true                |
-
-!!! info ""
-    Ignore the `ID` column, it is just for reference.
-
-### Filter 1
-
-This filter checks if the media item is a movie. If the media item is a movie, the filter will match and the profile will be applied.
+The **Movie Trailers** profile downloads trailers for movies. Its [Media Type](settings/general.md#media-type) is `Movies`, it has the default settings from the [Settings](./settings/general.md) section, and it has no filters.
 
 ### Result
-With this filter, the **Movie Trailers** profile applies to all movies. When the `Download Missing Trailers` task runs, it downloads a trailer only for movies where this profile does not already have one. A profile that already owns a downloaded trailer never downloads again.
+The **Movie Trailers** profile applies to all movies. When the `Download Missing Trailers` task runs, it downloads a trailer only for movies where this profile does not already have one. A profile that already owns a downloaded trailer never downloads again.
+
+!!! note "No `Is Movie` filter anymore"
+    {{ version_badge("upd", "0.15.0") }}
+    Before `v0.15.0`, this profile had the filter `Is Movie` `Equals` `true`. A profile now has a media type, so the upgrade removed the filter and set the media type to `Movies`. See [Movie or Series](index.md#movie-or-series).
 
 !!! note "No `Trailer Exists` filter anymore"
     {{ version_badge("upd", "0.11.0") }}
@@ -31,42 +24,29 @@ With this filter, the **Movie Trailers** profile applies to all movies. When the
 
 ## Example 2: Series Trailers Profile
 
-The **Series Trailers** profile is used to download trailers for TV series. It comes with all the default settings as defined in the [Settings](./settings/general.md) section, and the following filters:
+The **Series Trailers** profile downloads trailers for TV series. Its [Media Type](settings/general.md#media-type) is `Series`, it has the default settings, and it has no filters.
 
-| ID    | Filter By        | Condition         | Filter Value        |
-|:-----:|:----------------:|:-----------------:|:-------------------:|
-| 1     | Is Movie         | Equals            | false               |
-
-!!! info ""
-    Ignore the `ID` column, it is just for reference.
-
-One Setting that is different from the **Movie Trailers** profile is that the **Series Trailers** profile has `Folder Enabled` set to `true`. So that Series trailers are saved in a `Trailers` folder inside the Series folder.
-
-### Filter 1
-
-This filter checks if the media item is a series. If the media item is a series, the filter will match and the profile will be applied.
+One setting is different from the **Movie Trailers** profile: `Folder Enabled` is `true`, so series trailers are saved in a `Trailers` folder inside the series folder.
 
 ### Result
-With this filter, the **Series Trailers** profile applies to all TV series. When the `Download Missing Trailers` task runs, it downloads a trailer only for series where this profile does not already have one.
+The **Series Trailers** profile applies to all TV series. When the `Download Missing Trailers` task runs, it downloads one trailer for each series where this profile does not already have one. To get a trailer for each season too, see [Example 7](#example-7-season-trailers-profile).
 
 ## Example 3: Spanish Movie Trailers Profile
 
-- Create a profile by clicking on the `Add New` button in the `Profiles` page.
-- Name the profile `Spanish Movie Trailers`.
+- Click `Add New` on the `Profiles` page, pick `Movies`, name the profile `Spanish Movie Trailers`, and click `Create`.
 - Set the below `Filter`s:
 
     | ID    | Filter By        | Condition         | Filter Value        |
     |:-----:|:----------------:|:-----------------:|:-------------------:|
-    | 1     | Is Movie         | Equals            | true                |
-    | 2     | Language         | Equals            | Spanish             |
+    | 1     | Language         | Equals            | Spanish             |
 
-- Click `Create` to create the profile.
 - Change the following `Settings`:
 
     - Leave `Priority` at `0`. Both profiles download their own trailer for a Spanish movie, so the priority does not pick one of them. It only decides which profile goes first, and which one claims a trailer that is already on disk — see [Priority](settings/general.md#priority).
     - Set `Include Words in Title` to `Español`.
     - Set `Search Query` to `{title} {year} {is_movie} Tráiler en español`.
     - Set `Always Search` to `true`.
+    - Set `Profile Enabled` to `true`.
 
 !!! info ""
     Make sure to save the `Include Words in Title` and `Search Query` settings by clicking the `✔` (tick) icon next to the settings.
@@ -106,21 +86,18 @@ Two more quick recipes with the same fields:
 
 A profile that downloads the featurettes of your movies next to their trailers. It needs a [TMDB API key](../tmdb.md).
 
-- Create a profile by clicking on the `Add New` button in the `Profiles` page.
-- Name the profile `Movie Featurettes`.
-- Set the below `Filter`s:
+- Click `Add New` on the `Profiles` page and pick `Movies`.
+- {{ version_badge("upd", "0.15.0") }} In `Start From`, pick the `Extras pack` [preset](index.md#presets).
+- Name the profile `Movie Featurettes`, and click `Create`.
 
-    | ID    | Filter By        | Condition         | Filter Value        |
-    |:-----:|:----------------:|:-----------------:|:-------------------:|
-    | 1     | Is Movie         | Equals            | true                |
+The preset sets these settings for you:
 
-- Click `Create` to create the profile.
-- Change the following `Settings`:
+- `Video Type` is `Featurette`. A featurette comes from TMDB only, so `Search YouTube` is off.
+- `Maximum Duration` is `1200`, because a featurette often runs longer than a trailer.
+- `Folder Enabled` is `true`. The default `Folder Name` is `{video_type}`, so the file lands in a `Featurettes` folder that Plex and Jellyfin read.
+- The default `File Name` is `{title} ({year})-{video_type}.{ext}`, so the file name ends in `-featurette`.
 
-    - Set `Video Type` to `Featurette`. The search settings disappear: a featurette comes from TMDB only.
-    - Set `Maximum Duration` to `1200`, because a featurette often runs longer than a trailer.
-    - Set `Folder Enabled` to `true` and `Folder Name` to `{video_type}`, so the file lands in a `Featurettes` folder that Plex and Jellyfin read.
-    - Set `File Name` to `{title} ({year})-{video_type}.{ext}`, so the file name ends in `-featurette`.
+Then set `Profile Enabled` to `true`.
 
 ### Result
 
@@ -128,3 +105,37 @@ For every movie, this profile downloads the first featurette that TMDB lists, ne
 
 !!! tip "Had a profile with `featurette` in its search query?"
     See [Switch an extras profile](settings/general.md#switch-an-extras-profile). Set its `Video Type` instead of making a new profile, and its existing files stay with it.
+
+## Example 6: Trailers for Tagged Media
+
+{{ version_badge("add", "0.15.0") }}
+
+Download trailers only for the movies that you tagged `Favourites`. See [Tags](../../library/tags.md) to tag your media.
+
+- Open the **Movie Trailers** profile.
+- Click `Add/Edit Filters` and set the below `Filter`s:
+
+    | ID    | Filter By        | Condition         | Filter Value        |
+    |:-----:|:----------------:|:-----------------:|:-------------------:|
+    | 1     | Tags             | Contains          | Favourites          |
+
+### Result
+
+The profile downloads trailers only for movies with the tag `Favourites`. When you tag another movie, the next `Download Missing Trailers` run downloads its trailer. A movie without the tag keeps the trailers that it has. The [Download Profiles](../../library/media-details/index.md#download-profiles-section) section of its media details page says that the filters of the profile do not match it.
+
+## Example 7: Season Trailers Profile
+
+{{ version_badge("add", "0.15.0") }}
+
+A profile that downloads one trailer for each season of each series, next to the series trailer of [Example 2](#example-2-series-trailers-profile). It needs a [TMDB API key](../tmdb.md).
+
+- Click `Add New` on the `Profiles` page, pick `Series`, name the profile `Season Trailers`, and click `Create`.
+- Change the following `Settings`:
+
+    - Set `Video For Each Season` to `true`. Trailarr turns `Search YouTube` off.
+    - Set `Folder Enabled` to `true`, so each trailer goes into a `Trailers` folder inside its season folder.
+    - Set `Profile Enabled` to `true`.
+
+### Result
+
+For each series, this profile downloads the first trailer that TMDB lists for each season, from season 1 to the last season, into `Season 01/Trailers/`, `Season 02/Trailers/` and so on. A season that TMDB lists no trailer for waits. See [Season Trailers](seasons.md).

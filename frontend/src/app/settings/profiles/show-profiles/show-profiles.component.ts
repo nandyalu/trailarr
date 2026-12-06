@@ -40,7 +40,7 @@ export class ShowProfilesComponent {
     this.createDialog().nativeElement.close();
   }
 
-  /** Creates the profile with an empty filter, then opens it. */
+  /** Creates the profile, disabled and with an empty filter, then opens it. */
   protected onConfirmCreate(): void {
     const name = this.newName().trim();
     if (!name || this.creating()) return;
@@ -50,6 +50,9 @@ export class ShowProfilesComponent {
         ...this.newPreset()?.settings,
         customfilter: {id: null, filter_type: FilterType.TRAILER, filter_name: name, filters: []},
         for_movies: this.newForMovies(),
+        // A profile with no filter matches every item of its kind, so it
+        // starts disabled: the person sets the filters first.
+        enabled: false,
       })
       .subscribe((id) => {
         this.creating.set(false);

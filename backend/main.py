@@ -33,6 +33,7 @@ from database.version_guard import (
     ensure_db_not_from_newer_version,
 )
 from services.binaries import validate_binary_paths
+from services.profiles import warn_profiles_need_review
 from services.trailers.video_v2 import cleanup_stale_temp_downloads
 from services.notifications import dispatcher as notification_dispatcher
 from tasks import scheduler, shutdown_scheduler
@@ -83,6 +84,8 @@ async def lifespan(app: FastAPI):
     _flush_wal_files()
     # Update the statistics that SQLite uses to choose an index (#732)
     optimize_database()
+    # Name the profiles that the v0.15.0 upgrade disabled (Phase 10, R9)
+    warn_profiles_need_review()
     # Schedule all tasks
     logging.debug("Scheduling tasks")
     schedule_all_tasks()

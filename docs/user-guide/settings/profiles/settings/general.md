@@ -19,6 +19,36 @@ This setting allows you to enable or disable the profile. Only enabled profiles 
 !!! note
     Disabled profiles can still be used for manual trailer downloads from the UI, but they will not be applied automatically during the `Download Missing Trailers` task.
 
+!!! info "A new profile starts disabled"
+    {{ version_badge("upd", "0.15.0") }}
+    A profile that you create with `Add New` has no filters, so it matches every item of its [Media Type](#media-type). It starts disabled, so that it downloads nothing before you set it up. Set its filters and settings, then enable it.
+
+## Media Type {: #media-type }
+
+{{ version_badge("add", "0.15.0") }}
+
+| Type   | Required | Default | Valid Values      |
+|:------:|:--------:|:-------:|:-----------------:|
+| String | Yes      | Movies  | Movies or Series  |
+
+Whether the profile is for movies or for series. A movie profile matches only movies, and a series profile matches only series. Trailarr checks the media type before it reads the filters of the profile, so a profile filter does not use `Is Movie` anymore.
+
+You pick the media type first when you create a profile. You can change it later on the profile page. When you change a profile to `Movies`, Trailarr turns off [Video For Each Season](#video-for-each-season).
+
+A profile with a `Needs review` mark was disabled by the upgrade to `v0.15.0`. See [Movie or Series](../index.md#movie-or-series).
+
+## Video For Each Season {: #video-for-each-season }
+
+{{ version_badge("add", "0.15.0") }}
+
+| Type    | Required | Default | Valid Values  |
+|:-------:|:--------:|:-------:|:-------------:|
+| Boolean | Yes      | false   | true or false |
+
+Series profiles only. When this is `true`, the profile downloads one video for each season of a series, from season 1 to the last season, and puts each video in the folder of its season. When this is `false`, the profile downloads one video for the whole series.
+
+Turning this on turns [Search YouTube](search.md#search-youtube) off, because the search query of the show finds the trailer of the show, not of one season. See [Season Trailers](../seasons.md) for how it works.
+
 ## Video Type
 
 {{ version_badge("add", "0.14.0") }}
@@ -105,7 +135,7 @@ Setting this value to a higher number will allow Trailarr to make multiple attem
 
 | Type    | Required | Default | Valid Values                     |
 |:-------:|:--------:|:-------:|:--------------------------------:|
-| String  | No       | empty   | empty, or an ISO 639-1 code      |
+| String  | No       | empty   | empty, an ISO 639-1 code, or `original` |
 
 Which language of trailer this profile downloads. Leave it empty for any language, which is what every profile did before this setting existed.
 
@@ -114,6 +144,14 @@ Which language of trailer this profile downloads. Leave it empty for any languag
 A language here is a **filter, not a preference**. A profile that asks for `it` downloads an Italian trailer or nothing: Trailarr never downloads a German trailer instead, because a trailer in the wrong language is not what you asked for. When Trailarr knows no trailer in that language, it searches YouTube with the [Search Query](search.md#search-query) of the profile, which you write and can aim at your language.
 
 Trailarr only knows the language of a video when something told it. TMDB records a language for each trailer it lists, and you can [add a video](../../../library/media-details/index.md#known-videos) with a language yourself. The id that Radarr reports carries no language, so a profile that asks for a language does not use it.
+
+### Original language {: #original-language }
+
+{{ version_badge("add", "0.15.0") }}
+
+Type `original` to download each trailer in the language that its movie or series was made in: a Telugu trailer for a Telugu movie, and an English trailer for an English movie. Trailarr reads the original language of each item from Radarr or Sonarr (for example `Telugu`), and changes it to the ISO code that TMDB uses (`te`). When Trailarr does not know the language of an item, the profile takes a trailer in any language for that item.
+
+To search YouTube in the same language when TMDB has no trailer, put `{language}` in the [Search Query](search.md#search-query), for example `{title} {year} {language} {is_movie} trailer`. The `Original language` [preset](../index.md#presets) sets both.
 
 !!! tip "One profile per language"
     To keep an Italian trailer and an English one for the same media item, make two profiles, one with `it` and one with `en`. Each downloads its own trailer and keeps track of its own file.

@@ -55,6 +55,18 @@ Trailarr uses yt-dlp to download youtube videos. Some videos have restrictions o
 ## Can Trailarr download extras, such as featurettes, clips or teasers?
 {{ version_badge("add", "0.14.0") }} Yes. Give a [Trailer Profile](../user-guide/settings/profiles/index.md) a [Video Type](../user-guide/settings/profiles/settings/general.md#video-type) other than `Trailer`, and it downloads that kind of video from the list that TMDB keeps for each media item. This needs a [TMDB API key](../user-guide/settings/tmdb.md). Such a profile takes its videos from TMDB; turn [Search YouTube](../user-guide/settings/profiles/settings/search.md#search-youtube) on in it when you want a search too, for example for interviews. See [Example 5](../user-guide/settings/profiles/examples.md#example-5-featurettes-profile) for a featurettes profile. If you used a trailer profile with `featurette` in its search query before, see [Switch an extras profile](../user-guide/settings/profiles/settings/general.md#switch-an-extras-profile).
 
+## Can Trailarr download a trailer for each season of a series?
+
+{{ version_badge("add", "0.15.0") }} Yes. Turn on [Video For Each Season](../user-guide/settings/profiles/settings/general.md#video-for-each-season) in a series profile. The trailers come from TMDB, so Trailarr needs a [TMDB API key](../user-guide/settings/tmdb.md). Season 0 (Specials) is not included, so an anime series with many specials gets trailers for its numbered seasons only. See [Season Trailers](../user-guide/settings/profiles/seasons.md).
+
+## My player does not show the trailer of a season. Why?
+
+Trailarr puts the trailer of a season in a `Trailers` folder inside the season folder, which Plex and Jellyfin read. Plex needs the `Use local assets` and `Find extras` options in the library, and not every Plex app shows the extras of a season. On Jellyfin, the extras of a season can fail to show when the library option `Automatically merge series that are spread across multiple folders` is on. See [Player support](../user-guide/settings/profiles/seasons.md#player-support).
+
+## A profile is disabled and has a "Needs review" mark. Why?
+
+{{ version_badge("add", "0.15.0") }} The upgrade to `v0.15.0` disabled it, because nothing in its filters or name said whether it is for movies or for series. Set its media type and enable it again. See [Review a disabled profile](../user-guide/settings/profiles/index.md#review-a-disabled-profile).
+
 ## Can I download multiple trailers for a Movie or Series?
 Yes — create multiple [Trailer Profiles](../user-guide/settings/profiles/index.md) that match the same media. Each matching profile downloads and keeps track of its own video (for example, an English trailer profile and a Spanish trailer profile will each download one trailer). You can also manually update the youtube trailer link and click `Download` on the Media Details page to download another video at any time — it is saved alongside the existing ones.
 

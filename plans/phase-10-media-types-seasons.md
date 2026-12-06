@@ -1,6 +1,6 @@
 # Phase 10 — Movie/Series Profiles + Season Trailers
 
-**Status:** in progress — started Dec 6, 2026 · **Release:** v0.15.0, target ~early January 2027 (moved from ~December 2026 on Dec 6, 2026; R0) · **Depends on:** Phases 8, 9; Tags track Stage 1 (v0.14.4).
+**Status:** implemented on `feat/phase10-media-types-seasons` (steps 1–9 done Dec 6, 2026); waits for the end-to-end season check and the v0.15.0 release · **Release:** v0.15.0, target ~early January 2027 (moved from ~December 2026 on Dec 6, 2026; R0) · **Depends on:** Phases 8, 9; Tags track Stage 1 (v0.14.4).
 This is the release with the accepted breaking change.
 
 Refreshed against the v0.14.5 code on Dec 6, 2026. Paths, names and claims below match the `dev` branch at commit `8c3b5134`. Items marked **Refresh note** record a conflict between the code and a settled decision, or a gap the old plan did not see. Each note carries a recommendation that execution follows unless the maintainer says otherwise. Answered on Dec 6, 2026: R0 (re-dated), R1 (measured: no lookup), R2 (option a), W2 (disable). R8 done: `config-dev` is a copy of production from Dec 6, 2026.
@@ -174,3 +174,24 @@ Deviations:
 Checked in the real app on the scratch copy of the production snapshot: each preset creates a profile with its settings, an export downloads as `trailarr-profile-<name>.json` with no ids, the import of that file (renamed, with one unknown field) creates the same profile and the toast names the unknown field, a file that is not JSON and a file of format 7 show a clear error, and the season list opens on a click.
 
 Open point: the refresh adds the original language of every item to `include_video_language` when any enabled profile asks for `original`, also for an item that the profile does not match. It costs no extra call.
+
+**Step 9 — done Dec 6, 2026.** Startup line (R9): `warn_profiles_need_review` in `services/profiles.py` runs in the lifespan, after `optimize_database`. While a profile has `needs_review`, each start logs a warning that names the profiles and links `#movie-or-series`. Docs:
+
+- New page `docs/user-guide/settings/profiles/seasons.md` (Season Trailers), in the nav after Settings.
+- `profiles/index.md`: the `Movie or Series` section (`#movie-or-series`) with the upgrade classification and `Review a disabled profile`, plus the new create flow, `Presets` and `Export and Import`.
+- `settings/general.md`: `Media Type`, `Video For Each Season`, a new profile starts disabled, and `Original language`.
+- `settings/search.md` and `settings/file.md`: the `{season_number}` placeholder, and a note on search for season profiles.
+- `filters.md`: `Is Movie` is a view field only. Tags work in a profile filter. `library/tags.md` says the same.
+- `examples.md`: Examples 1, 2, 3 and 5 have no `Is Movie` filter. New Example 6 (tags) and Example 7 (season trailers).
+- `library/media-details/index.md`, `getting-started/03-setup/profiles.md` and `troubleshooting/faq.md` (seasons, player support, `Needs review`).
+- Release notes: a `v0.15.0` heading with `_TBD_`, led by the breaking change, linking #684. Roadmap: the Phase 10 text names presets, export/import and the original language. The ✅ comes with the release.
+
+All 283 links with a page or an anchor in the changed pages resolve in the built site.
+
+Deviations:
+
+1. **A new profile starts disabled.** The step 7 dialog created an enabled profile with no filters, which matches every item of its kind, so the next task run would download for the whole library. The dialog now sends `enabled: false` and says so.
+2. **The profile dialog of a media item offers only profiles of its kind.** It listed the other kind last, and the backend refused it with a 409. The known-video download menu filters the same way (`isOfItsKind` in `media-details.component.ts`).
+3. **Stale lines fixed on the way:** the Duplicate and Advanced Editor tips in `profiles/index.md` named buttons that no longer exist.
+
+Still to verify before the release (Verification section): a scratch series with 3 seasons and a real TMDB key gives 3 downloads in the right season folders, Plex and Jellyfin show them, and two task runs give no repeat download. This needs a TMDB key and real YouTube downloads, so the maintainer runs it or gives a key for a scratch run. The batch semantics stay as in step 7: a batch refuses a per-season profile (the Pitfalls section asked for "download all missing units").

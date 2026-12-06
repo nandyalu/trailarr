@@ -244,12 +244,12 @@ export class MediaDetailsComponent {
     dialogRef.onDestroy(() => syncMatching.destroy());
     // Download sends the id of a typed video, and the backend records it
     // as the type of the profile. Offer only the profiles of its type.
-    if (!isNextActionSearch && this.newVideoUrl.trim()) {
-      dialogRef.setInput(
-        'profiles',
-        this.profilesForType(this.newVideoType).map((option) => option.profile),
-      );
-    }
+    // A movie takes a movie profile, a series a series profile (Phase 10).
+    const profiles =
+      !isNextActionSearch && this.newVideoUrl.trim()
+        ? this.profilesForType(this.newVideoType).map((option) => option.profile)
+        : this.profileService.allProfiles.value().filter((profile) => this.isOfItsKind(profile));
+    dialogRef.setInput('profiles', profiles);
     // A per-season profile asks for a season of the series (Phase 10).
     const media = this.selectedMedia();
     if (media && !media.is_movie) {
@@ -333,8 +333,17 @@ export class MediaDetailsComponent {
     const profiles: TrailerProfileRead[] = this.profileService.allProfiles
       .value()
       .filter((profile) => normalizeVideoType(profile.video_type) === wanted)
+      .filter((profile) => this.isOfItsKind(profile))
       .filter((profile) => season === undefined || !!profile.per_season === (season !== null));
     return orderProfiles(profiles, this.matchingProfileIds());
+  }
+
+  /** True when the profile is of the kind of the open item: a movie
+   * profile for a movie, a series profile for a series (Phase 10). The
+   * backend refuses the other kind. */
+  isOfItsKind(profile: TrailerProfileRead): boolean {
+    const media = this.selectedMedia();
+    return !media || (profile.for_movies !== false) === media.is_movie;
   }
 
   /** Downloads one known video with the chosen profile. */

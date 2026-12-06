@@ -86,6 +86,8 @@ Click the title to watch a video on YouTube. Click the cross to remove one. A vi
 
 {{ version_badge("add", "0.14.0") }} Each row shows the **type** of the video, and a `Download` button. The button downloads that video now with a profile that you pick from the profiles of the same type, so a featurette row offers your featurette profiles. Until `v0.14.0` the list held trailers only; the update marks every list as stale, and the other types arrive with the next `Refresh Video Lists` run.
 
+{{ version_badge("add", "0.15.0") }} A video that TMDB lists for one season shows `Season N`. Its `Download` button offers only the profiles with [Video For Each Season](../../settings/profiles/settings/general.md#video-for-each-season), and a video of the whole series offers only the other profiles. See [Season Trailers](../../settings/profiles/seasons.md).
+
 {{ version_badge("add", "0.13.0") }} The **Language** box next to the YouTube ID records which language your video is in. A profile that asks for that language can then use it, which is how one media item serves an Italian profile and an English one — see [Trailer Language](../../settings/profiles/settings/general.md#trailer-language). Leave it empty if the video suits a profile that takes any language.
 
 ## Action Buttons
@@ -104,6 +106,7 @@ There are up to 2 action buttons that can appear depending on the selected Media
 - Always visible for all Media items.
 - Clicking on this will open a dialog asking you to select a Profile to use for download.
 - {{ version_badge("upd", "0.14.3") }} The dialog lists the profiles whose filters match the item first, and selects the first of them. A profile whose filters do not match comes last, with `(filters don't match)` after its name. The download button of a row in [Known videos](#known-videos) lists the profiles in the same order.
+- {{ version_badge("add", "0.15.0") }} The dialog lists movie profiles for a movie and series profiles for a series. When you pick a profile with [Video For Each Season](../../settings/profiles/settings/general.md#video-for-each-season), the dialog also asks for a season. The `Search` button uses the same dialog.
 - This will schedule a task for Trailarr to download a trailer for this Media, with the first [known video](#known-videos) that the profile can use.
 - {{ version_badge("upd", "0.14.3") }} When the [Add a video](#add-a-video) box has a link that you did not add yet, `Download` adds the video first and then downloads that video. The dialog then lists only the profiles of the type that you chose for the video.
 
@@ -121,11 +124,13 @@ There are up to 2 action buttons that can appear depending on the selected Media
 
 This section shows, for **every** Trailer Profile, exactly where it stands with this media item:
 
-- **Not matching** — the profile's filters do not apply to this item (or the profile is disabled).
+- **Not matching** — the profile's filters do not apply to this item (or the profile is disabled). {{ version_badge("upd", "0.15.0") }} A movie profile never matches a series, and a series profile never matches a movie.
 - **Satisfied** — the profile already owns a downloaded video (its own download, or an existing file it claimed). {{ version_badge("upd", "0.13.1") }} With [Upgrade To TMDB](../../settings/profiles/settings/general.md#upgrade-to-tmdb) on, the row also says whether the download is a TMDB trailer, or why the upgrade keeps it: the item has no TMDB id, TMDB was not asked yet, TMDB lists nothing in the language of the profile, or the video of the trailer is unknown.
 - **Pending** — the profile matches but has no download yet; it will download on the next task run. With the upgrade on, the row says that the download replaces the trailer, and why. {{ version_badge("upd", "0.14.0") }} A profile of a [Video Type](../../settings/profiles/settings/general.md#video-type) other than `Trailer` stays pending while TMDB lists no video of its type for the item, and the row says that it waits for TMDB; such a profile never searches YouTube.
 - {{ version_badge("upd", "0.14.3") }} For an item that is not monitored, an upgrade row says that the upgrade skips the item. The download task and the Refresh Video Lists task skip an item that is not monitored, so Trailarr does not ask TMDB about it. Turn on monitoring to let the upgrade check the trailer.
 - **Backing off** — previous download attempts failed; shows the attempt count, when the next retry is due, and {{ version_badge("upd", "0.13.1") }} the reason of the last failure with the fix, when Trailarr knows it. A manual download bypasses the wait.
+
+{{ version_badge("add", "0.15.0") }} A profile with [Video For Each Season](../../settings/profiles/settings/general.md#video-for-each-season) shows how many seasons need a video. Click `Seasons` below its row to see each season, with its state and the reason why it waits. See [Season Trailers](../../settings/profiles/seasons.md).
 
 The matrix is computed with the exact same rule the download task uses, so what you see here is precisely what the engine will do next — there is no separate bookkeeping that could disagree with it.
 

@@ -27,10 +27,14 @@ Here are the available boolean filters:
 
 | Filter By        | Description                                                                          |
 |-----------------:|:-------------------------------------------------------------------------------------|
-| `Is Movie`       | `true` if the media item is a movie, `false` for series.                             |
+| `Is Movie`       | `true` if the media item is a movie, `false` for series. {{ version_badge("upd", "0.15.0") }} View filters only: a profile uses its [Media Type](settings/general.md#media-type) instead. |
 | `Media Exists`   | `true` if the media (movie/series) is downloaded for the item.                       |
 | `Monitor`        | `true` if the media item is monitored in Trailarr.                                   |
 | `ARR Monitored`  | `true` if the media item is monitored in the ARR application (e.g., Radarr, Sonarr). |
+
+!!! note "`Is Movie` is not a profile filter anymore"
+    {{ version_badge("upd", "0.15.0") }}
+    Each profile is for movies or for series. Trailarr checks the [Media Type](settings/general.md#media-type) of a profile before it reads its filters, so a profile filter cannot use `Is Movie`. The upgrade to `v0.15.0` removed this filter from each profile and set the media type from it. See [Movie or Series](index.md#movie-or-series).
 
 `Has Downloads` is now part of the [Download Filters](#download-filters-view-filters-only) family, which is available in view filters only.
 
@@ -108,8 +112,9 @@ The `Tags` filter reads the [tags](../../library/tags.md) of each media item. It
 
 The filter stores the tag itself, not its name, so a rename does not change the view. When you delete a tag, the editor shows it as `Deleted [id]`. No item has a deleted tag, so `Contains` then matches no item, and `Not Contains` matches every item.
 
-!!! warning "Not available in Trailer Profile filters yet"
-    Tag filters work in view filters only for now. A later version lets a Trailer Profile filter on tags.
+!!! info "Tags in a Trailer Profile filter"
+    {{ version_badge("add", "0.15.0") }}
+    A Trailer Profile can filter on tags, so it downloads trailers only for the items that you tagged. See [Example 6](examples.md#example-6-trailers-for-tagged-media). The [Download Filters](#download-filters-view-filters-only) stay in view filters only: they read what the profiles downloaded, so a profile that used them would change its own match. A tag is different, because only you add or remove it.
 
 ### Download Filters (view filters only) {: #download-filters-view-filters-only }
 
