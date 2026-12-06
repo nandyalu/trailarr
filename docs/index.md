@@ -35,13 +35,22 @@ Discord: [https://discord.gg/KKPr5kQEzQ](https://discord.gg/KKPr5kQEzQ){:target=
 
 ## Features
 
-- Connect multiple Radarr, Sonarr, and Plex instances
-- Auto-downloads trailers and saves them next to your media
-- Detects existing trailers — skips duplicates automatically
-- Skips PlexPass trailers if they meet a minimum resolution threshold
-- Plex naming conventions out of the box — also works with Emby and Jellyfin
-- Custom profiles to control quality, format, and processing options
-- Web UI to browse your library and manage trailers
+- Connect multiple Radarr, Sonarr, and Plex instances.
+- Download trailers automatically and save them next to your media.
+- Use TMDB as an option to find the official trailers for each movie and series.
+- Download other video types too: teasers, clips, featurettes, and more.
+- Download one trailer for each season of a series.
+- Detect existing trailers and skip duplicates.
+- Skip Plex Pass trailers that meet a minimum resolution.
+- Use Plex naming conventions by default. Emby and Jellyfin also work.
+- Use separate profiles for movies and series to control quality, format, and processing. Start a profile from a preset, or export and import profiles as JSON files.
+- Tag your media, and use the tags in filters and profiles.
+- Convert videos with hardware acceleration (NVIDIA, Intel, and AMD).
+- Trim trailers and remove silence from them.
+- Send notifications to Discord, Telegram, and many other services through Apprise.
+- See a history of events, like the History page in Radarr and Sonarr.
+- Find setup problems with the Connection Doctor and the Health page.
+- Browse your library and manage trailers in a web UI.
 
 > Let us know that you appreciate the project by giving us a ⭐ on [GitHub](https://github.com/nandyalu/trailarr){:target="_blank"}.
 
@@ -56,7 +65,7 @@ See the [Installation Guide](https://nandyalu.github.io/trailarr/getting-started
 
 Community video by [AlienTech42](https://www.youtube.com/@AlienTech42){:target="_blank"} covering installation and setup on Unraid:
 
-[![Setting up Trailarr - AlienTech42](http://img.youtube.com/vi/Hz31zWEtY5k/maxresdefault.jpg)](https://www.youtube.com/watch?v=Hz31zWEtY5k "Setting up Trailarr - AlienTech42"){:target="_blank"}
+[![Setting up Trailarr - AlienTech42](https://img.youtube.com/vi/Hz31zWEtY5k/maxresdefault.jpg)](https://www.youtube.com/watch?v=Hz31zWEtY5k "Setting up Trailarr - AlienTech42"){:target="_blank"}
 
 ## Dependencies
 
@@ -91,22 +100,11 @@ If you encounter any bugs/issues, please create an issue on the [GitHub reposito
 
 ## Roadmap
 
-There are some changes that are planned for the future. These changes are not guaranteed to be implemented, but they are on the roadmap. See the [Roadmap to v1.0.0](https://nandyalu.github.io/trailarr/references/roadmap/) page in the docs under References for more details.
+Trailarr is on its way to v1.0.0. The [Roadmap to v1.0.0](https://nandyalu.github.io/trailarr/references/roadmap/) page in the docs gives the full plan. The [Release Notes](https://nandyalu.github.io/trailarr/release-notes/2026/) tell you what each version added.
 
-- [x] Add Profiles for Trailers Quality with custom filters (include wait time between downloads)
-- [x] Add custom filters to Media pages in frontend
-- [x] Add a new method for making path mappings easier
-- [x] Add options to disable conversion of downloaded videos
-- [x] Update media objects to include more metadata received from Radarr/Sonarr, include media_available flag, downloaded trailer info, etc.
-- [x] Add an option to trim videos in `Media Details` page to remove unwanted parts of the trailer. This will help in cases where the trailer has unwanted parts at the beginning or end. 🎬
-- [x] Add Plex integration to send notifications to Plex and scan media signals
-- [x] Add support for some fields with translated values
-- [x] Update docs for Windows path mappings
-- [x] Improve task logging
-- [x] Add Support for Hardware Acceleration using VAAPI (Intel and AMD)
-- [x] Add Event tracking similar to History in Radarr/Sonarr
-- [x] Add Discord notifications for important events
-- [x] Use TMDB API for finding trailers as an option
+Next:
+
+- [ ] **v1.0.0**: A new Issues section shows all the items that need your attention in one place. Examples are downloads that fail again and again, monitored media that no profile matches, and folders that Trailarr cannot get to.
 
 
 If you have any suggestions or ideas for new features, please feel free to reach out on [Discord](https://discord.gg/KKPr5kQEzQ){:target="_blank"}. We are always looking for ways to improve the project.
@@ -115,7 +113,7 @@ If you have any suggestions or ideas for new features, please feel free to reach
 
 Contributions are welcome! Please see the [Contributing](https://nandyalu.github.io/trailarr/references/contributing/) guide for more information.
 
-Looking for a backend (python) / frontend developers (Angular) to help with the project, if you are interested, please reach out on [Discord](https://discord.gg/KKPr5kQEzQ){:target="_blank"}.
+We are looking for backend (Python) and frontend (Angular) developers to help with the project. If you are interested, please contact us on [Discord](https://discord.gg/KKPr5kQEzQ){:target="_blank"}.
 
 ## License
 
