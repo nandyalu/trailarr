@@ -1,29 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
-import {isTrailerType, TrailerProfileCreate, VIDEO_TYPE_LABELS, VIDEO_TYPES} from 'src/app/models/trailerprofile';
-import {CustomFilter} from 'src/app/models/customfilter';
+import {EditFilterDialogComponent} from 'src/app/media/dialogs/edit-filter-dialog/edit-filter-dialog.component';
 import {ArrType} from 'src/app/models/connection';
+import {CustomFilter} from 'src/app/models/customfilter';
+import {isTrailerType, TrailerProfileCreate, VIDEO_TYPE_LABELS, VIDEO_TYPES} from 'src/app/models/trailerprofile';
 import {ConnectionService} from 'src/app/services/connection.service';
-import {SettingsService} from 'src/app/services/settings.service';
 import {MediaService} from 'src/app/services/media.service';
 import {ProfileService} from 'src/app/services/profile.service';
+import {SettingsService} from 'src/app/services/settings.service';
 import {HelpLinkIconComponent} from 'src/app/shared/help-link-icon/help-link-icon.component';
 import {LoadIndicatorComponent} from 'src/app/shared/load-indicator';
 import {OptionsSettingComponent} from '../settings/options-setting/options-setting.component';
 import {RangeSettingComponent} from '../settings/range-setting/range-setting.component';
 import {TextSettingComponent} from '../settings/text-setting/text-setting.component';
-import {EditFilterDialogComponent} from 'src/app/media/dialogs/edit-filter-dialog/edit-filter-dialog.component';
 import {countUnknownVideos, unknownVideosNote} from './unknown-videos';
 import {nonTrailerPlexNote, searchNote, seasonSearchNote} from './video-type';
 
@@ -113,9 +103,7 @@ export class EditProfileComponent {
   subtitleFormatOptions = ['srt', 'vtt'];
   plexResolutionOptions = ['480', '720', '1080', '1440', '2160'];
 
-  protected readonly hasPlex = computed(() =>
-    this.connectionService.connectionsResource.value().some((c) => c.arr_type === ArrType.Plex)
-  );
+  protected readonly hasPlex = computed(() => this.connectionService.connectionsResource.value().some((c) => c.arr_type === ArrType.Plex));
 
   /** Only TMDB records which language a trailer is in, so the trailer
    * language can do nothing until a TMDB API key is set. The field is
@@ -395,6 +383,21 @@ export class EditProfileComponent {
     });
   }
 
+  /** Saves the export of this profile as a JSON file (Phase 10). */
+  protected exportProfile() {
+    const profile = this.profile();
+    if (!profile) return;
+    this.profileService.exportProfile(profile.id).subscribe((data) => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `trailarr-profile-${profileFileName(profile.customfilter.filter_name)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
   protected onJsonEditSave() {
     try {
       const parsedProfile = JSON.parse(this.profileJSON());
@@ -423,4 +426,14 @@ export class EditProfileComponent {
       },
     });
   }
+}
+
+/** A profile name as a safe file name: lower case, words joined by '-'. */
+export function profileFileName(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'profile'
+  );
 }

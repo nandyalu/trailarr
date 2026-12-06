@@ -19,6 +19,7 @@ from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead, VideoSource
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import video_type_label
+from utils.languages import resolve_language
 
 logger = ModuleLogger("TrailerResolver")
 
@@ -29,6 +30,7 @@ def choose_candidates(
     *,
     exclude: list[str] | None = None,
     last_tried: str | None = None,
+    media_language: str | None = None,
 ) -> list[MediaVideoRead]:
     """Give back the candidates to try, best first.
 
@@ -50,6 +52,8 @@ def choose_candidates(
         last_tried (str | None): The candidate that the last run used. It
             goes to the end of the list, so a new run tries something else
             first and still returns to it when nothing else works.
+        media_language (str | None): The original language of the media
+            item, for a profile with the language `original`.
 
     Returns:
         list[MediaVideoRead]: What to try, in order. Can be empty.
@@ -66,7 +70,7 @@ def choose_candidates(
         return []
 
     excluded = set(exclude or [])
-    wanted = effective_language(profile)
+    wanted = effective_language(profile, media_language)
     chosen: list[MediaVideoRead] = []
     for candidate in candidates:
         if candidate.video_id in excluded:
@@ -121,6 +125,7 @@ def upgrade_targets(
     *,
     exclude: list[str] | None = None,
     last_tried: str | None = None,
+    media_language: str | None = None,
 ) -> list[MediaVideoRead]:
     """The videos that a profile with `Upgrade To TMDB` accepts.
 
@@ -137,6 +142,8 @@ def upgrade_targets(
             `choose_candidates`.
         last_tried (str | None): The candidate that the last run used, as
             for `choose_candidates`.
+        media_language (str | None): The original language of the media
+            item, as for `choose_candidates`.
 
     Returns:
         list[MediaVideoRead]: The accepted videos, best first. Empty when
@@ -158,6 +165,7 @@ def upgrade_targets(
         profile,
         exclude=exclude,
         last_tried=last_tried,
+        media_language=media_language,
     )
 
 
@@ -205,7 +213,9 @@ def describe_choice(media: MediaRead, candidate: MediaVideoRead) -> str:
     )
 
 
-def effective_language(profile: TrailerProfileRead) -> str:
+def effective_language(
+    profile: TrailerProfileRead, media_language: str | None = None
+) -> str:
     """The trailer language this profile can really ask for.
 
     Only TMDB records which language a trailer is in, so without a TMDB
@@ -216,12 +226,18 @@ def effective_language(profile: TrailerProfileRead) -> str:
 
     The profile page disables the field for the same reason, and says why.
 
+    A profile with the language `original` asks for the original
+    language of each media item (Phase 10). An item whose language is not
+    known takes any language.
+
     Args:
         profile (TrailerProfileRead): The profile that asks for a trailer.
+        media_language (str | None): The original language of the media
+            item. Only `original` reads it.
 
     Returns:
         str: The language to filter by, or an empty string for any.
     """
     if not app_settings.tmdb_api_key:
         return ""
-    return (profile.language or "").strip()
+    return resolve_language(profile.language, media_language)

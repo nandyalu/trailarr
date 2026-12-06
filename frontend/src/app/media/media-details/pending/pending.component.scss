@@ -66,6 +66,14 @@
     gap: 0.75rem;
   }
 
+  .season-details > summary {
+    width: fit-content;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+
   .season-list {
     display: flex;
     flex-direction: column;

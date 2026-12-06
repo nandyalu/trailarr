@@ -22,6 +22,7 @@ from database.models.trailerprofile import TrailerProfileRead
 from services.profiles import find_matching_profiles
 from services.tmdb.api_manager import TMDBAPI, TMDBAuthError
 from services.tmdb.videos import to_candidates
+from utils.languages import resolve_language
 
 logger = ModuleLogger("TMDBRefresh")
 
@@ -121,7 +122,10 @@ class TMDBRefresher:
             videos = await self.api.get_videos(
                 int(media.tmdb_id),  # type: ignore[arg-type]
                 is_movie=media.is_movie,
-                languages=self.languages,
+                languages=[
+                    resolve_language(code, media.language)
+                    for code in self.languages
+                ],
                 season=season,
             )
         except TMDBAuthError as e:
@@ -184,6 +188,8 @@ def profile_languages() -> list[str]:
 
     A profile with no language set takes any language, so it adds nothing
     to the list.
+    A profile with the language `original` adds `original`. The refresh
+    changes it into the original language of each media item.
 
     Returns:
         list[str]: The language codes, without repeats.

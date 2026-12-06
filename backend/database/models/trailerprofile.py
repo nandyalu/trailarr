@@ -16,6 +16,7 @@ from database.models.video_type import (
     DEFAULT_VIDEO_TYPE,
     normalize_video_type,
 )
+from utils.languages import ORIGINAL_LANGUAGE
 
 VALID_AUDIO_FORMATS = ["aac", "ac3", "eac3", "flac", "opus", "copy"]
 VALID_FILE_FORMATS = ["mkv", "mp4", "webm"]
@@ -343,6 +344,16 @@ class TrailerProfile(_TrailerProfileBase, table=True):
             f"Invalid boolean value: {v}. Valid values are: True/False, 1/0,"
             " 'yes'/'no'"
         )
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def validate_language(cls, v: str | None) -> str:
+        """Trim the language. `original` in any case is stored in lower
+        case, because the code compares it in lower case (Phase 10)."""
+        text = (v or "").strip()
+        if text.lower() == ORIGINAL_LANGUAGE:
+            return ORIGINAL_LANGUAGE
+        return text
 
     @field_validator("priority", mode="after")
     @classmethod

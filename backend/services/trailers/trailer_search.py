@@ -429,7 +429,11 @@ def _video_id_from_candidates(
     last_tried = _last_tried_video_id(media.id, profile.id, season)
     if upgrade_only:
         chosen = resolver.upgrade_targets(
-            candidates, profile, exclude=exclude, last_tried=last_tried
+            candidates,
+            profile,
+            exclude=exclude,
+            last_tried=last_tried,
+            media_language=media.language,
         )
         if not chosen:
             logger.info(
@@ -441,7 +445,11 @@ def _video_id_from_candidates(
             return None
     else:
         chosen = resolver.choose_candidates(
-            candidates, profile, exclude=exclude, last_tried=last_tried
+            candidates,
+            profile,
+            exclude=exclude,
+            last_tried=last_tried,
+            media_language=media.language,
         )
     if not chosen:
         _say_why_it_searches(media, profile, candidates)
@@ -528,7 +536,7 @@ def _say_why_it_searches(
             f" YouTube for '{media.title}'."
         )
         return
-    wanted = (profile.language or "").strip()
+    wanted = resolver.effective_language(profile, media.language)
     if wanted and candidates:
         have = sorted({c.language or "unknown" for c in candidates})
         logger.info(

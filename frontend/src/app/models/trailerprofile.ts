@@ -129,3 +129,19 @@ export interface TrailerProfileCreate {
   skip_if_plex_trailer?: boolean;
   skip_if_plex_trailer_resolution?: number;
 }
+
+/** A built-in set of settings that a new profile can start from (Phase 10). */
+export interface ProfilePreset {
+  key: string;
+  name: string;
+  description: string;
+  settings: Partial<TrailerProfileCreate>;
+}
+
+/** What a profile import created (Phase 10). */
+export interface ProfileImportResult {
+  profile: TrailerProfileRead;
+  created_tags: string[];
+  ignored_fields: string[];
+  app_version: string;
+}

@@ -201,7 +201,9 @@ def evaluate_satisfaction(
                     via="own_download",
                     season=season,
                 )
-                _check_upgrade(detail, profile, owned, unit_videos)
+                _check_upgrade(
+                    detail, profile, owned, unit_videos, media.language
+                )
                 _add(result, profile, detail)
                 continue
             claimable = next(
@@ -226,13 +228,17 @@ def evaluate_satisfaction(
                     via="claim",
                     season=season,
                 )
-                _check_upgrade(detail, profile, [claimable], unit_videos)
+                _check_upgrade(
+                    detail, profile, [claimable], unit_videos, media.language
+                )
                 _add(result, profile, detail)
                 continue
             detail = ProfileSatisfaction(
                 profile_id=profile.id, satisfied=False, season=season
             )
-            _check_waits_for_tmdb(detail, profile, unit_videos)
+            _check_waits_for_tmdb(
+                detail, profile, unit_videos, media.language
+            )
             _add(result, profile, detail)
     return result
 
@@ -253,6 +259,7 @@ def _check_waits_for_tmdb(
     detail: ProfileSatisfaction,
     profile: TrailerProfileRead,
     videos: list[MediaVideoRead] | None,
+    media_language: str | None,
 ) -> None:
     """Mark a pending unit that has nothing to download yet (W3).
 
@@ -266,7 +273,7 @@ def _check_waits_for_tmdb(
     if can_search(profile, detail.season) or videos is None:
         return
     candidates = [c for c in videos if c.video_type == profile.video_type]
-    if choose_candidates(candidates, profile):
+    if choose_candidates(candidates, profile, media_language=media_language):
         return
     detail.awaiting_tmdb = True
     detail.upgrade_state = "awaiting_tmdb"
@@ -277,6 +284,7 @@ def _check_upgrade(
     profile: TrailerProfileRead,
     owned: list,
     videos: list[MediaVideoRead] | None,
+    media_language: str | None,
 ) -> None:
     """Apply `Upgrade To TMDB` to a satisfied profile, in place.
 
@@ -298,7 +306,9 @@ def _check_upgrade(
     """
     if not upgrade_enabled(profile):
         return
-    targets = upgrade_targets(videos or [], profile)
+    targets = upgrade_targets(
+        videos or [], profile, media_language=media_language
+    )
     if not targets:
         detail.awaiting_tmdb = True
         detail.upgrade_state = "awaiting_tmdb"

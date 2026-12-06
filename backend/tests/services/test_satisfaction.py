@@ -41,7 +41,7 @@ def make_profile(
 
 
 def make_media(downloads: list) -> SimpleNamespace:
-    return SimpleNamespace(id=1, title="Test", downloads=downloads)
+    return SimpleNamespace(language="English", id=1, title="Test", downloads=downloads)
 
 
 class TestSatisfaction:

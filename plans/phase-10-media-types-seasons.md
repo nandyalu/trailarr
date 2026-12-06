@@ -157,3 +157,20 @@ Deviations:
 Checked in the real app, built and served on port 7890, with a copy of the production snapshot (Arr URLs changed to a closed local port): a new Series profile, then per-season on (search goes off), search on again (the season search note shows), Movies (the toggle hides and per-season goes off). On a series with one season, the matrix shows the season row, which waits for TMDB. The dialog shows "Season 1" only for the per-season profile, and a movie gets no season choice. No console errors other than missing poster images in the scratch copy.
 
 Open point: the season row says when Trailarr asks TMDB again from the TMDB state of the show. A season list that was never asked gets the same text. The refresh task asks for it at its next run.
+
+**Step 8 — done Dec 6, 2026.** Presets: `services/profile_presets.py` holds three presets, served by `GET /trailerprofiles/presets`. The create dialog of the profile list shows them in a "Start From" choice, under the Movies/Series choice. The presets are "Compact 1080p" (H.264, AAC, MP4), "Original language" and "Extras pack". Export: `GET /trailerprofiles/{id}/export` gives `{"format": 1, "app_version": ..., "profile": {...}}`: every setting but the ids and `needs_review`, and the filter with tag names in place of tag ids. The editor has an "Export Profile" button that saves the JSON file. Import: `POST /trailerprofiles/import` (`services/profile_transfer.py`) refuses a file that is not an export or has an unknown `format`. It checks the whole profile before it writes, so a bad file creates no profile and no tag. It finds each tag by name or creates it, and reports the created tags and the fields it did not know. The profile list has an "Import" button, and a toast says what the import did.
+
+Decisions from the maintainer (Dec 6, 2026):
+
+1. **"Original language" is a new language mode, built in this step.** `TrailerProfile.language` takes `original`. `utils/languages.py` changes the language of the media item from the Arr (a name, such as 'Telugu') or Plex (a code) into an ISO 639-1 code. `effective_language`, `choose_candidates` and `upgrade_targets` in the resolver take `media_language`, and the satisfaction rule, the search and the upgrade pass `media.language`. The TMDB refresh changes `original` into the code of each item in `include_video_language`. An item whose language is not known takes any language. The model stores `Original` in any case as `original`. All 19 languages of the production snapshot (3813 items) map to a code. The preset also puts `{language}` in the search query.
+2. **"Extras pack" is one Featurette profile**: TMDB only (Search YouTube off), in the type folder, with a maximum duration of 1200 seconds.
+
+Deviations:
+
+1. **A tags filter on a deleted tag stops the import.** A deleted tag has no name to export. Dropping the filter can make the profile match more, so the import says which filter to fix instead.
+2. **An imported profile keeps its name.** Profile names are not unique, as with Duplicate Profile.
+3. **Step 7 follow-up:** the season list in the matrix is now collapsed at first (`<details>`), as the Pitfalls section asks.
+
+Checked in the real app on the scratch copy of the production snapshot: each preset creates a profile with its settings, an export downloads as `trailarr-profile-<name>.json` with no ids, the import of that file (renamed, with one unknown field) creates the same profile and the toast names the unknown field, a file that is not JSON and a file of format 7 show a clear error, and the season list opens on a click.
+
+Open point: the refresh adds the original language of every item to `include_video_language` when any enabled profile asks for `original`, also for an item that the profile does not match. It costs no extra call.
