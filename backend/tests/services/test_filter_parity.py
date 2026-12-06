@@ -103,6 +103,12 @@ def test_filter_parity_case(case: dict, monkeypatch):
         "services.filters.video_manager.read_for_media",
         lambda media_id: [object()] * int(spec.get("video_count", 0)),
     )
+    # `tags` reads the media_tag table (Tags Stage 2). The frontend half
+    # reads the same ids from `media.tag_ids`.
+    monkeypatch.setattr(
+        "services.filters.tag_manager.read_ids_for_media",
+        lambda media_id: set(spec.get("tag_ids", [])),
+    )
     result = matches_filters(media, [_build_filter(case)])
     assert result is case["expected"]
 

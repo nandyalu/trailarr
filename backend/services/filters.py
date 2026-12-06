@@ -8,6 +8,7 @@ profile.
 from datetime import datetime
 from database.manager import filefolderinfo as files_manager
 import database.manager.mediavideo as video_manager
+import database.manager.tag as tag_manager
 from database.models.filefolderinfo import (
     FileFolderInfoRead,
     FileFolderType,
@@ -17,6 +18,7 @@ from database.models.filter import (
     VIRTUAL_DATE_COLS,
     VIRTUAL_INT_COLS,
     VIRTUAL_STR_COLS,
+    TAG_COLS,
     FilterCondition,
     FilterRead,
 )
@@ -200,6 +202,27 @@ def _matches_download_filter(media: MediaRead, filter: FilterRead) -> bool:
     return False
 
 
+def _matches_tags(tag_ids: set[int], filter: FilterRead) -> bool:
+    """Handle the `tags` filter (#491). The value is the id of a tag. A
+    tag that was deleted is on no item, so CONTAINS matches nothing and
+    NOT_CONTAINS matches everything (Tags wargame W1). The frontend
+    `applyTagFilter` does the same."""
+    condition = filter.filter_condition
+    if condition == FilterCondition.IS_EMPTY:
+        return not tag_ids
+    if condition == FilterCondition.IS_NOT_EMPTY:
+        return bool(tag_ids)
+    try:
+        tag_id = int(filter.filter_value)
+    except (TypeError, ValueError):
+        return condition == FilterCondition.NOT_CONTAINS
+    if condition == FilterCondition.CONTAINS:
+        return tag_id in tag_ids
+    if condition == FilterCondition.NOT_CONTAINS:
+        return tag_id not in tag_ids
+    return False
+
+
 def matches_filters(media: MediaRead, filters: list[FilterRead]) -> bool:
     """Check if a media item matches the given filters.
     Args:
@@ -212,6 +235,8 @@ def matches_filters(media: MediaRead, filters: list[FilterRead]) -> bool:
     _files: list[FileFolderInfoRead] | None = None
     # Cache the known videos if fetched
     _has_videos: bool | None = None
+    # Cache the tag ids if fetched
+    _tag_ids: set[int] | None = None
 
     for filter in filters:
         # Virtual download fields, ANY semantics over the download rows
@@ -224,6 +249,13 @@ def matches_filters(media: MediaRead, filters: list[FilterRead]) -> bool:
             if _has_videos is None:
                 _has_videos = bool(video_manager.read_for_media(media.id))
             if not _matches_boolean(_has_videos, filter):
+                return False
+            continue
+        # Tags: a profile filter may read them (Tags Stage 2)
+        if filter.filter_by in TAG_COLS:
+            if _tag_ids is None:
+                _tag_ids = tag_manager.read_ids_for_media(media.id)
+            if not _matches_tags(_tag_ids, filter):
                 return False
             continue
         # Handle special cases for 'has_file' and 'has_folder'

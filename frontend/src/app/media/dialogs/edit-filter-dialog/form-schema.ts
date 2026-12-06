@@ -12,7 +12,7 @@ import {
   FilterType,
   NumberFilterCondition,
   numberFilterKeys,
-  profileDeferredFilterKeys,
+  profileReplacedFilterKeys,
   StringFilterCondition,
   stringFilterKeys,
   TagFilterCondition,
@@ -75,12 +75,14 @@ export interface FilterFieldGroup {
  *
  * Profile (TRAILER) filters do not get the Downloads group: the backend
  * rejects download fields on profiles — a profile that filters on its own
- * downloads is circular. They do not get `tags` yet either: Tags Stage 2
- * (v0.15.0) adds it. Media and Files fields are available to all types.
+ * downloads is circular. They do not get `is_movie` either: the profile
+ * itself is for movies or for series (Phase 10). They do get `tags`: a
+ * tag is input from the user (Tags Stage 2). Media and Files fields are
+ * available to all types.
  */
 export function getFilterFieldGroups(filterType: keyof typeof FilterType): FilterFieldGroup[] {
   const mediaKeys = allFilterKeys.filter(
-    (k) => !viewOnlyFilterKeys.includes(k) && !fileFilterKeys.includes(k) && (filterType !== 'TRAILER' || !profileDeferredFilterKeys.includes(k)),
+    (k) => !viewOnlyFilterKeys.includes(k) && !fileFilterKeys.includes(k) && (filterType !== 'TRAILER' || !profileReplacedFilterKeys.includes(k)),
   );
   const groups: FilterFieldGroup[] = [{label: 'Media', keys: mediaKeys}];
   if (filterType !== 'TRAILER') {

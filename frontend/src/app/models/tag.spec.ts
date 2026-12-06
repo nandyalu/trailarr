@@ -72,8 +72,13 @@ describe('the tags field in the filter editor', () => {
     expect(mediaKeys('HOME')).toContain('tags');
   });
 
-  it('is not offered to a profile yet (Stage 2 adds it)', () => {
-    expect(mediaKeys('TRAILER')).not.toContain('tags');
+  it('is offered to a profile too (Tags Stage 2)', () => {
+    expect(mediaKeys('TRAILER')).toContain('tags');
+  });
+
+  it('does not offer is_movie to a profile: the profile has a kind (Phase 10)', () => {
+    expect(mediaKeys('TRAILER')).not.toContain('is_movie');
+    expect(mediaKeys('HOME')).toContain('is_movie');
   });
 
   it('offers the four tag conditions and a tag picker', () => {

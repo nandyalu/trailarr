@@ -148,10 +148,11 @@ export const fileFilterKeys = ['has_file', 'has_folder'];
 // backend/database/models/filter.py.
 export const tagFilterKeys = ['tags'];
 
-// A profile (TRAILER) filter cannot use these YET. Unlike the view-only
-// fields, tags are not circular: they are user input. Tags Stage 2 (with
-// v0.15.0) lets a profile filter on them. Mirrors PROFILE_DEFERRED_COLS.
-export const profileDeferredFilterKeys = [...tagFilterKeys];
+// A profile (TRAILER) filter cannot use these: a profile setting replaced
+// them. A profile is for movies or for series (Phase 10), so `is_movie`
+// is a view field only. Mirrors PROFILE_REPLACED_COLS.
+export const profileReplacedFilterKeys = ['is_movie'];
+
 
 export const allFilterKeys = [...booleanFilterKeys, ...dateFilterKeys, ...numberFilterKeys, ...stringFilterKeys, ...fileFilterKeys, ...tagFilterKeys].sort();
 
