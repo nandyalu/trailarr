@@ -111,3 +111,16 @@ Each step keeps the app releasable.
 ## Exit criteria
 
 Classification report clean on a current config-dev copy; season satisfaction idempotent (two runs → zero repeat downloads); breaking-change comms in release notes + roadmap page updated; Tags Stage 2 exit criteria met; Docs section executed (season page live, examples rewritten).
+
+## Execution notes
+
+Work runs on the branch `feat/phase10-media-types-seasons`, from `dev` at `78841497`.
+
+**Steps 1–2 — done Dec 6, 2026 (`96e03103`).** Migration `c0ed75f97373`, the kind gate in `find_matching_profiles`, `check_profile_kind` for the four paths where a person picks the profile (download, batch, search, assign), `needs_review` cleared on save, fixture `v0_14_5_profiles.sql`, and `tests/test_phase10_profile_kind_migration.py`. Checked on a copy of the production snapshot: the 3 profiles classify from their `Is Movie` filter, none is disabled, and the pending work list is the same 56 items before and after the upgrade.
+
+Deviations from the steps as written, with the reason:
+
+1. **The R4 claim rule moved into step 2.** The fixture showed it at once: the attribution pass gave the season-2 file to a disabled show-level profile. `can_claim` in `services/profiles.py` is now the one rule for attribution, the scan and `evaluate_satisfaction`: same type, and no season. Step 6 extends it to per-season units. The scan and `record_new_trailer_download` record `season_number` from the path (`season_from_path` in `database/models/video_type.py`).
+2. **The R2 key change moves to step 5.** It changes how `replace_source_rows` reads rows, so it goes in with the season refresh that needs it.
+3. **Classification also reads a Connection condition** (Radarr → movies, Sonarr → series), between the `Is Movie` condition and the name. A profile with `Is Movie` conditions that contradict each other is disabled and marked for review: without them it would match every movie.
+4. **The UI cannot set the kind yet.** A new profile is for movies until step 7. The branch does not ship before step 7.
