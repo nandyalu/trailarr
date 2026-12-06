@@ -45,8 +45,9 @@ Create a view filter with the `Tags` field. It is in the `Media` group of the fi
 
 A filter stores the tag itself, not its name. So when you rename a tag, the views that use it keep working.
 
-!!! note "Not in Trailer Profiles yet"
-    You can use tags in view filters only. A later version lets a Trailer Profile filter on tags, so that a profile downloads trailers only for the items with a tag.
+!!! note "Tags in Trailer Profiles"
+    {{ version_badge("add", "0.15.0") }}
+    A Trailer Profile can filter on tags too, so that it downloads trailers only for the items with a tag. See [Example 6](../settings/profiles/examples.md#example-6-trailers-for-tagged-media).
 
 ## Rename or delete a tag
 

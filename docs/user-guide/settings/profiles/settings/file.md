@@ -54,6 +54,7 @@ You can use the following placeholders in the file name:
 | is_movie             | 'movie' if the media is a movie, 'series' if the media is a series.                                           |
 | language             | Language of the media in Radarr/Sonarr. Eg: 'English'                                                         |
 | media_filename       | Filename of the media, Movies only, Series will empty. Eg: 'The.Matrix.1999.1080p.BluRay.x264.DTS-FGT'        |
+| season_number        | {{ version_badge("add", "0.15.0") }} The season of the video, for a profile with [Video For Each Season](general.md#video-for-each-season) on. Eg: `2`, or `02` with `{season_number:02}`. Empty for a video of a whole movie or series (`{season_number:02}` then gives `00`). |
 | studio               | Studio of the media. Eg: 'Village Roadshow Pictures'                                                          |
 | title                | Title of the media. Eg: 'The Matrix'                                                                          |
 | title_slug           | TMDB ID for Movies and a hash seperated title for Series. Eg: '603' (movie) or 'the-big-bang-theory' (series) |
@@ -129,6 +130,7 @@ You can use the following placeholders in the custom save folder path:
 | language             | Language of the media in Radarr/Sonarr. Eg: 'English'                                                         |
 | media_filename       | Filename of the media, Movies only, Series will empty. Eg: 'The.Matrix.1999.1080p.BluRay.x264.DTS-FGT'        |
 | media_folder         | Folder path of the media item. Eg: '/media/movies/The Matrix (1999)'                                          |
+| season_number        | {{ version_badge("add", "0.15.0") }} The season of the video, for a profile with [Video For Each Season](general.md#video-for-each-season) on. Eg: `2`, or `02` with `{season_number:02}`. Empty for a video of a whole movie or series (`{season_number:02}` then gives `00`). |
 | studio               | Studio of the media. Eg: 'Village Roadshow Pictures'                                                          |
 | title                | Title of the media. Eg: 'The Matrix'                                                                          |
 | title_slug           | TMDB ID for Movies and a hash seperated title for Series. Eg: '603' (movie) or 'the-big-bang-theory' (series) |

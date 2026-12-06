@@ -285,3 +285,46 @@ class TestTheMatrixListsTheSeasons:
         assert row.seasons[0].satisfied_by == 11
         assert row.seasons[1].attempt_count == 1
         assert row.seasons[1].backing_off is True
+
+
+class TestTheStartupLine:
+    """R9: each start names the profiles that still need a review."""
+
+    def test_names_the_profiles_and_links_the_docs(self):
+        from services import profiles as profiles_service
+
+        review = SimpleNamespace(
+            needs_review=True,
+            customfilter=SimpleNamespace(filter_name="My Trailers"),
+        )
+        done = SimpleNamespace(
+            needs_review=False,
+            customfilter=SimpleNamespace(filter_name="Movie Trailers"),
+        )
+        with (
+            patch.object(
+                profiles_service.trailerprofile_manager,
+                "get_trailerprofiles",
+                return_value=[review, done],
+            ),
+            patch.object(profiles_service, "logger") as logger,
+        ):
+            profiles_service.warn_profiles_need_review()
+        message = logger.warning.call_args.args[0]
+        assert "'My Trailers'" in message
+        assert "Movie Trailers" not in message
+        assert message.endswith("#movie-or-series.")
+
+    def test_says_nothing_when_no_profile_needs_a_review(self):
+        from services import profiles as profiles_service
+
+        with (
+            patch.object(
+                profiles_service.trailerprofile_manager,
+                "get_trailerprofiles",
+                return_value=[],
+            ),
+            patch.object(profiles_service, "logger") as logger,
+        ):
+            profiles_service.warn_profiles_need_review()
+        logger.warning.assert_not_called()

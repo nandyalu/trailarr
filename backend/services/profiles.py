@@ -4,11 +4,22 @@ A profile carries a filter. A media item can match several profiles, and
 each match is a trailer the profile expects to exist.
 """
 
+from app_logger import ModuleLogger
+import database.manager.trailerprofile as trailerprofile_manager
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import DEFAULT_VIDEO_TYPE
 from exceptions import ProfileKindError, ProfileSeasonError
 from services.filters import matches_filters
+
+logger = ModuleLogger("Profiles")
+
+# The docs section that says how to review a profile that the v0.15.0
+# upgrade disabled (Phase 10, R9).
+REVIEW_DOCS = (
+    "https://nandyalu.github.io/trailarr/user-guide/settings/profiles/"
+    "#movie-or-series"
+)
 
 # Media fields that change with download state rather than describing which
 # media a profile is for. Filters on these fields say "when to download",
@@ -206,4 +217,31 @@ def check_profile_kind(
     raise ProfileKindError(
         f"The profile '{profile.customfilter.filter_name}' is for {kind},"
         f" and '{media.title}' is not. Pick a profile for {other}."
+    )
+
+
+def warn_profiles_need_review() -> None:
+    """Log the profiles that still need a review, at each start (R9).
+
+    The v0.15.0 upgrade disables a profile when it cannot tell whether the
+    profile is for movies or for series. Until the person sets the kind
+    and saves the profile, each start says so, with a link to the docs.
+    """
+    try:
+        profiles = trailerprofile_manager.get_trailerprofiles()
+    except Exception as e:
+        logger.warning(
+            "Trailarr could not read the profiles to find the profiles that"
+            f" need a review: {e}"
+        )
+        return
+    names = [p.customfilter.filter_name for p in profiles if p.needs_review]
+    if not names:
+        return
+    logger.warning(
+        f"Trailarr disabled {len(names)} profile(s) in the upgrade to"
+        " v0.15.0, because it could not tell whether each one is for movies"
+        f" or for series: {', '.join(repr(n) for n in names)}. Open each"
+        " profile, set its Media Type, and enable it again. See"
+        f" {REVIEW_DOCS}."
     )
