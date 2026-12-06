@@ -11,7 +11,7 @@ import pytest
 from database.models.download import DownloadRead
 from database.models.downloadattempt import DownloadAttemptRead
 from database.models.media import MediaRead
-from services.satisfaction import SatisfactionResult
+from services.satisfaction import ProfileUnit, SatisfactionResult
 from services.trailers.trailers.missing import (
     _process_single_media_item,
     download_missing_trailers,
@@ -83,6 +83,7 @@ def _profile(
     profile.enabled = enabled
     profile.priority = profile_id
     profile.for_movies = True
+    profile.per_season = False
     profile.video_resolution = resolution
     profile.custom_folder = "{media_folder}"
     profile.video_type = "trailer"
@@ -192,7 +193,7 @@ async def test_multiple_profiles_are_processed_once_each(sweep_harness):
 
     async def process(media, profiles, *args, **kwargs):
         handed_over.append(
-            (media.id, sorted(profile.id for profile in profiles))
+            (media.id, sorted(unit.profile.id for unit in profiles))
         )
         return 1, 0, 1
 
@@ -216,7 +217,7 @@ async def test_profile_enabled_mid_sweep_is_caught_in_same_run(sweep_harness):
 
     async def process(media, profiles, *args, **kwargs):
         processed_pairs.append(
-            (media.id, sorted(profile.id for profile in profiles))
+            (media.id, sorted(unit.profile.id for unit in profiles))
         )
         if len(processed_pairs) == 1:
             sweep_harness.state["profiles"].append(profile_two)
@@ -245,7 +246,7 @@ async def test_profile_is_re_read_before_each_awaited_download(sweep_harness):
     used_profiles = []
 
     async def process(media, profiles, *args, **kwargs):
-        used_profiles.append((media.id, profiles[0]))
+        used_profiles.append((media.id, profiles[0].profile))
         if media.id == 1:
             sweep_harness.state["profiles"] = [new_profile]
         return 1, 0, 1
@@ -411,7 +412,10 @@ async def test_persistent_scan_reverify_disagreement_drains(
         # Unconditional and stateless: the scan's row is always pending,
         # the re-read row is always satisfied, on every sweep.
         if media is scanned_media:
-            return SatisfactionResult(unsatisfied=list(profiles))
+            return SatisfactionResult(
+                unsatisfied=list(profiles),
+                units=[ProfileUnit(p) for p in profiles],
+            )
         return SatisfactionResult()
 
     with patch(
@@ -500,13 +504,13 @@ async def test_download_failure_records_backoff_attempt():
             new_callable=AsyncMock,
         ),
     ):
-        result = await _process_single_media_item(media, [profile])
+        result = await _process_single_media_item(media, [ProfileUnit(profile)])
 
     # A real failure reached the network, so it counts as an attempt and
     # advances the delay ladder.
     assert result == (0, 1, 1)
     record_failure.assert_called_once_with(
-        1, 1, "download failed", video_id="tried00000a"
+        1, 1, "download failed", unit="default", video_id="tried00000a"
     )
 
 
@@ -536,7 +540,7 @@ async def test_the_wait_after_a_download_gets_the_stop_event():
         ) as sleep,
     ):
         await _process_single_media_item(
-            media, [profile], stop_event=stop_event
+            media, [ProfileUnit(profile)], stop_event=stop_event
         )
 
     sleep.assert_awaited_once()
@@ -563,7 +567,7 @@ async def test_validation_skip_does_not_record_backoff_attempt():
             new_callable=AsyncMock,
         ) as download_trailer,
     ):
-        result = await _process_single_media_item(media, [profile])
+        result = await _process_single_media_item(media, [ProfileUnit(profile)])
 
     # No network call, so no attempt — a library on an offline mount must
     # not push the delay ladder up.
@@ -602,7 +606,7 @@ async def test_declined_download_is_not_counted_as_an_attempt():
             new_callable=AsyncMock,
         ) as sleep_between,
     ):
-        result = await _process_single_media_item(media, [profile])
+        result = await _process_single_media_item(media, [ProfileUnit(profile)])
 
     assert result == (0, 0, 0)
     record_failure.assert_not_called()
@@ -629,7 +633,9 @@ async def test_validation_skip_is_reported_once_for_the_media_item():
             new_callable=AsyncMock,
         ) as download_trailer,
     ):
-        result = await _process_single_media_item(media, profiles)
+        result = await _process_single_media_item(
+            media, [ProfileUnit(p) for p in profiles]
+        )
 
     assert result == (0, 1, 0)
     is_valid_media.assert_called_once()
@@ -685,7 +691,7 @@ async def test_job_cancel_is_not_a_failed_attempt_and_propagates():
         ) as sleep,
     ):
         with pytest.raises(JobCancelledError):
-            await _process_single_media_item(media, [profile])
+            await _process_single_media_item(media, [ProfileUnit(profile)])
 
     record_failure.assert_not_called()
     sleep.assert_not_awaited()

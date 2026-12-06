@@ -23,6 +23,7 @@ import database.manager.mediavideo as video_manager
 from database.models.connection import ArrType
 from database.models.download import DownloadRead
 from database.models.event import EventSource
+from database.models.downloadattempt import unit_key
 from database.models.helpers import MediaUpdateDC
 from database.models.media import MediaRead
 from database.models.video_type import is_trailer_type, video_type_label
@@ -272,6 +273,7 @@ async def download_trailer(
     stop_event: threading.Event | None = None,
     replace: list[DownloadRead] | None = None,
     video_id: str | None = None,
+    season: int | None = None,
 ) -> bool:
     """Download trailer for a media object with given profile.
     Args:
@@ -288,6 +290,9 @@ async def download_trailer(
         video_id (str | None, optional): The video to download, when the
             caller chose one (a manual download). The known videos are not
             consulted and no search runs. Defaults to None.
+        season (int | None, optional): The season of the unit, for a
+            per-season profile. The download records this season, and the
+            success clears the attempt of this unit. Defaults to None.
     Returns:
         bool: True if trailer download was successful, False otherwise.
     Raises:
@@ -436,10 +441,12 @@ async def download_trailer(
             video_id,
             video_info,
             video_type=profile.video_type,
+            season_number=season,
         )
-        # Success clears any failure-backoff record for this (media, profile)
-        # — single choke point covering scheduled, manual, and batch paths
-        attempt_manager.clear(media.id, profile.id)
+        # Success clears any failure-backoff record for this (media,
+        # profile, unit) — single choke point covering scheduled, manual,
+        # and batch paths
+        attempt_manager.clear(media.id, profile.id, unit=unit_key(season))
 
         # Track trailer_downloaded event
         event_manager.track_trailer_downloaded(
@@ -553,6 +560,7 @@ async def download_trailer(
                 exclude,
                 stop_event=stop_event,
                 replace=replace,
+                season=season,
             )
         # The attempt record keeps the video this try used, so the
         # resolver puts it last on the next run. The cause travels with

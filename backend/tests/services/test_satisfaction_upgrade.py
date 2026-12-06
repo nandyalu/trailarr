@@ -41,6 +41,7 @@ def make_profile(
         id=profile_id,
         priority=100,
         upgrade_to_tmdb=upgrade,
+        per_season=False,
         language=language,
         always_search=always_search,
         replace_unknown_videos=replace_unknown,

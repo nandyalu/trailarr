@@ -38,6 +38,7 @@ def make_profile(
         id=profile_id,
         priority=priority,
         for_movies=for_movies,
+        per_season=False,
         video_type=video_type,
         customfilter=SimpleNamespace(
             filter_name=f"Profile {profile_id}",

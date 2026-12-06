@@ -326,6 +326,7 @@ class TestAProfileFilteredOnATag:
         profile = create_trailerprofile(
             TrailerProfileCreate(
                 for_movies=True,
+                per_season=False,
                 customfilter=CustomFilterCreate(
                     filter_name=_name("Tagged Profile"),
                     filter_type=FilterType.TRAILER,

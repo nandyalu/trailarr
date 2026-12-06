@@ -174,6 +174,7 @@ async def record_new_trailer_download(
     video_info: VideoInfo | None = None,
     video_type: str = DEFAULT_VIDEO_TYPE,
     unless_tracked: bool = False,
+    season_number: int | None = None,
 ) -> bool:
     """
     Records a new trailer download in the database with comprehensive metadata.
@@ -189,6 +190,10 @@ async def record_new_trailer_download(
         unless_tracked (bool): Record nothing when an active download has
             the path. The disk scan sets it: a restore can give the file
             to a deleted download while the scan examines it.
+        season_number (int | None): The season of the video, when the
+            caller knows it (a download for a season unit). Without it, a
+            file in a season folder of a series takes the season of the
+            folder.
     Returns:
         bool: True when the download is in the database. A caller that
             deletes an old trailer must check this first. With
@@ -250,7 +255,9 @@ async def record_new_trailer_download(
             video_type=video_type,
             # Phase 10: a file in a season folder is a season video.
             season_number=(
-                None if media.is_movie else season_from_path(file_path)
+                season_number
+                if season_number is not None
+                else None if media.is_movie else season_from_path(file_path)
             ),
             media_id=media.id,
             added_at=file_created_at,

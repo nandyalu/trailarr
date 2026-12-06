@@ -126,7 +126,7 @@ async def _eligible(media_id: int, profile) -> list[int]:
         ),
     ):
         _, eligible = await missing._read_current_eligible_profiles(media_id)
-    return [p.id for p in eligible]
+    return [u.profile.id for u in eligible]
 
 
 class TestCheckBeforeDownload:

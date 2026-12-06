@@ -459,6 +459,53 @@ class TestDownloadTrailer:
             or record_call_args.kwargs.get("video_info") == mock_video_info
         )
 
+    @pytest.mark.asyncio
+    @patch("services.trailers.trailer.attempt_manager.clear")
+    @patch("services.trailers.trailer.trailer_search.get_video_id")
+    @patch("services.trailers.trailer.download_video")
+    @patch("services.trailers.trailer.trailer_file.verify_download")
+    @patch("services.trailers.trailer.trailer_file.move_trailer_to_folder")
+    @patch(
+        "services.trailers.trailer.record_new_trailer_download",
+        new_callable=AsyncMock,
+    )
+    @patch("services.trailers.trailer.event_manager.track_trailer_downloaded")
+    @patch("services.trailers.trailer.media_manager.update_download_facts")
+    @patch(
+        "services.trailers.trailer.websockets.ws_manager.broadcast",
+        new_callable=AsyncMock,
+    )
+    async def test_a_season_download_records_its_season(
+        self,
+        mock_broadcast,
+        mock_update_facts,
+        mock_track_download,
+        mock_record,
+        mock_move,
+        mock_verify,
+        mock_download,
+        mock_get_video_id,
+        mock_clear,
+        mock_media,
+        mock_profile,
+        mock_video_info,
+    ):
+        """Phase 10: the download of a season unit records the season, and
+        clears the attempt of that unit only."""
+        mock_get_video_id.return_value = "video_id"
+        mock_download.return_value = "/tmp/test-trailer.mp4"
+        mock_verify.return_value = (True, mock_video_info)
+        mock_move.return_value = "/media/Test/Trailers/trailer.mp4"
+
+        from services.trailers.trailer import download_trailer
+
+        assert await download_trailer(mock_media, mock_profile, season=2)
+
+        assert mock_record.call_args.kwargs["season_number"] == 2
+        mock_clear.assert_called_once_with(
+            mock_media.id, mock_profile.id, unit="s02"
+        )
+
 
 class TestDownloadTrailerRetryBehavior:
     """Tests for download_trailer retry behavior."""

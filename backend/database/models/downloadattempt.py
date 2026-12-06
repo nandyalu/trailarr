@@ -18,6 +18,12 @@ def get_current_time():
 # (media, profile, unit) key shape is fixed from day one to avoid a rework.
 DEFAULT_UNIT = "default"
 
+
+def unit_key(season: int | None) -> str:
+    """The `unit` of a download attempt: "default" for the one video of a
+    movie or a show, "s01", "s02", ... for a season (Phase 10)."""
+    return DEFAULT_UNIT if season is None else f"s{season:02d}"
+
 # Failed attempts back off exponentially: 1d, 2d, 4d, then capped weekly.
 BACKOFF_CAP_DAYS = 7
 MAX_ERROR_LENGTH = 500
