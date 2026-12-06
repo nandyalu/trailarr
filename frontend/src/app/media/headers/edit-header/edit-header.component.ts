@@ -1,5 +1,6 @@
 import {ChangeDetectionStrategy, Component, ElementRef, inject, viewChild, ViewContainerRef} from '@angular/core';
 import {MediaService} from 'src/app/services/media.service';
+import {ProfileService} from 'src/app/services/profile.service';
 import {WebsocketService} from 'src/app/services/websocket.service';
 import {ProfileSelectDialogComponent} from '../../dialogs/profile-select-dialog/profile-select-dialog.component';
 import {TagSelectDialogComponent} from '../../dialogs/tag-select-dialog/tag-select-dialog.component';
@@ -14,6 +15,7 @@ import {TagSelectDialogComponent} from '../../dialogs/tag-select-dialog/tag-sele
 export class EditHeaderComponent {
   protected readonly mediaService = inject(MediaService);
   protected readonly webSocketService = inject(WebsocketService);
+  private readonly profileService = inject(ProfileService);
   private viewContainerRef = inject(ViewContainerRef);
 
   // Signals from Media Service
@@ -64,6 +66,12 @@ export class EditHeaderComponent {
   openProfileSelectDialog(): void {
     // Open the dialog for selecting a profile
     const dialogRef = this.viewContainerRef.createComponent(ProfileSelectDialogComponent);
+    // A per-season profile needs a season of each series, so a batch
+    // cannot use it (Phase 10). The backend refuses it too.
+    dialogRef.setInput(
+      'profiles',
+      this.profileService.allProfiles.value().filter((profile) => !profile.per_season),
+    );
     dialogRef.instance.onSubmit.subscribe((profileId: number) => {
       // Handle the profile selection
       this.batchUpdate('download', profileId); // Perform the batch update action

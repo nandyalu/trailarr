@@ -66,6 +66,34 @@
     gap: 0.75rem;
   }
 
+  .season-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0.25rem 0 0;
+    padding: 0 0 0 1rem;
+    border-left: 2px solid var(--color-outline-variant);
+    list-style: none;
+  }
+
+  .season-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+
+    .state-error {
+      flex-basis: 100%;
+    }
+  }
+
+  .season-label {
+    min-width: 5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-on-surface);
+  }
+
   .state-error {
     margin: 0;
     padding: 0.5rem 0.75rem;

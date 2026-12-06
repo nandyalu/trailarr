@@ -487,11 +487,13 @@ export class MediaService {
    * @param mediaID - The ID of the Media item to download the trailer for.
    * @param profileID - The ID of the profile to use for downloading the trailer.
    * @param ytID - The YouTube ID of the trailer to download. Can be an empty string.
+   * @param season - The season, for a per-season profile. Null for any other profile.
    * @returns - An Observable that emits the response from the server.
    * - If an error occurs during the request, the Observable will emit an error.
    */
-  downloadMediaTrailer(mediaID: number, profileID: number, ytID: string): Observable<any> {
-    const params = new HttpParams().set('profile_id', profileID).set('yt_id', ytID);
+  downloadMediaTrailer(mediaID: number, profileID: number, ytID: string, season: number | null = null): Observable<any> {
+    let params = new HttpParams().set('profile_id', profileID).set('yt_id', ytID);
+    if (season !== null) params = params.set('season', season);
     const url = `${this.mediaUrl}${mediaID}/download`;
     return this.httpClient.post(url, {}, {params: params});
   }
@@ -555,10 +557,12 @@ export class MediaService {
    *
    * @param {number} mediaID - The ID of the media to search for.
    * @param {number} profileID - The ID of the profile to use for the search.
+   * @param {number | null} season - The season, for a per-season profile.
    * @returns {Observable<any>} An observable containing the search results.
    */
-  searchMediaTrailer(mediaID: number, profileID: number): Observable<any> {
-    const params = new HttpParams().set('profile_id', profileID);
+  searchMediaTrailer(mediaID: number, profileID: number, season: number | null = null): Observable<any> {
+    let params = new HttpParams().set('profile_id', profileID);
+    if (season !== null) params = params.set('season', season);
     const url = `${this.mediaUrl}${mediaID}/search`;
     return this.httpClient.post(url, {}, {params: params});
   }

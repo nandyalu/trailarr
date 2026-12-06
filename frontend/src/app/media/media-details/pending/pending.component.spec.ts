@@ -80,3 +80,55 @@ describe('PendingComponent upgrade text', () => {
     expect(text).toContain('it is not a TMDB video that this profile can use');
   });
 });
+
+describe('PendingComponent season rows (Phase 10)', () => {
+  const season = {
+    season: 2,
+    satisfied: false,
+    satisfied_by: null,
+    satisfied_via: null,
+    pending: true,
+    upgrade: false,
+    upgrade_state: 'awaiting_tmdb' as const,
+    backing_off: false,
+    attempt_count: 0,
+    last_error: null,
+    next_eligible_at: null,
+  };
+
+  it('names the season that waits for TMDB', () => {
+    const text = detailFor({}, season as unknown as MediaPendingProfile);
+
+    expect(text).toContain('Waits for TMDB to list a video of season 2');
+    // No video exists for the season, so none "stays".
+    expect(text).not.toContain('so it stays');
+  });
+
+  it('sums up the seasons on the row of the profile', () => {
+    TestBed.configureTestingModule({
+      imports: [PendingComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const component = TestBed.createComponent(PendingComponent).componentInstance as unknown as {
+      seasonSummary(p: MediaPendingProfile): string;
+    };
+    const done = {...season, season: 1, satisfied: true, pending: false};
+
+    expect(component.seasonSummary(row({seasons: [done, season]}))).toBe('1 of 2 seasons needs a video');
+    expect(component.seasonSummary(row({seasons: [season, {...season, season: 3}]}))).toBe('2 of 2 seasons need a video');
+    expect(component.seasonSummary(row({seasons: [done]}))).toBe('The season has a video');
+    expect(component.seasonSummary(row({seasons: [season]}))).toBe('The season needs a video');
+    expect(component.seasonSummary(row({}))).toBe('');
+  });
+
+  it('gives a season row a state without the enabled flag of a profile', () => {
+    TestBed.configureTestingModule({
+      imports: [PendingComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const component = TestBed.createComponent(PendingComponent).componentInstance as unknown as {stateOf(p: unknown): string};
+
+    expect(component.stateOf({...season, upgrade_state: null})).toBe('pending');
+    expect(component.stateOf({...season, satisfied: true, pending: false})).toBe('satisfied');
+  });
+});

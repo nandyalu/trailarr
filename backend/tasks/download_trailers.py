@@ -15,7 +15,7 @@ import database.manager.media as media_manager
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import video_type_label
-from services.profiles import check_profile_kind
+from services.profiles import check_profile_kind, check_profile_season
 from services.trailers.trailer import download_trailer
 from services.trailers.trailers.batch import batch_download_task
 from services.files.files_handler import FilesHandler
@@ -23,6 +23,7 @@ from tasks import scheduler
 from exceptions import (
     FolderNotFoundError,
     FolderPathEmptyError,
+    ProfileSeasonError,
 )
 
 logger = ModuleLogger("TrailerDownloadTasks")
@@ -34,6 +35,7 @@ async def _download_trailer(
     profile: TrailerProfileRead,
     retry_count: int,
     video_id: str | None = None,
+    season: int | None = None,
     *,
     job_id: str | None = None,
     stop_event: threading.Event | None = None,
@@ -45,12 +47,16 @@ async def _download_trailer(
         retry_count,
         stop_event=stop_event,
         video_id=video_id,
+        season=season,
     )
     return
 
 
 def download_trailer_by_id(
-    media_id: int, profile_id: int, yt_id: str = ""
+    media_id: int,
+    profile_id: int,
+    yt_id: str = "",
+    season: int | None = None,
 ) -> str:
     """Download trailer for a media by ID with given profile.
     Schedules a background job to download it. \n
@@ -58,6 +64,8 @@ def download_trailer_by_id(
         media_id (int): The ID of the media to download the trailer for.
         profile_id (int): The ID of the trailer profile to use.
         yt_id (str, optional): YouTube ID of the trailer. Defaults to "".
+        season (int | None, optional): The season, for a per-season
+            profile. Defaults to None.
     Returns:
         str: Message indicating the status of the download.
     Raises:
@@ -73,11 +81,13 @@ def download_trailer_by_id(
     # Check if trailer profile with the given ID exists
     profile = trailerprofile.get_trailerprofile(profile_id)
     check_profile_kind(profile, media)
+    check_profile_season(profile, media, season)
+    _kind = video_type_label(profile.video_type).lower()
+    if season is not None:
+        _kind += f" of season {season}"
 
     logger.info(
-        f"Trailarr downloads the"
-        f" {video_type_label(profile.video_type).lower()} for"
-        f" '{media.title}'.",
+        f"Trailarr downloads the {_kind} for '{media.title}'.",
         **logger.media(media_id),
     )
 
@@ -105,12 +115,11 @@ def download_trailer_by_id(
         interval=86400.0,
         delay=1,
         run_once=True,
-        args=(media, profile, retry_count, yt_id or None),
+        args=(media, profile, retry_count, yt_id or None, season),
     )
     msg = (
-        f"Trailarr started the"
-        f" {video_type_label(profile.video_type).lower()} download in the"
-        f" background for {_type}: '{media.title}'"
+        f"Trailarr started the {_kind} download in the background for"
+        f" {_type}: '{media.title}'"
     )
     if yt_id:
         msg += f" from video {yt_id}"
@@ -143,8 +152,18 @@ def batch_download_trailers(profile_id: int, media_ids: list[int]) -> None:
         None
     Raises:
         ItemNotFoundError: If the trailer profile with the given ID is not found.
+        ProfileSeasonError: If the profile is per-season.
     """
     profile = trailerprofile.get_trailerprofile(profile_id)
+    if profile.per_season:
+        # A batch has no season to pick. The download task gets each
+        # missing season, and the media page downloads one season.
+        raise ProfileSeasonError(
+            f"The profile '{profile.customfilter.filter_name}' downloads a"
+            " video for each season, so a batch cannot use it. Trailarr"
+            " downloads the missing seasons on its own. To download one"
+            " season now, use the page of the series."
+        )
     media_trailer_list: list[MediaRead] = []
     skipped_titles = {
         "invalid_media_id": [],

@@ -49,6 +49,7 @@ def update_trailerprofile(
 
     # Update the fields of the existing trailer profile
     old_video_type = trailerprofile_db.video_type
+    old_per_season = trailerprofile_db.per_season
     _update_data = trailerprofile_create.model_dump(exclude_unset=True)
     trailerprofile_db.sqlmodel_update(_update_data)
     # The person saved the whole profile, with its kind (movies or
@@ -56,6 +57,7 @@ def update_trailerprofile(
     trailerprofile_db.needs_review = False
     if "search_youtube" not in _update_data:
         _search_off_for_extras(trailerprofile_db, old_video_type)
+        _search_off_for_seasons(trailerprofile_db, old_per_season)
     elif not trailerprofile_db.search_youtube:
         _always_search_off_with_the_search(trailerprofile_db)
     # The filter of a profile is always a profile filter, also when the
@@ -108,6 +110,31 @@ def _search_off_for_extras(
         "Trailarr turned Search YouTube off for the profile"
         f" '{trailerprofile_db.customfilter.filter_name}', because its"
         " Video Type is no longer Trailer. Turn it on again to search."
+    )
+
+
+def _search_off_for_seasons(
+    trailerprofile_db: TrailerProfile, old_per_season: bool
+) -> None:
+    """Turn the search off when a profile starts to want season videos.
+
+    A season video comes from the TMDB list of the season. The search
+    query of the show finds the show trailer, so a per-season profile
+    starts without the search (Phase 10). A person who wants it turns it
+    on again, with `{season_number}` in the query. Always Search goes off
+    with it, because it needs the search.
+    """
+    if old_per_season or not trailerprofile_db.per_season:
+        return
+    if not trailerprofile_db.search_youtube:
+        return
+    trailerprofile_db.search_youtube = False
+    trailerprofile_db.always_search = False
+    logger.info(
+        "Trailarr turned Search YouTube off for the profile"
+        f" '{trailerprofile_db.customfilter.filter_name}', because it now"
+        " downloads a video for each season. Turn it on again, with"
+        " {season_number} in the search query, to search."
     )
 
 
@@ -196,6 +223,7 @@ def update_trailerprofile_setting(
     if not hasattr(trailerprofile_db, setting):
         raise ValueError(f"Invalid setting '{setting}' for trailer profile.")
     old_video_type = trailerprofile_db.video_type
+    old_per_season = trailerprofile_db.per_season
     if TrailerProfile.is_bool_field(setting):
         # Convert the value to a boolean if the setting is a boolean field
         value = trailerprofile_db.validate_bool(value)
@@ -214,6 +242,11 @@ def update_trailerprofile_setting(
     if setting == "for_movies":
         # The person chose the kind: the review is done (Phase 10).
         trailerprofile_db.needs_review = False
+        if value:
+            # A movie has no season.
+            trailerprofile_db.per_season = False
+    if setting == "per_season":
+        _search_off_for_seasons(trailerprofile_db, old_per_season)
 
     # Validate the updated trailer profile
     TrailerProfile.model_validate(trailerprofile_db)

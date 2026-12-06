@@ -250,8 +250,13 @@ export class MediaDetailsComponent {
         this.profilesForType(this.newVideoType).map((option) => option.profile),
       );
     }
+    // A per-season profile asks for a season of the series (Phase 10).
+    const media = this.selectedMedia();
+    if (media && !media.is_movie) {
+      dialogRef.setInput('seasonCount', media.season_count ?? 0);
+    }
     dialogRef.instance.onSubmit.subscribe((profileId: number) => {
-      this.onProfileChosen(profileId, isNextActionSearch);
+      this.onProfileChosen(profileId, isNextActionSearch, dialogRef.instance.selectedSeason());
       setTimeout(() => {
         dialogRef.destroy(); // Destroy the dialog component after use
       }, 3000);
@@ -273,16 +278,17 @@ export class MediaDetailsComponent {
    *
    * @param {number} profileId - The ID of the chosen profile.
    * @param {boolean} isNextActionSearch - True for the Search button.
+   * @param {number | null} season - The season for a per-season profile, else null.
    */
-  onProfileChosen(profileId: number, isNextActionSearch: boolean): void {
+  onProfileChosen(profileId: number, isNextActionSearch: boolean, season: number | null = null): void {
     if (isNextActionSearch) {
-      this.searchTrailer(profileId);
+      this.searchTrailer(profileId, season);
     } else if (this.newVideoUrl.trim()) {
       // The item of the added video, not the one open when the add
       // finishes: the user can move to the next item meanwhile.
-      this.addChosenVideo((video) => this.downloadTrailer(profileId, video.video_id, video.media_id));
+      this.addChosenVideo((video) => this.downloadTrailer(profileId, video.video_id, video.media_id, season));
     } else {
-      this.downloadTrailer(profileId);
+      this.downloadTrailer(profileId, '', this.mediaId(), season);
     }
   }
 
@@ -296,11 +302,12 @@ export class MediaDetailsComponent {
    * @param {number} profileId - The ID of the profile to use.
    * @param {string} videoId - The YouTube id to download, or empty.
    * @param {number} mediaId - The media item. Defaults to the open one.
+   * @param {number | null} season - The season for a per-season profile, else null.
    */
-  downloadTrailer(profileId: number, videoId: string = '', mediaId: number = this.mediaId()): void {
+  downloadTrailer(profileId: number, videoId: string = '', mediaId: number = this.mediaId(), season: number | null = null): void {
     this.isLoadingDownload.set(true);
     this.mediaService
-      .downloadMediaTrailer(mediaId, profileId, videoId)
+      .downloadMediaTrailer(mediaId, profileId, videoId, season)
       .pipe(
         catchError((error) => {
           this.webSocketService.showToast(error.error?.detail || 'Could not start the download.', 'Error');
@@ -317,10 +324,16 @@ export class MediaDetailsComponent {
 
   /** The profiles that download the given type of video. A profile with no
    * stored type is a trailer profile. The profiles that match this item
-   * come first, and the others say that they do not match. */
-  profilesForType(videoType: string | null | undefined): ProfileOption[] {
+   * come first, and the others say that they do not match.
+   * With a season given (a known video), only the profiles that take it:
+   * a season video goes to a per-season profile, a show video to any other
+   * profile (Phase 10). */
+  profilesForType(videoType: string | null | undefined, season?: number | null): ProfileOption[] {
     const wanted = normalizeVideoType(videoType);
-    const profiles: TrailerProfileRead[] = this.profileService.allProfiles.value().filter((profile) => normalizeVideoType(profile.video_type) === wanted);
+    const profiles: TrailerProfileRead[] = this.profileService.allProfiles
+      .value()
+      .filter((profile) => normalizeVideoType(profile.video_type) === wanted)
+      .filter((profile) => season === undefined || !!profile.per_season === (season !== null));
     return orderProfiles(profiles, this.matchingProfileIds());
   }
 
@@ -328,7 +341,7 @@ export class MediaDetailsComponent {
   downloadKnownVideo(video: MediaVideo, profileId: number, popover: HTMLElement) {
     popover.hidePopover();
     this.webSocketService.showToast(`Downloading ${video.name || video.video_id}...`);
-    this.downloadTrailer(profileId, video.video_id);
+    this.downloadTrailer(profileId, video.video_id, this.mediaId(), video.season);
   }
 
   /**
@@ -362,12 +375,12 @@ export class MediaDetailsComponent {
       });
   }
 
-  searchTrailer(profileID: number) {
+  searchTrailer(profileID: number, season: number | null = null) {
     // console.log('Searching for trailer');
     this.webSocketService.showToast('Searching for trailer...');
     this.isLoadingDownload.set(true);
     this.mediaService
-      .searchMediaTrailer(this.mediaId(), profileID)
+      .searchMediaTrailer(this.mediaId(), profileID, season)
       .pipe(
         catchError((error) => {
           console.error('Error searching trailer:', error.error.detail);

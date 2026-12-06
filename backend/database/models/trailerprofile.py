@@ -290,36 +290,23 @@ class TrailerProfile(_TrailerProfileBase, table=True):
     def is_bool_field(cls, field_name: str) -> bool:
         """
         Check if the field is a boolean field.
+
+        The answer comes from the type of the field, so a new boolean
+        field is never missed. A list here missed `for_movies` and
+        `per_season`, and the setting endpoint then stored the text
+        'true' (Phase 10).
         """
-        return field_name in [
-            "enabled",
-            "folder_enabled",
-            "subtitles_enabled",
-            "subtitles_auto_generated",
-            "search_youtube",
-            "always_search",
-            "upgrade_to_tmdb",
-            "delete_replaced_trailer",
-            "replace_unknown_videos",
-            "embed_metadata",
-            "remove_silence",
-            "notify_plex",
-            "skip_if_plex_trailer",
-        ]
+        field = cls.model_fields.get(field_name)
+        return field is not None and field.annotation is bool
 
     @classmethod
     def is_int_field(cls, field_name: str) -> bool:
         """
-        Check if the field is an integer field.
+        Check if the field is an integer field. The answer comes from the
+        type of the field, as for `is_bool_field`.
         """
-        return field_name in [
-            "priority",
-            "audio_volume_level",
-            "video_resolution",
-            "min_duration",
-            "max_duration",
-            "skip_if_plex_trailer_resolution",
-        ]
+        field = cls.model_fields.get(field_name)
+        return field is not None and field.annotation is int
 
     @field_validator(
         "enabled",
@@ -335,6 +322,9 @@ class TrailerProfile(_TrailerProfileBase, table=True):
         "remove_silence",
         "notify_plex",
         "skip_if_plex_trailer",
+        "for_movies",
+        "per_season",
+        "needs_review",
         mode="before",
     )
     @classmethod
@@ -495,6 +485,12 @@ class TrailerProfile(_TrailerProfileBase, table=True):
             raise ValueError(
                 f"Invalid max_duration: '{self.max_duration}'. "
                 f"Valid range is 90 to {MAX_DURATION_LIMIT} seconds."
+            )
+        if self.per_season and self.for_movies:
+            # A movie has no season (Phase 10).
+            raise ValueError(
+                "Only a series profile can download a video for each"
+                " season. Set the profile to Series first."
             )
         if self.always_search and not self.search_youtube:
             # Always Search is a mode of the search. Without the search

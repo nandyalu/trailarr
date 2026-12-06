@@ -7,7 +7,7 @@ each match is a trailer the profile expects to exist.
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import DEFAULT_VIDEO_TYPE
-from exceptions import ProfileKindError
+from exceptions import ProfileKindError, ProfileSeasonError
 from services.filters import matches_filters
 
 # Media fields that change with download state rather than describing which
@@ -153,6 +153,36 @@ def pick_profile_for_download(
         if not unit_taken(profile, season_number, used_units):
             return profile.id
     return 0
+
+
+def check_profile_season(
+    profile: TrailerProfileRead, media: MediaRead, season: int | None
+) -> None:
+    """Refuse a season that does not suit the profile, for a download or
+    a search that a person starts.\n
+    Args:
+        profile (TrailerProfileRead): The profile the person picked.
+        media (MediaRead): The media item.
+        season (int | None): The season the person picked, or None.\n
+    Raises:
+        ProfileSeasonError: If the profile is per-season and the season is
+            missing or not a season of the show, or if the profile is not
+            per-season and a season is given.
+    """
+    name = profile.customfilter.filter_name
+    if not profile.per_season:
+        if season is not None:
+            raise ProfileSeasonError(
+                f"The profile '{name}' downloads one video for the whole"
+                " show. Do not pick a season."
+            )
+        return
+    count = media.season_count or 0
+    if season is None or not 1 <= season <= count:
+        raise ProfileSeasonError(
+            f"The profile '{name}' downloads a video for each season. Pick"
+            f" a season of '{media.title}' from 1 to {count}."
+        )
 
 
 def check_profile_kind(

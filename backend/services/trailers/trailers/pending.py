@@ -38,6 +38,22 @@ from services.satisfaction import (
 )
 
 
+class MediaPendingSeason(BaseModel):
+    """One season of a per-season profile in the matrix (Phase 10)."""
+
+    season: int
+    satisfied: bool
+    satisfied_by: int | None  # download id
+    satisfied_via: str | None  # "own_download" | "claim"
+    pending: bool
+    upgrade: bool = False
+    upgrade_state: UpgradeState | None = None
+    backing_off: bool
+    attempt_count: int
+    last_error: str | None
+    next_eligible_at: datetime | None
+
+
 class MediaPendingProfile(BaseModel):
     """One row of the per-media profile matrix."""
 
@@ -58,6 +74,10 @@ class MediaPendingProfile(BaseModel):
     attempt_count: int
     last_error: str | None
     next_eligible_at: datetime | None
+    # The seasons of a per-season profile that matches, in order. The
+    # row above shows the first pending season. Empty for any other
+    # profile.
+    seasons: list[MediaPendingSeason] = []
 
 
 class MediaPendingView(BaseModel):
@@ -147,7 +167,7 @@ def compute_media_pending(
     keyed by (profile id, unit).
 
     A per-season profile has one row, which shows its first unsatisfied
-    season. The rows of the seasons come in step 7 of Phase 10.
+    season, and lists each season in `seasons`.
     """
     if attempts is None:
         attempts = {
@@ -216,6 +236,7 @@ def compute_media_pending(
                 next_eligible_at=(
                     next_eligible_at(attempt) if attempt else None
                 ),
+                seasons=_season_rows(profile.id, result, attempts),
             )
         )
     return MediaPendingView(
@@ -225,6 +246,40 @@ def compute_media_pending(
         tmdb_asked=media.last_videos_refresh is not None,
         profiles=rows,
     )
+
+
+def _season_rows(
+    profile_id: int,
+    result: SatisfactionResult,
+    attempts: dict[tuple[int, str], DownloadAttemptRead],
+) -> list[MediaPendingSeason]:
+    """The season rows of one profile, from the same satisfaction run."""
+    rows: list[MediaPendingSeason] = []
+    for detail in result.details:
+        if detail.profile_id != profile_id or detail.season is None:
+            continue
+        attempt = attempts.get((profile_id, unit_key(detail.season)))
+        pending = not detail.satisfied
+        rows.append(
+            MediaPendingSeason(
+                season=detail.season,
+                satisfied=detail.satisfied,
+                satisfied_by=detail.satisfied_by,
+                satisfied_via=detail.via,
+                pending=pending,
+                upgrade=detail.upgrade,
+                upgrade_state=detail.upgrade_state,
+                backing_off=(
+                    pending and attempt is not None and not is_eligible(attempt)
+                ),
+                attempt_count=attempt.attempt_count if attempt else 0,
+                last_error=attempt.last_error if attempt else None,
+                next_eligible_at=(
+                    next_eligible_at(attempt) if attempt else None
+                ),
+            )
+        )
+    return rows
 
 
 def compute_library_pending(

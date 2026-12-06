@@ -18,7 +18,11 @@ import database.manager.filefolderinfo as files_manager
 import database.manager.media as media_manager
 import database.manager.tag as tag_manager
 from services import media as media_service
-from services.profiles import check_profile_kind
+from services.profiles import (
+    can_search,
+    check_profile_kind,
+    check_profile_season,
+)
 from database.models.mediavideo import MediaVideoRead
 from database.models.event import EventSource
 from database.models.filefolderinfo import FileFolderInfoRead
@@ -46,6 +50,7 @@ from tasks.download_trailers import (
 from exceptions import (
     ItemNotFoundError,
     ProfileKindError,
+    ProfileSeasonError,
     VideoListedByTmdbError,
 )
 
@@ -547,13 +552,15 @@ async def rescan_media_files(media_id: int) -> str:
     },
 )
 async def download_media_trailer(
-    media_id: int, profile_id: int, yt_id: str = ""
+    media_id: int, profile_id: int, yt_id: str = "", season: int | None = None
 ) -> str:
     """Download trailer for media by ID. \n
     Args:
         media_id (int): ID of the media item.
         profile_id (int): ID of the trailer profile to use for downloading.
-        yt_id (str, Optional=""): YouTube ID of the trailer.\n
+        yt_id (str, Optional=""): YouTube ID of the trailer.
+        season (int | None, Optional=None): The season, for a per-season
+            profile (Phase 10).\n
     Returns:
         str: Downloading trailer message.
     """
@@ -569,8 +576,8 @@ async def download_media_trailer(
             **logger.media(media_id),
         )
     try:
-        return download_trailer_by_id(media_id, profile_id, yt_id)
-    except ProfileKindError as e:
+        return download_trailer_by_id(media_id, profile_id, yt_id, season)
+    except (ProfileKindError, ProfileSeasonError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 
@@ -907,11 +914,15 @@ def _read_youtube_id(yt_id: str) -> str:
         }
     },
 )
-async def search_for_trailer(media_id: int, profile_id: int) -> str:
+async def search_for_trailer(
+    media_id: int, profile_id: int, season: int | None = None
+) -> str:
     """Search for trailer for media by ID. \n
     Args:
         media_id (int): ID of the media item.
-        profile_id (int): ID of the trailer profile to use.\n
+        profile_id (int): ID of the trailer profile to use.
+        season (int | None, Optional=None): The season, for a per-season
+            profile (Phase 10).\n
     Returns:
         str: Youtube ID of the trailer if found, else empty string. \n
     """
@@ -920,8 +931,21 @@ async def search_for_trailer(media_id: int, profile_id: int) -> str:
     kind = video_type_label(profile.video_type).lower()
     try:
         check_profile_kind(profile, media)
-    except ProfileKindError as e:
+        check_profile_season(profile, media, season)
+    except (ProfileKindError, ProfileSeasonError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    if profile.search_youtube and not can_search(profile, season):
+        # The query of the show finds the show trailer (Phase 10).
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"The search query of the profile"
+                f" '{profile.customfilter.filter_name}' has no"
+                " {season_number}, so it finds the video of the show, not"
+                " of one season. Add {season_number} to the query to"
+                " search for a season."
+            ),
+        )
     if not profile.search_youtube:
         # Search YouTube is off for the profile: it takes known videos
         # only (Phase 9, decision 5 as amended).
@@ -939,7 +963,9 @@ async def search_for_trailer(media_id: int, profile_id: int) -> str:
         **logger.media(media_id),
     )
 
-    if yt_id := trailer_search.search_yt_for_trailer(media, profile):
+    if yt_id := trailer_search.search_yt_for_trailer(
+        media, profile, season=season
+    ):
         # The result is remembered as a SEARCH video, so the next run does
         # not search again and the Known videos list shows it (Phase 9
         # dropped the `media.youtube_trailer_id` column, H9).
@@ -948,7 +974,7 @@ async def search_for_trailer(media_id: int, profile_id: int) -> str:
         # changes which featurette comes first, not which trailer).
         old_yt_id = media_service.first_video_id(media_id, profile.video_type)
         trailer_search._remember_search_result(
-            media, yt_id, video_type=profile.video_type
+            media, yt_id, video_type=profile.video_type, season=season
         )
         event_manager.track_youtube_id_changed(
             media_id=media_id,

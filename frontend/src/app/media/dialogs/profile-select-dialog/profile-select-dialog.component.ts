@@ -31,6 +31,18 @@ export function orderProfiles(profiles: readonly TrailerProfileRead[], matchingI
   ];
 }
 
+/**
+ * The seasons a manual search or download can pick for a profile (Phase 10).
+ * A per-season profile downloads one video for each season, from season 1 to
+ * the season count. Any other profile takes no season: the list is empty.
+ */
+export function seasonChoices(profile: TrailerProfileRead | undefined, seasonCount: number): number[] {
+  if (!profile?.per_season || seasonCount < 1) {
+    return [];
+  }
+  return Array.from({length: seasonCount}, (_, i) => i + 1);
+}
+
 @Component({
   selector: 'app-profile-select-dialog',
   imports: [FormsModule],
@@ -51,6 +63,10 @@ export class ProfileSelectDialogComponent {
    * user typed is downloaded only with a profile of its type. */
   readonly profiles = input<readonly TrailerProfileRead[] | null>(null);
 
+  /** The season count of the series. A per-season profile then asks for
+   * a season. 0 for a movie. */
+  readonly seasonCount = input<number>(0);
+
   onSubmit = output<number>();
   onClosed = output<void>();
 
@@ -58,6 +74,22 @@ export class ProfileSelectDialogComponent {
 
   /** The first option, until the user picks another one. */
   readonly selectedProfileID = linkedSignal(() => this.options()[0]?.profile.id ?? 0);
+
+  /** The seasons the selected profile can take. Empty for a profile that
+   * downloads one video for the whole item. */
+  protected readonly seasons = computed(() =>
+    seasonChoices(
+      this.options().find((option) => option.profile.id === this.selectedProfileID())?.profile,
+      this.seasonCount(),
+    ),
+  );
+
+  /** The season to search or download for, or null when the profile takes
+   * none. Season 1 until the user picks another one. The caller reads it. */
+  readonly selectedSeason = linkedSignal<number[], number | null>({
+    source: this.seasons,
+    computation: (seasons) => seasons[0] ?? null,
+  });
 
   readonly profileSelectDialog = viewChild.required<ElementRef<HTMLDialogElement>>('profileSelectDialog');
   protected showDialog = () => this.profileSelectDialog().nativeElement.showModal();

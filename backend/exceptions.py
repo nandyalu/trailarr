@@ -106,6 +106,14 @@ class ProfileKindError(ValueError):
     pass
 
 
+class ProfileSeasonError(ValueError):
+    """Raised when the season of a manual download does not suit the
+    profile: a per-season profile needs a season of the show, and any
+    other profile takes none (Phase 10)."""
+
+    pass
+
+
 class StopEventSetError(Exception):
     """Raised when a stop event is set during a long-running operation"""
 

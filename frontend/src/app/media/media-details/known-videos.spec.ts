@@ -265,7 +265,7 @@ describe('MediaDetailsComponent known videos', () => {
 
     component.onProfileChosen(3, false);
 
-    expect(download).toHaveBeenCalledWith(7, 3, 'typed000000');
+    expect(download).toHaveBeenCalledWith(7, 3, 'typed000000', null);
     expect(component.newVideoUrl).toBe('');
   });
 
@@ -292,7 +292,7 @@ describe('MediaDetailsComponent known videos', () => {
     component.onProfileChosen(3, false);
 
     expect(add).not.toHaveBeenCalled();
-    expect(download).toHaveBeenCalledWith(7, 3, '');
+    expect(download).toHaveBeenCalledWith(7, 3, '', null);
   });
 
   it('downloads a known video with the chosen profile and its id', () => {
@@ -304,7 +304,7 @@ describe('MediaDetailsComponent known videos', () => {
     component.downloadKnownVideo(video({video_id: 'chosen00000'}), 2, popover);
 
     expect(popover.hidePopover).toHaveBeenCalled();
-    expect(download).toHaveBeenCalledWith(7, 2, 'chosen00000');
+    expect(download).toHaveBeenCalledWith(7, 2, 'chosen00000', null);
   });
 
   it('adds a video with its language and type, then clears the form', () => {
