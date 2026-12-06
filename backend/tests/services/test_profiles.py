@@ -131,11 +131,11 @@ class TestPickProfileForDownload:
             make_profile(1, priority=10),
             make_profile(2, priority=500),
         ]
-        assert pick_profile_for_download(make_media(), profiles, {1}) == 2
+        assert pick_profile_for_download(make_media(), profiles, {(1, None)}) == 2
 
     def test_returns_zero_when_all_matching_profiles_used(self):
         profiles = [make_profile(1), make_profile(2)]
-        assert pick_profile_for_download(make_media(), profiles, {1, 2}) == 0
+        assert pick_profile_for_download(make_media(), profiles, {(1, None), (2, None)}) == 0
 
     def test_returns_zero_when_nothing_matches(self):
         profiles = [make_profile(1, filters=[make_filter("is_movie", "true")])]

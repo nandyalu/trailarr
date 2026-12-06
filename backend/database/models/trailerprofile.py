@@ -60,6 +60,8 @@ VALID_FILE_DICT = {
     "video_type": "video_type",
     "youtube_id": "youtube_id",
     "video_name": "video_name",
+    # The season of a season unit (Phase 10). Empty for any other unit.
+    "season_number": "season_number",
 }
 
 # The largest `Maximum Duration` a profile can ask for, in seconds. It was

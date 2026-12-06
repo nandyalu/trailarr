@@ -149,7 +149,8 @@ async def _process_trailer_changes(
     restored_count = 0
     claimed_ids: set[int] = set()
     restored_ids: set[int] = set()
-    restored_profile_ids: set[int] = set()
+    # (profile id, season) of each download that the scan restored.
+    restored_units: set[tuple[int, int | None]] = set()
     deleted_downloads = restore_candidates(media)
     infos_by_path = {}
     still_new_paths = []
@@ -259,7 +260,7 @@ async def _process_trailer_changes(
                 restored_count += 1
                 restored_ids.add(match.id)
                 if match.profile_id:
-                    restored_profile_ids.add(match.profile_id)
+                    restored_units.add((match.profile_id, match.season_number))
                 continue
         still_new_paths.append(t_path)
 
@@ -277,25 +278,24 @@ async def _process_trailer_changes(
             for d in missing_downloads
             if d.id not in claimed_ids and not os.path.exists(d.path)
         }
-        _used_profile_ids = {
-            d.profile_id
+        _used_units = {
+            (d.profile_id, d.season_number)
             for d in existing_downloads
             if d.profile_id and d.id not in _stale_ids
-        } | restored_profile_ids
+        } | restored_units
     for t_path in still_new_paths:
         new_count += 1
         _type_value = types_by_path[t_path]
+        _season = None if media.is_movie else season_from_path(t_path)
         _profile_id = pick_profile_for_download(
             media,
             _profiles,
-            _used_profile_ids,
+            _used_units,
             video_type=_type_value,
-            season_number=(
-                None if media.is_movie else season_from_path(t_path)
-            ),
+            season_number=_season,
         )
         if _profile_id:
-            _used_profile_ids.add(_profile_id)
+            _used_units.add((_profile_id, _season))
         logger.info(
             f"Trailarr found a new {_type_value.replace('_', ' ')} file"
             f" for '{media.title}'. Path: '{t_path}'.",

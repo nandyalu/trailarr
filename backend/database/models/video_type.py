@@ -269,6 +269,22 @@ def hacky_profile_keyword(*texts: str) -> str | None:
 _SEASON_FOLDER = re.compile(r"^(?:season\s*(\d{1,3})|s(\d{1,3}))$", re.I)
 
 
+def season_of_folder(name: str) -> int | None:
+    """The season that a folder name gives: `Season 2`, `Season 02`,
+    `S02` (case ignored). None for any other name.
+
+    Args:
+        name (str): The name of one folder.
+
+    Returns:
+        int | None: The season number, 0 included, or None.
+    """
+    match = _SEASON_FOLDER.match(name.strip())
+    if match is None:
+        return None
+    return int(match.group(1) or match.group(2))
+
+
 def season_from_path(file_path: str | Path) -> int | None:
     """The season of a file from its folders, or None.
 
@@ -285,7 +301,7 @@ def season_from_path(file_path: str | Path) -> int | None:
     text = str(file_path)
     pure = PureWindowsPath(text) if "\\" in text else PurePosixPath(text)
     for part in reversed(pure.parent.parts):
-        match = _SEASON_FOLDER.match(part.strip())
-        if match:
-            return int(match.group(1) or match.group(2)) or None
+        season = season_of_folder(part)
+        if season is not None:
+            return season or None
     return None

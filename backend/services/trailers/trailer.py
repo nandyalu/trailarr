@@ -439,6 +439,7 @@ async def download_trailer(
             video_info,
             video_id=video_id,
             video_name=video_name,
+            season=season,
         )
         # Record the download in the database
         recorded = await record_new_trailer_download(
@@ -486,6 +487,7 @@ async def download_trailer(
                     video_info,
                     video_id,
                     video_name=video_name,
+                    season=season,
                 )
             except Exception as e:
                 # The new trailer is in place. A failure here must not
@@ -637,6 +639,7 @@ async def _finish_upgrade(
     video_id: str = "",
     *,
     video_name: str = "",
+    season: int | None = None,
 ) -> None:
     """Delete the replaced trailers, when the profile says to.
 
@@ -685,6 +688,7 @@ async def _finish_upgrade(
             video_info,
             video_id,
             video_name=video_name,
+            season=season,
         )
 
 
@@ -697,6 +701,7 @@ async def _take_replaced_name(
     video_id: str = "",
     *,
     video_name: str = "",
+    season: int | None = None,
 ) -> None:
     """Rename the new trailer to the name of a trailer it replaced.
 
@@ -712,6 +717,7 @@ async def _take_replaced_name(
         video_info=video_info,
         video_id=video_id,
         video_name=video_name,
+        season=season,
     )
     if preferred not in deleted:
         # The name that the profile gives now is not a name that this

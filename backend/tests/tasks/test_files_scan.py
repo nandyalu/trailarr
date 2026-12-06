@@ -880,6 +880,7 @@ class TestNewTrailerAttribution:
             file_exists=True,
             file_hash="abc",
             profile_id=5,
+            season_number=None,
             updated_at=datetime.now(tz=timezone.utc),
         )
         media = make_mock_media(downloads=[existing_dl])
