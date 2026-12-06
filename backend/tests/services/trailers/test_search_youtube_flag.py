@@ -167,5 +167,7 @@ class TestTheSearchResultTakesTheTypeOfTheProfile:
             assert await media_api.search_for_trailer(1, 1) == "feat2"
 
         first.assert_called_once_with(1, "featurette")
-        remember.assert_called_once_with(found, "feat2", video_type="featurette")
+        remember.assert_called_once_with(
+            found, "feat2", video_type="featurette", season=None
+        )
         assert track.call_args.kwargs["old_yt_id"] == "feat1"

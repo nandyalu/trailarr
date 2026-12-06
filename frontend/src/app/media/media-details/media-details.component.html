@@ -196,10 +196,13 @@
                         <a class="known-video-name" [href]="youtubeLink(video.video_id)" target="_blank" rel="noopener">
                           {{ video.name || video.video_id }}
                         </a>
+                        @if (video.season !== null && video.season !== undefined) {
+                          <span class="known-video-meta">Season {{ video.season }}</span>
+                        }
                         @if (video.language) {
                           <span class="known-video-meta">{{ video.language }}</span>
                         }
-                        @let typeProfiles = profilesForType(video.video_type);
+                        @let typeProfiles = profilesForType(video.video_type, video.season);
                         <button
                           class="known-video-download"
                           type="button"

@@ -4,6 +4,21 @@ import {parseDate} from './media';
  * Mirrors the backend's UpgradeState; null when the upgrade is off or inert. */
 export type UpgradeState = 'replace_not_tmdb' | 'replace_unknown' | 'matched' | 'awaiting_tmdb' | 'unknown_kept';
 
+/** One season of a per-season profile in the matrix (Phase 10). */
+export interface MediaPendingSeason {
+  season: number;
+  satisfied: boolean;
+  satisfied_by: number | null; // download id
+  satisfied_via: 'own_download' | 'claim' | null;
+  pending: boolean;
+  upgrade: boolean;
+  upgrade_state: UpgradeState | null;
+  backing_off: boolean;
+  attempt_count: number;
+  last_error: string | null;
+  next_eligible_at: Date | null;
+}
+
 /** One row of the per-media download-profile matrix (Phase 3).
  * Mirrors the backend's MediaPendingProfile — computed with the exact
  * satisfaction rule the download task uses. */
@@ -23,6 +38,8 @@ export interface MediaPendingProfile {
   attempt_count: number;
   last_error: string | null;
   next_eligible_at: Date | null;
+  /** The seasons of a per-season profile; the row shows the first pending one. */
+  seasons?: MediaPendingSeason[];
 }
 
 export interface MediaPendingView {
@@ -41,6 +58,10 @@ export function mapMediaPending(view: any): MediaPendingView {
     profiles: (view.profiles ?? []).map((profile: any) => ({
       ...profile,
       next_eligible_at: profile.next_eligible_at ? parseDate(profile.next_eligible_at) : null,
+      seasons: (profile.seasons ?? []).map((season: any) => ({
+        ...season,
+        next_eligible_at: season.next_eligible_at ? parseDate(season.next_eligible_at) : null,
+      })),
     })),
   };
 }

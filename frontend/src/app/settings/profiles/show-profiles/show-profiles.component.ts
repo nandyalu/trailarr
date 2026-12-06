@@ -1,13 +1,12 @@
-import {ChangeDetectionStrategy, Component, inject, signal, ViewContainerRef} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild} from '@angular/core';
 import {Router, RouterLink} from '@angular/router';
-import {EditFilterDialogComponent} from 'src/app/media/dialogs/edit-filter-dialog/edit-filter-dialog.component';
+import {FilterType} from 'src/app/models/customfilter';
 import {ProfileService} from 'src/app/services/profile.service';
 import {LoadIndicatorComponent} from 'src/app/shared/load-indicator';
-import {RouteAdd, RouteEdit, RouteProfiles, RouteSettings} from 'src/routing';
 
 @Component({
   selector: 'app-show-profiles',
-  imports: [EditFilterDialogComponent, LoadIndicatorComponent, RouterLink],
+  imports: [LoadIndicatorComponent, RouterLink],
   templateUrl: './show-profiles.component.html',
   styleUrl: './show-profiles.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,30 +15,38 @@ export class ShowProfilesComponent {
   protected readonly profileService = inject(ProfileService);
   private readonly router = inject(Router);
 
-  protected readonly RouteAdd = RouteAdd;
-  protected readonly RouteProfiles = RouteProfiles;
-  protected readonly RouteEdit = RouteEdit;
-  protected readonly RouteSettings = RouteSettings;
+  private readonly createDialog = viewChild.required<ElementRef<HTMLDialogElement>>('createDialog');
 
-  /** `protected` `readonly` Signal to toggle the Add/Edit Filter Dialog */
-  protected readonly editFilterDialogOpen = signal(false);
+  /** Name and media type of the new profile. The type comes first (Phase 10). */
+  protected readonly newName = signal('');
+  protected readonly newForMovies = signal(true);
+  protected readonly creating = signal(false);
 
-  protected openFilterDialog(): void {
-    // Open the dialog for adding or editing a custom filter
-    this.editFilterDialogOpen.set(true);
+  protected openCreateDialog(): void {
+    this.newName.set('');
+    this.newForMovies.set(true);
+    this.createDialog().nativeElement.showModal();
   }
 
-  /**
-   * Handles the closure of the edit filter dialog.
-   * Closes the dialog, reloads the profiles, and routes to the created profile.
-   * @protected
-   * @returns {void}
-   */
-  protected onFilterDialogClosed(id: number): void {
-    this.editFilterDialogOpen.set(false);
-    if (id >= 0) {
-      this.profileService.allProfiles.reload();
-      this.router.navigate(['/settings/profiles', id]);
-    }
+  protected closeCreateDialog(): void {
+    this.createDialog().nativeElement.close();
+  }
+
+  /** Creates the profile with an empty filter, then opens it. */
+  protected onConfirmCreate(): void {
+    const name = this.newName().trim();
+    if (!name || this.creating()) return;
+    this.creating.set(true);
+    this.profileService
+      .createProfile({
+        customfilter: {id: null, filter_type: FilterType.TRAILER, filter_name: name, filters: []},
+        for_movies: this.newForMovies(),
+      })
+      .subscribe((id) => {
+        this.creating.set(false);
+        if (id === null) return;
+        this.closeCreateDialog();
+        this.router.navigate(['/settings/profiles', id]);
+      });
   }
 }

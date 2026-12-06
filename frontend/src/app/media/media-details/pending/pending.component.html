@@ -25,17 +25,42 @@
             </span>
             <span class="type-badge" [title]="'This profile downloads a ' + typeLabel(profile).toLowerCase()">{{ typeLabel(profile) }}</span>
             <span class="state-chip" [class]="'state-' + stateOf(profile)">{{ stateLabel(profile) }}</span>
+            @let summary = seasonSummary(profile);
             <span class="state-detail">
-              {{ stateDetail(profile) }}
-              @if (stateOf(profile) === 'backoff' && profile.next_eligible_at) {
-                — retries {{ profile.next_eligible_at | date: 'medium' }}
+              @if (summary) {
+                {{ summary }}
+              } @else {
+                {{ stateDetail(profile) }}
+                @if (stateOf(profile) === 'backoff' && profile.next_eligible_at) {
+                  — retries {{ profile.next_eligible_at | date: 'medium' }}
+                }
               }
             </span>
           </div>
           <!-- The reason of the last failure, with the fix when Trailarr knows it.
                It was a hover title before, which nobody finds on a phone. -->
-          @if (stateOf(profile) === 'backoff' && profile.last_error) {
+          @if (!summary && stateOf(profile) === 'backoff' && profile.last_error) {
             <p class="state-error">{{ profile.last_error }}</p>
+          }
+          <!-- A per-season profile wants one video for each season (Phase 10). -->
+          @if (profile.seasons?.length) {
+            <ul class="season-list" [attr.aria-label]="profile.profile_name + ' seasons'">
+              @for (season of profile.seasons; track season.season) {
+                <li class="season-row" data-testid="pending-season">
+                  <span class="season-label">Season {{ season.season }}</span>
+                  <span class="state-chip" [class]="'state-' + stateOf(season)">{{ stateLabel(season) }}</span>
+                  <span class="state-detail">
+                    {{ stateDetail(season) }}
+                    @if (stateOf(season) === 'backoff' && season.next_eligible_at) {
+                      — retries {{ season.next_eligible_at | date: 'medium' }}
+                    }
+                  </span>
+                  @if (stateOf(season) === 'backoff' && season.last_error) {
+                    <p class="state-error">{{ season.last_error }}</p>
+                  }
+                </li>
+              }
+            </ul>
           }
         </div>
       }

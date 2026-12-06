@@ -12,7 +12,7 @@
       />
     </svg>
   </button>
-  <button class="btn primary" (click)="openFilterDialog()">
+  <button class="btn primary" (click)="openCreateDialog()">
     <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
       <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
     </svg>
@@ -35,10 +35,18 @@
       <a class="profile-card" [routerLink]="[profile.id]">
         <div class="profile-card-header">
           <h3 class="profile-card-title">{{ profile.customfilter.filter_name }}</h3>
-          @if (profile.enabled) {
+          @if (profile.needs_review) {
+            <span class="status-badge review" title="Set the media type of this profile, then save it.">Needs review</span>
+          } @else if (profile.enabled) {
             <span class="status-badge enabled">Enabled</span>
           } @else {
             <span class="status-badge disabled">Disabled</span>
+          }
+        </div>
+        <div class="kind-badges">
+          <span class="kind-badge">{{ profile.for_movies === false ? 'Series' : 'Movies' }}</span>
+          @if (profile.per_season) {
+            <span class="kind-badge">Each season</span>
           }
         </div>
         <div class="profile-card-content">
@@ -57,7 +65,7 @@
 } @else {
   <div class="empty-state">
     <p class="empty-text">No profiles yet. Add a profile to customize trailer downloads.</p>
-    <button class="btn primary empty-btn" (click)="openFilterDialog()">
+    <button class="btn primary empty-btn" (click)="openCreateDialog()">
       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
         <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
       </svg>
@@ -66,7 +74,42 @@
   </div>
 }
 
-<!-- Add/Edit Custom Filter Dialog -->
-@if (editFilterDialogOpen()) {
-  <edit-filter-dialog [filterType]="'TRAILER'" [customFilter]="null" (dialogClosed)="onFilterDialogClosed($event)" />
-}
+<dialog #createDialog (click)="closeCreateDialog()" (cancel)="$event.preventDefault(); closeCreateDialog()">
+  <div class="app-dialog-container" (click)="$event.stopPropagation()">
+    <div class="app-dialog-header">
+      <h2 class="app-dialog-title">Add Profile</h2>
+      <button class="app-dialog-close" (click)="closeCreateDialog()" title="Close">
+        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+          <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+        </svg>
+      </button>
+    </div>
+    <div class="app-dialog-body">
+      <p class="dialog-hint">A profile downloads videos for movies or for series. Pick one. You can change it later on the profile page.</p>
+      <div class="kind-choice" role="radiogroup" aria-label="Media type">
+        <button type="button" role="radio" [attr.aria-checked]="newForMovies()" [class.selected]="newForMovies()" (click)="newForMovies.set(true)">
+          Movies
+        </button>
+        <button type="button" role="radio" [attr.aria-checked]="!newForMovies()" [class.selected]="!newForMovies()" (click)="newForMovies.set(false)">
+          Series
+        </button>
+      </div>
+      <div class="input-wrapper">
+        <label for="new-profile-name">Profile Name</label>
+        <input
+          type="text"
+          id="new-profile-name"
+          class="new-profile-name"
+          [value]="newName()"
+          (input)="newName.set($any($event.target).value)"
+          (keydown.enter)="onConfirmCreate()"
+          placeholder="Profile Name"
+        />
+      </div>
+    </div>
+    <div class="app-dialog-footer">
+      <button class="tertiary" (click)="closeCreateDialog()">Cancel</button>
+      <button class="primary" [disabled]="!newName().trim() || creating()" (click)="onConfirmCreate()">Create</button>
+    </div>
+  </div>
+</dialog>

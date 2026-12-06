@@ -21,6 +21,12 @@
   </button>
 </div>
 <hr />
+@if (profile()?.needs_review) {
+  <div class="border-warning" role="note" data-testid="needs-review-note">
+    The upgrade to v0.15.0 could not tell if this profile is for movies or for series, so it turned the profile off. Set the Media Type
+    below, then turn the profile on.
+  </div>
+}
 @if (invalidFormatsWarning().length > 0) {
   <div class="border-warning sticky-warning">
     <ul>
@@ -46,6 +52,24 @@
         [selectedOption]="profile()?.enabled"
         (optionChange)="profileService.updateSetting('enabled', $event)"
       />
+      <app-options-setting
+        name="Media Type"
+        description="The kind of media this profile downloads for. A profile matches only media of its kind, before its filters."
+        [options]="kindOptions"
+        [optionLabels]="kindLabels"
+        [selectedOption]="forMovies()"
+        (optionChange)="profileService.updateSetting('for_movies', $event)"
+      />
+      @if (!forMovies()) {
+        <app-options-setting
+          name="Video For Each Season"
+          description="Download one video for each season of a series, from season 1 to the last season. Specials (season 0) are left out."
+          descriptionExtra="The videos come from the TMDB list of each season, and go into the season folder. Turning this on turns Search YouTube off. The videos this profile has for a whole show stay on disk, but they do not count for a season, so each season downloads its own video."
+          [options]="trueFalseOptions"
+          [selectedOption]="perSeason()"
+          (optionChange)="profileService.updateSetting('per_season', $event)"
+        />
+      }
       <app-options-setting
         name="Video Type"
         description="The kind of video this profile downloads."
@@ -140,7 +164,7 @@
           [selectedOption]="profile()?.notify_plex"
           (optionChange)="profileService.updateSetting('notify_plex', $event)"
         />
-        @if (isTrailerProfile()) {
+        @if (showPlexSkip()) {
           <app-options-setting
             name="Skip If Plex Has Trailer"
             description="Skip downloading a trailer if Plex already has one for this item."
@@ -396,6 +420,9 @@
       />
       @if (searchNote()) {
         <div class="type-banner" role="note" data-testid="search-type-banner">{{ searchNote() }}</div>
+      }
+      @if (seasonSearchNote()) {
+        <div class="type-banner" role="note" data-testid="season-search-banner">{{ seasonSearchNote() }}</div>
       }
       @if (searchOn()) {
         <app-text-setting

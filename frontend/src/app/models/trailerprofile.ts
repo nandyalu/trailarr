@@ -39,6 +39,12 @@ export interface TrailerProfileRead {
   customfilter_id: number;
   customfilter: CustomFilter;
   enabled?: boolean;
+  /** True for a movie profile, false for a series profile (Phase 10). */
+  for_movies?: boolean;
+  /** A series profile that downloads one video for each season. */
+  per_season?: boolean;
+  /** The v0.15.0 upgrade could not tell the kind, and disabled the profile. */
+  needs_review?: boolean;
   priority?: number;
   retry_count?: number;
   file_format?: string;
@@ -83,6 +89,8 @@ export interface TrailerProfileCreate {
   customfilter_id?: number | null;
   customfilter: CustomFilterCreate;
   enabled?: boolean;
+  for_movies?: boolean;
+  per_season?: boolean;
   priority?: number;
   retry_count?: number;
   file_format?: string;

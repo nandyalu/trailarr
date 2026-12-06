@@ -25,7 +25,7 @@ import {RangeSettingComponent} from '../settings/range-setting/range-setting.com
 import {TextSettingComponent} from '../settings/text-setting/text-setting.component';
 import {EditFilterDialogComponent} from 'src/app/media/dialogs/edit-filter-dialog/edit-filter-dialog.component';
 import {countUnknownVideos, unknownVideosNote} from './unknown-videos';
-import {nonTrailerPlexNote, searchNote} from './video-type';
+import {nonTrailerPlexNote, searchNote, seasonSearchNote} from './video-type';
 
 @Component({
   selector: 'app-edit-profile',
@@ -88,8 +88,22 @@ export class EditProfileComponent {
   /** The banner at the top of the Search section: where the videos come
    * from, given the type and the Search YouTube setting. */
   readonly searchNote = computed(() => searchNote(this.profile()?.video_type, this.profile()?.search_youtube));
-  /** The note in place of Skip If Plex Has Trailer on a non-trailer profile. */
-  readonly nonTrailerPlexNote = computed(() => nonTrailerPlexNote(this.profile()?.video_type));
+  /** True for a series profile that downloads a video for each season. */
+  readonly perSeason = computed(() => !!this.profile()?.per_season);
+  /** True for a movie profile. A profile with no value is for movies. */
+  readonly forMovies = computed(() => this.profile()?.for_movies !== false);
+  /** Skip If Plex Has Trailer shows for a trailer profile that downloads
+   * one video for the movie or the show (Phase 10, R5). */
+  readonly showPlexSkip = computed(() => this.isTrailerProfile() && !this.perSeason());
+  /** The note in place of Skip If Plex Has Trailer when it does not show. */
+  readonly nonTrailerPlexNote = computed(() => nonTrailerPlexNote(this.profile()?.video_type, this.perSeason()));
+  /** The note about `{season_number}` in the Search section. */
+  readonly seasonSearchNote = computed(() =>
+    seasonSearchNote(this.perSeason(), this.profile()?.search_youtube, this.profile()?.search_query),
+  );
+
+  kindOptions = ['true', 'false'];
+  kindLabels: Record<string, string> = {true: 'Movies', false: 'Series'};
 
   trueFalseOptions = ['true', 'false'];
   fileFormatOptions = ['mkv', 'mp4', 'webm'];

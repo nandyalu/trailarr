@@ -21,6 +21,14 @@
           </option>
         }
       </select>
+      @if (seasons().length > 0) {
+        <label class="profile-label" for="season-select">Season</label>
+        <select name="season" id="season-select" [(ngModel)]="selectedSeason" data-testid="season-select">
+          @for (season of seasons(); track season) {
+            <option [ngValue]="season">Season {{ season }}</option>
+          }
+        </select>
+      }
     </div>
     <div class="app-dialog-footer">
       <button class="tertiary" (click)="onCancel()">Cancel</button>

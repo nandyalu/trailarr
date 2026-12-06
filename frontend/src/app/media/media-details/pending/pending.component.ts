@@ -1,7 +1,7 @@
 import {DatePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {MediaPendingProfile} from 'src/app/models/pending';
+import {MediaPendingProfile, MediaPendingSeason} from 'src/app/models/pending';
 import {videoTypeLabel} from 'src/app/models/trailerprofile';
 import {MediaService} from 'src/app/services/media.service';
 import {ProfileService} from 'src/app/services/profile.service';
@@ -10,6 +10,9 @@ import {ProfileService} from 'src/app/services/profile.service';
  * which profiles match this item, which are satisfied by which download,
  * which are pending or backing off. Same satisfaction rule as the download
  * task, so this section and the engine can never disagree. */
+/** A profile row, or one season row of a per-season profile. */
+type Row = MediaPendingProfile | MediaPendingSeason;
+
 @Component({
   selector: 'media-pending',
   imports: [DatePipe, RouterLink],
@@ -39,9 +42,10 @@ export class PendingComponent {
   protected readonly profiles = computed(() => this.pendingView()?.profiles ?? []);
   protected readonly isMonitored = computed(() => this.pendingView()?.monitor ?? true);
 
-  /** Why an upgrade profile keeps its trailer while TMDB lists nothing for it.
-   * Four cases read differently, and the page says which. */
-  protected awaitingDetail(): string {
+  /** Why an upgrade profile keeps its trailer while TMDB lists nothing for it,
+   * or why a pending row waits. Four cases read differently, and the page
+   * says which. `kept` is false when there is no video to keep. */
+  protected awaitingDetail(kept = true): string {
     const view = this.pendingView();
     if (view && !view.has_tmdb_id) {
       return 'TMDB cannot be asked for a better one: this item has no TMDB id';
@@ -56,18 +60,31 @@ export class PendingComponent {
       // always the next run.
       return 'Trailarr has not asked TMDB about this item yet. The Refresh Video Lists task asks about it';
     }
-    return 'TMDB lists no video that the profile can use, so it stays. Trailarr asks TMDB again every 7 days';
+    const stays = kept ? ', so it stays' : '';
+    return `TMDB lists no video that the profile can use${stays}. Trailarr asks TMDB again every 7 days`;
   }
 
-  protected stateOf(profile: MediaPendingProfile): 'satisfied' | 'backoff' | 'pending' | 'disabled' | 'not-matching' {
+  /** The detail of a per-season profile row: how many seasons still need a
+   * video. Each season row says why. Empty for any other row. */
+  protected seasonSummary(profile: MediaPendingProfile): string {
+    const seasons = profile.seasons ?? [];
+    if (seasons.length === 0 || !profile.enabled || !profile.matches) return '';
+    const open = seasons.filter((season) => !season.satisfied).length;
+    if (open === 0) return seasons.length === 1 ? 'The season has a video' : `All ${seasons.length} seasons have a video`;
+    if (seasons.length === 1) return 'The season needs a video';
+    return `${open} of ${seasons.length} seasons need${open === 1 ? 's' : ''} a video`;
+  }
+
+  /** A season row (Phase 10) has no `enabled`: its profile row says that. */
+  protected stateOf(profile: Row): 'satisfied' | 'backoff' | 'pending' | 'disabled' | 'not-matching' {
     if (profile.satisfied) return 'satisfied';
     if (profile.backing_off) return 'backoff';
     if (profile.pending) return 'pending';
-    if (!profile.enabled) return 'disabled';
+    if ('enabled' in profile && !profile.enabled) return 'disabled';
     return 'not-matching';
   }
 
-  protected stateLabel(profile: MediaPendingProfile): string {
+  protected stateLabel(profile: Row): string {
     switch (this.stateOf(profile)) {
       case 'satisfied':
         return 'Satisfied';
@@ -82,7 +99,7 @@ export class PendingComponent {
     }
   }
 
-  protected stateDetail(profile: MediaPendingProfile): string {
+  protected stateDetail(profile: Row): string {
     switch (this.stateOf(profile)) {
       case 'satisfied': {
         let base: string;
@@ -123,10 +140,14 @@ export class PendingComponent {
             ? `Will replace the video with a TMDB video on the next run: ${why}`
             : `Would replace the video with a TMDB video (${why}), but this item is not monitored`;
         }
+        if (profile.upgrade_state === 'awaiting_tmdb' && 'season' in profile) {
+          // A season unit searches only with {season_number} in the query.
+          return `Waits for TMDB to list a video of season ${profile.season}. Search YouTube is off for this profile, or its Search Query has no {season_number}. ${this.awaitingDetail(false)}`;
+        }
         if (profile.upgrade_state === 'awaiting_tmdb') {
           // Search YouTube is off and no known video of the profile's type
           // suits it: nothing to try until TMDB lists one (Phase 9, W3).
-          return `Waits for TMDB: no known video suits this profile, and Search YouTube is off for it. ${this.awaitingDetail()}`;
+          return `Waits for TMDB: no known video suits this profile, and Search YouTube is off for it. ${this.awaitingDetail(false)}`;
         }
         return this.isMonitored() ? 'Will download on the next run' : 'Would download, but this item is not monitored';
       case 'disabled':
