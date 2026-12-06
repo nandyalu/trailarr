@@ -118,3 +118,11 @@ class StopEventSetError(Exception):
     """Raised when a stop event is set during a long-running operation"""
 
     pass
+
+
+class ProfileImportError(ValueError):
+    """Raised when a profile export cannot be imported: the file is not
+    an export of Trailarr, its format is not known, or a setting in it is
+    not valid (Phase 10)."""
+
+    pass

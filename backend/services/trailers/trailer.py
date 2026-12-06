@@ -604,7 +604,9 @@ def _upgrade_still_needed(
     candidates = video_manager.read_candidates(
         media.id, video_type=None, season=season
     )
-    targets = resolver.upgrade_targets(candidates, profile)
+    targets = resolver.upgrade_targets(
+        candidates, profile, media_language=media.language
+    )
     if not targets:
         logger.info(
             f"TMDB lists no {kind} for '{media.title}' that the profile"

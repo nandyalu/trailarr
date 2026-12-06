@@ -26,7 +26,7 @@ def _profile(profile_id: int, search_youtube: bool) -> SimpleNamespace:
 
 
 def _media() -> SimpleNamespace:
-    return SimpleNamespace(
+    return SimpleNamespace(language="English", 
         id=1, title="Waiting Movie", monitor=True, downloads=[], tmdb_id=603,
         last_videos_refresh=None, is_movie=True,
     )

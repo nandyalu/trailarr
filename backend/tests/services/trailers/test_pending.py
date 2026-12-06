@@ -61,7 +61,7 @@ def make_media(
     tmdb_id: int | None = 1,
     tmdb_asked: bool = True,
 ) -> SimpleNamespace:
-    return SimpleNamespace(
+    return SimpleNamespace(language="English", 
         id=media_id,
         title=f"Media {media_id}",
         is_movie=True,

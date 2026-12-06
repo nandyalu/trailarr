@@ -12,6 +12,15 @@
       />
     </svg>
   </button>
+  <button class="btn secondary" (click)="importInput.click()" title="Create a profile from an exported profile file">
+    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+      <path
+        d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"
+      />
+    </svg>
+    <span>Import</span>
+  </button>
+  <input #importInput type="file" accept="application/json,.json" hidden (change)="onImportFile(importInput)" data-testid="import-input" />
   <button class="btn primary" (click)="openCreateDialog()">
     <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
       <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
@@ -87,13 +96,35 @@
     <div class="app-dialog-body">
       <p class="dialog-hint">A profile downloads videos for movies or for series. Pick one. You can change it later on the profile page.</p>
       <div class="kind-choice" role="radiogroup" aria-label="Media type">
-        <button type="button" role="radio" [attr.aria-checked]="newForMovies()" [class.selected]="newForMovies()" (click)="newForMovies.set(true)">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="newForMovies()"
+          [class.selected]="newForMovies()"
+          (click)="newForMovies.set(true)"
+        >
           Movies
         </button>
-        <button type="button" role="radio" [attr.aria-checked]="!newForMovies()" [class.selected]="!newForMovies()" (click)="newForMovies.set(false)">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="!newForMovies()"
+          [class.selected]="!newForMovies()"
+          (click)="newForMovies.set(false)"
+        >
           Series
         </button>
       </div>
+      <label class="preset-label" for="new-profile-preset">Start From</label>
+      <select id="new-profile-preset" class="preset-select" [value]="newPresetKey()" (change)="newPresetKey.set($any($event.target).value)">
+        <option value="">Default settings</option>
+        @for (preset of profileService.presets.value(); track preset.key) {
+          <option [value]="preset.key">{{ preset.name }}</option>
+        }
+      </select>
+      <p class="preset-description" data-testid="preset-description">
+        {{ newPreset()?.description ?? 'The default settings of Trailarr. You can change each setting on the profile page.' }}
+      </p>
       <div class="input-wrapper">
         <label for="new-profile-name">Profile Name</label>
         <input

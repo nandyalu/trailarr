@@ -2,8 +2,8 @@ import {HttpClient, httpResource} from '@angular/common/http';
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {Observable, of, throwError} from 'rxjs';
 import {catchError, map, tap} from 'rxjs/operators';
-import {TrailerProfileCreate, TrailerProfileRead} from '../models/trailerprofile';
 import {environment} from 'src/environment';
+import {ProfileImportResult, ProfilePreset, TrailerProfileCreate, TrailerProfileRead} from '../models/trailerprofile';
 import {WebsocketService} from './websocket.service';
 
 @Injectable({
@@ -15,6 +15,15 @@ export class ProfileService {
   private websocketService = inject(WebsocketService);
 
   readonly allProfiles = httpResource<TrailerProfileRead[]>(() => this.profilesUrl, {defaultValue: []});
+
+  /** The built-in presets. Loaded the first time the create dialog opens. */
+  private readonly presetsWanted = signal(false);
+  readonly presets = httpResource<ProfilePreset[]>(() => (this.presetsWanted() ? this.profilesUrl + 'presets' : undefined), {
+    defaultValue: [],
+  });
+  loadPresets(): void {
+    this.presetsWanted.set(true);
+  }
 
   /* Signal to track the selected profile ID */
   readonly selectedProfileId = signal(0);
@@ -162,5 +171,15 @@ export class ProfileService {
         return throwError(() => error);
       }),
     );
+  }
+
+  /** Gets the export of a profile: its settings and filter, with no ids. */
+  exportProfile(id: number): Observable<object> {
+    return this.http.get<object>(`${this.profilesUrl}${id}/export`);
+  }
+
+  /** Creates a profile from an export, then reloads the profile list. */
+  importProfile(data: unknown): Observable<ProfileImportResult> {
+    return this.http.post<ProfileImportResult>(`${this.profilesUrl}import`, data).pipe(tap(() => this.allProfiles.reload()));
   }
 }

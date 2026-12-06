@@ -23,7 +23,9 @@
             <span class="profile-name link" [routerLink]="['/settings', 'profiles', profile.profile_id]">
               {{ profile.profile_name }}
             </span>
-            <span class="type-badge" [title]="'This profile downloads a ' + typeLabel(profile).toLowerCase()">{{ typeLabel(profile) }}</span>
+            <span class="type-badge" [title]="'This profile downloads a ' + typeLabel(profile).toLowerCase()">{{
+              typeLabel(profile)
+            }}</span>
             <span class="state-chip" [class]="'state-' + stateOf(profile)">{{ stateLabel(profile) }}</span>
             @let summary = seasonSummary(profile);
             <span class="state-detail">
@@ -43,24 +45,28 @@
             <p class="state-error">{{ profile.last_error }}</p>
           }
           <!-- A per-season profile wants one video for each season (Phase 10). -->
+          <!-- Collapsed at first: a long series has many seasons. -->
           @if (profile.seasons?.length) {
-            <ul class="season-list" [attr.aria-label]="profile.profile_name + ' seasons'">
-              @for (season of profile.seasons; track season.season) {
-                <li class="season-row" data-testid="pending-season">
-                  <span class="season-label">Season {{ season.season }}</span>
-                  <span class="state-chip" [class]="'state-' + stateOf(season)">{{ stateLabel(season) }}</span>
-                  <span class="state-detail">
-                    {{ stateDetail(season) }}
-                    @if (stateOf(season) === 'backoff' && season.next_eligible_at) {
-                      — retries {{ season.next_eligible_at | date: 'medium' }}
+            <details class="season-details">
+              <summary>Seasons ({{ profile.seasons!.length }})</summary>
+              <ul class="season-list" [attr.aria-label]="profile.profile_name + ' seasons'">
+                @for (season of profile.seasons; track season.season) {
+                  <li class="season-row" data-testid="pending-season">
+                    <span class="season-label">Season {{ season.season }}</span>
+                    <span class="state-chip" [class]="'state-' + stateOf(season)">{{ stateLabel(season) }}</span>
+                    <span class="state-detail">
+                      {{ stateDetail(season) }}
+                      @if (stateOf(season) === 'backoff' && season.next_eligible_at) {
+                        — retries {{ season.next_eligible_at | date: 'medium' }}
+                      }
+                    </span>
+                    @if (stateOf(season) === 'backoff' && season.last_error) {
+                      <p class="state-error">{{ season.last_error }}</p>
                     }
-                  </span>
-                  @if (stateOf(season) === 'backoff' && season.last_error) {
-                    <p class="state-error">{{ season.last_error }}</p>
-                  }
-                </li>
-              }
-            </ul>
+                  </li>
+                }
+              </ul>
+            </details>
           }
         </div>
       }

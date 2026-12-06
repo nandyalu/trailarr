@@ -70,7 +70,7 @@ def _profile(
 def _series(
     downloads: list, season_count: int = 3, media_id: int = 1
 ) -> SimpleNamespace:
-    return SimpleNamespace(
+    return SimpleNamespace(language="English", 
         id=media_id,
         title=f"Show {media_id}",
         is_movie=False,

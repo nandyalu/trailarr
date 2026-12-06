@@ -257,7 +257,7 @@ class TestTheMatrixListsTheSeasons:
             video_type="trailer",
             youtube_id="abcdefghijk",
         )
-        media = SimpleNamespace(
+        media = SimpleNamespace(language="English", 
             id=4,
             title="Game of Thrones",
             is_movie=False,

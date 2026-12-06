@@ -1,7 +1,9 @@
 """Trailer profiles: what to download, and for which media."""
 
 import functools
-from fastapi import APIRouter, HTTPException
+from typing import Any
+
+from fastapi import APIRouter, Body, HTTPException
 
 from api.v1.models import UpdateSetting
 from app_logger import ModuleLogger
@@ -9,6 +11,13 @@ from database.manager import trailerprofile
 from database.models.trailerprofile import (
     TrailerProfileCreate,
     TrailerProfileRead,
+)
+
+from services.profile_presets import PRESETS, ProfilePreset
+from services.profile_transfer import (
+    ProfileImportResult,
+    export_profile,
+    import_profile,
 )
 
 logger = ModuleLogger("TrailerProfileAPI")
@@ -74,6 +83,65 @@ async def create_trailer_profile(
         TrailerProfileRead: Created trailer profile.
     """
     return trailerprofile.create_trailerprofile(trailerprofile_create)
+
+
+@trailerprofiles_router.get(
+    "/presets",
+    response_model=list[ProfilePreset],
+    summary="Get the profile presets",
+    description="Get the built-in presets that a new profile can start from.",
+)
+async def get_profile_presets() -> list[ProfilePreset]:
+    """The built-in profile presets (Phase 10)."""
+    return PRESETS
+
+
+@trailerprofiles_router.post(
+    "/import",
+    response_model=ProfileImportResult,
+    summary="Import a trailer profile",
+    description=(
+        "Create a profile from a profile export. The response says which"
+        " tags the import created and which fields it did not know."
+    ),
+)
+@handle_exceptions
+async def import_trailer_profile(
+    data: dict[str, Any] = Body(...),
+) -> ProfileImportResult:
+    """
+    Import a trailer profile from an export.
+
+    Args:
+        data (dict[str, Any]): The parsed JSON of a profile export.
+
+    Returns:
+        ProfileImportResult: The new profile and what the import did.
+    """
+    return import_profile(data)
+
+
+@trailerprofiles_router.get(
+    "/{trailerprofile_id}/export",
+    response_model=dict[str, Any],
+    summary="Export a trailer profile",
+    description=(
+        "Get a profile as an export: its settings and its filter, with no"
+        " ids and with tag names."
+    ),
+)
+@handle_exceptions
+async def export_trailer_profile(trailerprofile_id: int) -> dict[str, Any]:
+    """
+    Export a trailer profile.
+
+    Args:
+        trailerprofile_id (int): ID of the trailer profile.
+
+    Returns:
+        dict[str, Any]: The export.
+    """
+    return export_profile(trailerprofile_id)
 
 
 @trailerprofiles_router.get(

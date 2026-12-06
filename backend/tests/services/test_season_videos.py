@@ -29,6 +29,7 @@ def _series(season_count: int = 2, is_movie: bool = False):
     media.is_movie = is_movie
     media.season_count = season_count
     media.title = "Game of Thrones"
+    media.language = "English"
     media.downloads = []
     return media
 

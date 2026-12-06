@@ -78,6 +78,7 @@ def _media(
     return _FakeMedia(
         id=media_id,
         title=f"Media {media_id}",
+        language="English",
         is_movie=True,
         monitor=monitor,
         downloads=[_download(youtube_id)],
