@@ -216,7 +216,7 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
         "field,condition,value",
         [
             ("download_count", FilterCondition.GREATER_THAN, "1"),
-            ("tags", FilterCondition.CONTAINS, "3"),
+            ("is_movie", FilterCondition.EQUALS, "true"),
         ],
     )
     def test_a_home_type_does_not_skip_the_check_on_create(
@@ -241,13 +241,13 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
                     "filter_type": FilterType.HOME,
                     "filters": [
                         _filter(
-                            "tags", FilterCondition.CONTAINS, "3"
+                            "is_movie", FilterCondition.EQUALS, "true"
                         ).model_dump()
                     ],
                 }
             }
         )
-        with pytest.raises(ValueError, match="tags"):
+        with pytest.raises(ValueError, match="is_movie"):
             trailerprofile_manager.update_trailerprofile(profile.id, create)
 
     def test_a_created_profile_is_stored_as_a_profile_filter(self):
@@ -260,7 +260,7 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
 
     def test_the_customfilters_endpoint_cannot_make_it_a_view_filter(self):
         """#769 review: PUT /customfilters/{id} changed a profile's filter
-        to HOME, and then accepted tags and download fields."""
+        to HOME, and then accepted fields that a profile cannot use."""
         profile = trailerprofile_manager.create_trailerprofile(
             _profile_create(
                 [_filter("arr_monitored", FilterCondition.EQUALS, "true")]
@@ -271,11 +271,13 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
             | {
                 "filter_type": FilterType.HOME,
                 "filters": [
-                    _filter("tags", FilterCondition.CONTAINS, "3").model_dump()
+                    _filter(
+                        "is_movie", FilterCondition.EQUALS, "true"
+                    ).model_dump()
                 ],
             }
         )
-        with pytest.raises(ValueError, match="tags"):
+        with pytest.raises(ValueError, match="is_movie"):
             customfilter_manager.update_customfilter(
                 profile.customfilter.id, update
             )

@@ -135,6 +135,13 @@
           "video_type": "featurette"
         }
       ]
+    },
+    "two_tags": {
+      "downloads": [],
+      "tag_ids": [
+        1,
+        2
+      ]
     }
   },
   "cases": [
@@ -488,6 +495,70 @@
       "filter_by": "download_video_type",
       "filter_condition": "CONTAINS",
       "filter_value": "feat",
+      "expected": true
+    },
+    {
+      "name": "tags contains, has it",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "CONTAINS",
+      "filter_value": "2",
+      "expected": true
+    },
+    {
+      "name": "tags contains, has not",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "CONTAINS",
+      "filter_value": "3",
+      "expected": false
+    },
+    {
+      "name": "tags contains, no tags",
+      "media": "empty",
+      "filter_by": "tags",
+      "filter_condition": "CONTAINS",
+      "filter_value": "1",
+      "expected": false
+    },
+    {
+      "name": "tags not contains, has it",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "NOT_CONTAINS",
+      "filter_value": "1",
+      "expected": false
+    },
+    {
+      "name": "tags not contains, deleted tag",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "NOT_CONTAINS",
+      "filter_value": "99",
+      "expected": true
+    },
+    {
+      "name": "tags is empty, no tags",
+      "media": "empty",
+      "filter_by": "tags",
+      "filter_condition": "IS_EMPTY",
+      "filter_value": "",
+      "expected": true
+    },
+    {
+      "name": "tags is empty, has tags",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "IS_EMPTY",
+      "filter_value": "",
+      "expected": false
+    },
+    {
+      "name": "tags is not empty, has tags",
+      "media": "two_tags",
+      "filter_by": "tags",
+      "filter_condition": "IS_NOT_EMPTY",
+      "filter_value": "",
       "expected": true
     }
   ]

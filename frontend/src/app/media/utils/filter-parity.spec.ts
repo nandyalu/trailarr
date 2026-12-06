@@ -38,7 +38,7 @@ function daysAgo(days: number): string {
   return d.toISOString();
 }
 
-function buildMedia(overrides: {downloads?: DownloadSpec[]; added_at_days_ago?: number; video_count?: number}): Media {
+function buildMedia(overrides: {downloads?: DownloadSpec[]; added_at_days_ago?: number; video_count?: number; tag_ids?: number[]}): Media {
   const downloads = (overrides.downloads ?? []).map((spec, i) => ({
     id: i + 1,
     media_id: 1,
@@ -67,6 +67,8 @@ function buildMedia(overrides: {downloads?: DownloadSpec[]; added_at_days_ago?: 
     // `has_videos` reads this count (Phase 9, H9); the backend half reads
     // the mediavideo table.
     video_count: overrides.video_count ?? 0,
+    // Tags Stage 2: the backend half reads the media_tag table.
+    tag_ids: overrides.tag_ids ?? [],
   } as unknown as Media;
 }
 

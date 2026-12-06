@@ -89,6 +89,18 @@ def read(
     return _to_read(tag, _media_count(tag_id, _session))
 
 
+@read_session
+def read_ids_for_media(
+    media_id: int,
+    *,
+    _session: Session = None,  # type: ignore
+) -> set[int]:
+    """Get the ids of the tags that a media item has. A profile filter on
+    tags reads these (Tags Stage 2)."""
+    statement = select(MediaTag.tag_id).where(MediaTag.media_id == media_id)
+    return set(_session.exec(statement).all())
+
+
 @write_session
 def create(
     tag: TagCreate,

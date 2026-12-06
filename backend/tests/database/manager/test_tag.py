@@ -259,16 +259,17 @@ class TestTheTagsFilter:
                 )
             )
 
-    def test_a_profile_cannot_filter_on_tags_yet(self):
-        """Stage 2 (v0.15.0) lets a profile filter on tags."""
-        with pytest.raises(Exception, match="cannot filter on tags yet"):
-            customfilter_create(
-                self._view(
-                    FilterType.TRAILER,
-                    filter_condition=FilterCondition.CONTAINS,
-                    filter_value="3",
-                )
+    def test_a_profile_can_filter_on_tags(self):
+        """Stage 2 (v0.15.0): a tag is input from the user, not an output
+        of the download engine, so a profile filter may use it."""
+        created = customfilter_create(
+            self._view(
+                FilterType.TRAILER,
+                filter_condition=FilterCondition.CONTAINS,
+                filter_value="3",
             )
+        )
+        assert created.filters[0].filter_by == "tags"
 
 
 class TestTheBatchActions:
@@ -304,3 +305,49 @@ class TestTheBatchActions:
             "No tag ID provided!",
             "Error",
         )
+
+
+class TestAProfileFilteredOnATag:
+    """Tags Stage 2 exit criteria: a profile restricted to a tag matches
+    exactly the tagged media, and the pending matrix shows why it skips
+    the rest. Removing the tag stops the match and deletes nothing
+    (Tags wargame W6)."""
+
+    def test_the_profile_follows_the_tag(self):
+        from database.manager.trailerprofile import create_trailerprofile
+        from database.models.trailerprofile import TrailerProfileCreate
+        from services.profiles import find_matching_profiles
+        from services.trailers.trailers.pending import compute_media_pending
+
+        conn = _make_connection()
+        tagged, untagged = _media(conn.id), _media(conn.id)
+        tag = tag_manager.create(TagCreate(name=_name()))
+        tag_manager.add_to_media(tag.id, [tagged])
+        profile = create_trailerprofile(
+            TrailerProfileCreate(
+                for_movies=True,
+                customfilter=CustomFilterCreate(
+                    filter_name=_name("Tagged Profile"),
+                    filter_type=FilterType.TRAILER,
+                    filters=[
+                        FilterCreate(
+                            filter_by="tags",
+                            filter_condition=FilterCondition.CONTAINS,
+                            filter_value=str(tag.id),
+                        )
+                    ],
+                ),
+            )
+        )
+
+        def matches(media_id: int) -> bool:
+            media = media_manager.read(media_id)
+            return bool(find_matching_profiles(media, [profile]))
+
+        assert matches(tagged)
+        assert not matches(untagged)
+        rows = compute_media_pending(media_manager.read(untagged), [profile])
+        assert [r.matches for r in rows.profiles] == [False]
+
+        tag_manager.remove_from_media(tag.id, [tagged])
+        assert not matches(tagged)

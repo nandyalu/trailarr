@@ -81,11 +81,11 @@ VIEW_ONLY_COLS = set(
 # keeps working when the user renames the tag. A view that uses a deleted
 # tag matches nothing (wargame W1).
 TAG_COLS = ["tags"]
-# Tags are not in a profile filter YET. The circular argument above does
-# NOT apply to tags: a tag is input from the user, not an output of the
-# download engine. Tags Stage 2 (plans/track-tags.md, with v0.15.0) lets a
-# profile filter on them. Do not move tags into VIEW_ONLY_COLS.
-PROFILE_DEFERRED_COLS = set(TAG_COLS)
+# A profile filter MAY use tags (Tags Stage 2, v0.15.0). The circular
+# argument above does NOT apply to tags: a tag is input from the user, not
+# an output of the download engine, so a profile that reads it never stops
+# matching because of its own download. Do not move tags into
+# VIEW_ONLY_COLS.
 # Fields that a profile setting replaced (Phase 10). A profile is for
 # movies or for series (`for_movies`), and it matches only media of its
 # kind before its filter is read. A view filter still uses `is_movie`.
@@ -142,14 +142,6 @@ def validate_view_only_fields(filter_type, filters) -> None:
     """
     if getattr(filter_type, "value", filter_type) != "TRAILER":
         return
-    deferred = sorted(
-        {f.filter_by for f in filters if f.filter_by in PROFILE_DEFERRED_COLS}
-    )
-    if deferred:
-        raise ValueError(
-            f"A Trailer Profile cannot filter on {', '.join(deferred)} yet."
-            " Use tags in a view filter instead."
-        )
     if any(f.filter_by in PROFILE_REPLACED_COLS for f in filters):
         raise ValueError(
             "A Trailer Profile does not filter on is_movie. Set the profile"
