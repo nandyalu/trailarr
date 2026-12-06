@@ -12,7 +12,7 @@ import database.manager.download as download_manager
 import database.manager.media as media_manager
 import database.manager.trailerprofile as trailerprofile_manager
 from database.models.download import DownloadRead
-from services.profiles import can_claim, find_matching_profiles
+from services.profiles import can_claim, find_matching_profiles, unit_taken
 
 logger = ModuleLogger("DownloadAttribution")
 
@@ -61,17 +61,16 @@ async def attribute_unattributed_downloads() -> None:
             unclaimed_count += len(downloads)
             continue
 
-        used_profile_ids = {
-            d.profile_id
+        # (profile id, season) of each active download: a per-season
+        # profile has one unit for each season (Phase 10, wargame W6).
+        used_units = {
+            (d.profile_id, d.season_number)
             for d in media.downloads
             if d.file_exists and d.profile_id
         }
         matching_profiles = find_matching_profiles(
             media, profiles, ignore_state_filters=True
         )
-        available_profiles = [
-            p for p in matching_profiles if p.id not in used_profile_ids
-        ]
         # Downloads are ordered oldest first; assign matching profiles in
         # priority order so the oldest download gets the highest priority.
         # A profile takes a file of its own video type only (Phase 9,
@@ -80,8 +79,9 @@ async def attribute_unattributed_downloads() -> None:
             profile = next(
                 (
                     p
-                    for p in available_profiles
+                    for p in matching_profiles
                     if can_claim(p, download.video_type, download.season_number)
+                    and not unit_taken(p, download.season_number, used_units)
                 ),
                 None,
             )
@@ -96,7 +96,11 @@ async def attribute_unattributed_downloads() -> None:
                     for p in matching_profiles
                     if p.video_type == download.video_type
                 ]
-                if download.season_number is not None and same_type:
+                if (
+                    download.season_number is not None
+                    and same_type
+                    and not any(p.per_season for p in same_type)
+                ):
                     reason = (
                         f"it is a video for season {download.season_number},"
                         " and no profile takes season videos"
@@ -120,7 +124,7 @@ async def attribute_unattributed_downloads() -> None:
                     **logger.media(media_id),
                 )
                 continue
-            available_profiles.remove(profile)
+            used_units.add((profile.id, download.season_number))
             download_manager.update_profile_id(download.id, profile.id)
             claimed_count += 1
             logger.info(

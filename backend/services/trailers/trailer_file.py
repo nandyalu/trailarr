@@ -123,6 +123,7 @@ def get_trailer_filename(
     *,
     video_id: str = "",
     video_name: str = "",
+    season: int | None = None,
 ) -> str:
     """Get the trailer filename based on app settings. \n
     Args:
@@ -135,7 +136,9 @@ def get_trailer_filename(
         video_id (str): The YouTube id of the video being downloaded, for
             the `{youtube_id}` token. Empty when it is not known.
         video_name (str): The name of the video, for the `{video_name}`
-            token. Empty when it is not known. \n
+            token. Empty when it is not known.
+        season (int | None): The season of a season unit, for the
+            `{season_number}` token. Empty for any other unit. \n
     Returns:
         str: Trailer filename."""
     if increment_index == 1:
@@ -159,6 +162,7 @@ def get_trailer_filename(
     title_opts["is_movie"] = "movie" if media.is_movie else "series"
     title_opts["youtube_id"] = video_id or ""
     title_opts["video_name"] = _clean_video_name(video_name)
+    title_opts["season_number"] = "" if season is None else season
     # A missing TMDB or TVDB id writes nothing, not 'None'.
     for key in ("tmdb_id", "tvdb_id"):
         title_opts[key] = title_opts.get(key) or ""
@@ -232,6 +236,7 @@ def get_trailer_path(
     *,
     video_id: str = "",
     video_name: str = "",
+    season: int | None = None,
 ) -> str:
     """Get the destination path for the trailer file. \n
     Checks if <new_title> - Trailer-trailer<ext> exists in the destination folder. \n
@@ -251,7 +256,9 @@ def get_trailer_path(
         video_id (str): The YouTube id of the video, for the
             `{youtube_id}` token. Empty when it is not known.
         video_name (str): The name of the video, for the `{video_name}`
-            token. Empty when it is not known. \n
+            token. Empty when it is not known.
+        season (int | None): The season of a season unit, for the
+            `{season_number}` token. \n
     Returns:
         str: Destination path for the trailer file."""
     if increment_index == 1:
@@ -276,6 +283,7 @@ def get_trailer_path(
         video_info,
         video_id=video_id,
         video_name=video_name,
+        season=season,
     )
 
     # Get the destination path
@@ -294,6 +302,7 @@ def get_trailer_path(
             video_info,
             video_id=video_id,
             video_name=video_name,
+            season=season,
         )
     logger.debug(
         f"The path of the"
@@ -301,6 +310,32 @@ def get_trailer_path(
         f" is '{dst_file_path}'."
     )
     return str(dst_file_path)
+
+
+def season_folder(media_folder: Path, season: int) -> Path:
+    """The folder of a season inside the folder of a show (Phase 10, R3).
+
+    The library decides the name, not Trailarr: an existing folder for the
+    season is used, whatever its name (`Season 1`, `Season 01`, `S01`).
+    When the show has none, the folder is `Season 01`, the name that Plex,
+    Jellyfin and Sonarr use.
+
+    Args:
+        media_folder (Path): The folder of the show.
+        season (int): The season number.
+
+    Returns:
+        Path: The season folder. It can be a folder that does not exist yet.
+    """
+    try:
+        for child in sorted(media_folder.iterdir()):
+            if child.is_dir() and video_types.season_of_folder(child.name) == season:
+                return child
+    except OSError as e:
+        logger.debug(
+            f"Trailarr could not list the folder '{media_folder}': {e}"
+        )
+    return media_folder / f"Season {season:02d}"
 
 
 def move_trailer_to_folder(
@@ -311,8 +346,13 @@ def move_trailer_to_folder(
     *,
     video_id: str = "",
     video_name: str = "",
+    season: int | None = None,
 ) -> str:
     """Move the trailer file to the specified folder.
+
+    The video of a season unit goes into the season folder, in front of
+    the type folder: `<show>/Season 02/Trailers/` (Phase 10, R3). A
+    custom folder places it with the `{season_number}` token.
     Args:
         src_path (str | Path): Source path of the trailer file.
         media (MediaRead): MediaRead object.
@@ -322,6 +362,7 @@ def move_trailer_to_folder(
             `{youtube_id}` token. Empty when it is not known.
         video_name (str): The name of the video, for the `{video_name}`
             token. Empty when it is not known.
+        season (int | None): The season of a season unit, or None.
     Raises:
         FileNotFoundError: If the trailer file is not found at the source path.
         FolderPathEmptyError: If the media folder path is empty.
@@ -357,6 +398,8 @@ def move_trailer_to_folder(
                 _create_media_folder(media.folder_path)
             ):
                 raise FolderNotFoundError(folder_path=media.folder_path)
+        if season is not None:
+            media_folder = season_folder(media_folder, season)
         if profile.folder_enabled:
             folder_name = profile.folder_name.strip()
             if not folder_name:
@@ -385,6 +428,7 @@ def move_trailer_to_folder(
         title_opts["is_movie"] = "movie" if media.is_movie else "series"
         title_opts["youtube_id"] = video_id or ""
         title_opts["video_name"] = _clean_video_name(video_name)
+        title_opts["season_number"] = "" if season is None else season
         # A missing TMDB or TVDB id writes nothing, not 'None'.
         for key in ("tmdb_id", "tvdb_id"):
             title_opts[key] = title_opts.get(key) or ""
@@ -434,6 +478,7 @@ def move_trailer_to_folder(
             video_info=video_info,
             video_id=video_id,
             video_name=video_name,
+            season=season,
         )
     )
     logger.debug(

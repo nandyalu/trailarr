@@ -99,10 +99,34 @@ def can_search(profile: TrailerProfileRead, season: int | None) -> bool:
     return "{season_number}" in (profile.search_query or "")
 
 
+def unit_taken(
+    profile: TrailerProfileRead,
+    season_number: int | None,
+    used_units: set[tuple[int, int | None]],
+) -> bool:
+    """Whether the unit of a file already has a download of the profile.
+
+    A per-season profile has one unit for each season, so a file of
+    season 2 is free while the profile owns only a file of season 1. Any
+    other profile has one unit, which any download of it fills (Phase 10,
+    wargame W6).\n
+    Args:
+        profile (TrailerProfileRead): The profile.
+        season_number (int | None): The season of the file, or None.
+        used_units (set[tuple[int, int | None]]): (profile id, season) of
+            each active download of the media item.\n
+    Returns:
+        bool: True if the unit is taken.
+    """
+    if profile.per_season:
+        return (profile.id, season_number) in used_units
+    return any(profile_id == profile.id for profile_id, _ in used_units)
+
+
 def pick_profile_for_download(
     media: MediaRead,
     profiles: list[TrailerProfileRead],
-    used_profile_ids: set[int],
+    used_units: set[tuple[int, int | None]],
     video_type: str = DEFAULT_VIDEO_TYPE,
     season_number: int | None = None,
 ) -> int:
@@ -110,22 +134,23 @@ def pick_profile_for_download(
     Args:
         media (MediaRead): The media item the video belongs to.
         profiles (list[TrailerProfileRead]): All profiles to consider.
-        used_profile_ids (set[int]): Profile ids that already own an active
-            download for this media item.
+        used_units (set[tuple[int, int | None]]): (profile id, season) of
+            each active download of this media item (`unit_taken`).
         video_type (str): The type of the file. Only a profile of the same
             type can own it: a featurette never becomes the trailer of a
             trailer profile (Phase 9, wargame W4).
         season_number (int | None): The season of the file (Phase 10).\n
     Returns:
-        int: Id of the highest-priority matching profile of that type that
-            doesn't already own a download, or 0 if none is available."""
+        int: Id of the highest-priority matching profile of that type
+            whose unit for the file has no download, or 0 if none is
+            available."""
     matching = find_matching_profiles(
         media, profiles, ignore_state_filters=True
     )
     for profile in matching:
         if not can_claim(profile, video_type, season_number):
             continue
-        if profile.id not in used_profile_ids:
+        if not unit_taken(profile, season_number, used_units):
             return profile.id
     return 0
 
