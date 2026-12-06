@@ -29,6 +29,7 @@ from database.models.video_type import (
     DEFAULT_VIDEO_TYPE,
     classify_extra_name,
     is_trailer_type,
+    season_from_path,
     video_type_label,
 )
 from services.profiles import pick_profile_for_download
@@ -285,7 +286,13 @@ async def _process_trailer_changes(
         new_count += 1
         _type_value = types_by_path[t_path]
         _profile_id = pick_profile_for_download(
-            media, _profiles, _used_profile_ids, video_type=_type_value
+            media,
+            _profiles,
+            _used_profile_ids,
+            video_type=_type_value,
+            season_number=(
+                None if media.is_movie else season_from_path(t_path)
+            ),
         )
         if _profile_id:
             _used_profile_ids.add(_profile_id)

@@ -86,6 +86,10 @@ TAG_COLS = ["tags"]
 # download engine. Tags Stage 2 (plans/track-tags.md, with v0.15.0) lets a
 # profile filter on them. Do not move tags into VIEW_ONLY_COLS.
 PROFILE_DEFERRED_COLS = set(TAG_COLS)
+# Fields that a profile setting replaced (Phase 10). A profile is for
+# movies or for series (`for_movies`), and it matches only media of its
+# kind before its filter is read. A view filter still uses `is_movie`.
+PROFILE_REPLACED_COLS = {"is_movie"}
 
 INT_COLS = [
     "arr_id",
@@ -145,6 +149,11 @@ def validate_view_only_fields(filter_type, filters) -> None:
         raise ValueError(
             f"A Trailer Profile cannot filter on {', '.join(deferred)} yet."
             " Use tags in a view filter instead."
+        )
+    if any(f.filter_by in PROFILE_REPLACED_COLS for f in filters):
+        raise ValueError(
+            "A Trailer Profile does not filter on is_movie. Set the profile"
+            " to Movies or Series instead."
         )
     used = sorted(
         {f.filter_by for f in filters if f.filter_by in VIEW_ONLY_COLS}

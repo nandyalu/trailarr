@@ -12,7 +12,7 @@ import database.manager.download as download_manager
 import database.manager.media as media_manager
 import database.manager.trailerprofile as trailerprofile_manager
 from database.models.download import DownloadRead
-from services.profiles import find_matching_profiles
+from services.profiles import can_claim, find_matching_profiles
 
 logger = ModuleLogger("DownloadAttribution")
 
@@ -81,7 +81,7 @@ async def attribute_unattributed_downloads() -> None:
                 (
                     p
                     for p in available_profiles
-                    if p.video_type == download.video_type
+                    if can_claim(p, download.video_type, download.season_number)
                 ),
                 None,
             )
@@ -96,7 +96,12 @@ async def attribute_unattributed_downloads() -> None:
                     for p in matching_profiles
                     if p.video_type == download.video_type
                 ]
-                if same_type:
+                if download.season_number is not None and same_type:
+                    reason = (
+                        f"it is a video for season {download.season_number},"
+                        " and no profile takes season videos"
+                    )
+                elif same_type:
                     reason = (
                         "all matching profiles already have a download"
                         " (extra trailer file?)"

@@ -36,7 +36,7 @@ def _info(path: str) -> VideoInfo:
 
 
 def _media():
-    return SimpleNamespace(id=1, title="Hashed Movie")
+    return SimpleNamespace(id=1, title="Hashed Movie", is_movie=True)
 
 
 class TestTheHashIsForTrailersOnly:

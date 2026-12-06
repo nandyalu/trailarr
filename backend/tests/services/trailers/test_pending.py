@@ -23,6 +23,7 @@ def make_download(
     return SimpleNamespace(
         id=download_id,
         profile_id=profile_id,
+        season_number=None,
         file_exists=file_exists,
         added_at=NOW - timedelta(hours=age_hours),
         video_type="trailer",
@@ -39,6 +40,7 @@ def make_profile(
     return SimpleNamespace(
         id=profile_id,
         priority=priority,
+        for_movies=True,
         enabled=enabled,
         upgrade_to_tmdb=False,
         replace_unknown_videos=False,
@@ -78,6 +80,7 @@ def make_attempt(
     return SimpleNamespace(
         media_id=media_id,
         profile_id=profile_id,
+        season_number=None,
         attempt_count=attempt_count,
         last_attempt_at=NOW - timedelta(hours=hours_ago),
         last_error=last_error,

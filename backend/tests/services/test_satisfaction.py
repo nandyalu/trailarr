@@ -20,6 +20,7 @@ def make_download(
     return SimpleNamespace(
         id=download_id,
         profile_id=profile_id,
+        season_number=None,
         file_exists=file_exists,
         added_at=NOW - timedelta(hours=age_hours),
         video_type=video_type,

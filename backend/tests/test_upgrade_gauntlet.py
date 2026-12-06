@@ -28,6 +28,7 @@ FIXTURES = sorted(
 # also carry Plex state add rows on top.
 EXPECTED_MEDIA = {
     "v0_11_1_plex_linked": 5,
+    "v0_14_5_profiles": 4,
 }
 DEFAULT_MEDIA_COUNT = 3
 
@@ -114,11 +115,18 @@ def test_upgrade_gauntlet(fixture: Path, tmp_path: Path):
         "SELECT COUNT(*) FROM filter"
         " WHERE filter_by IN ('trailer_exists', 'status')"
     ).fetchone()[0]
+    # Phase 10: the kind of a profile replaced `is_movie` in its filter.
+    profile_is_movie = db.execute(
+        "SELECT COUNT(*) FROM filter f"
+        " JOIN trailerprofile p ON p.customfilter_id = f.customfilter_id"
+        " WHERE f.filter_by = 'is_movie'"
+    ).fetchone()[0]
     db.close()
     assert "trailer_exists" not in media_cols, media_cols
     assert "status" not in media_cols, media_cols
     assert "stop_monitoring" not in profile_cols, profile_cols
     assert legacy_filters == 0, f"{legacy_filters} legacy filter rows left"
+    assert profile_is_movie == 0, f"{profile_is_movie} is_movie profile rows"
 
     # 2. All startup passes run to completion and unlock downloads
     result = _run(["uv", "run", "python", "-c", PASS_SCRIPT], env, 300)

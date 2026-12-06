@@ -15,6 +15,7 @@ import database.manager.media as media_manager
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import video_type_label
+from services.profiles import check_profile_kind
 from services.trailers.trailer import download_trailer
 from services.trailers.trailers.batch import batch_download_task
 from services.files.files_handler import FilesHandler
@@ -71,6 +72,7 @@ def download_trailer_by_id(
     _type = "Movie" if media.is_movie else "Series"
     # Check if trailer profile with the given ID exists
     profile = trailerprofile.get_trailerprofile(profile_id)
+    check_profile_kind(profile, media)
 
     logger.info(
         f"Trailarr downloads the"
@@ -149,12 +151,20 @@ def batch_download_trailers(profile_id: int, media_ids: list[int]) -> None:
         "missing_folder_path": [],
         "already_downloaded_with_profile": [],
         "media_not_found": [],
+        "profile_for_the_other_kind": [],
     }
     for media_id in media_ids:
         try:
             db_media = media_manager.read(media_id)
         except Exception:
             skipped_titles["invalid_media_id"].append(media_id)
+            continue
+        # Phase 10: a selection can mix movies and series. The profile
+        # takes only the items of its kind.
+        if profile.for_movies != db_media.is_movie:
+            skipped_titles["profile_for_the_other_kind"].append(
+                db_media.title
+            )
             continue
         # Phase 2: skip only when THIS profile already has an active download
         # for the media (user picked the profile explicitly — other profiles'
@@ -204,6 +214,14 @@ def batch_download_trailers(profile_id: int, media_ids: list[int]) -> None:
         # logger.debug(f"Skipped {len(skip_titles)} titles - {skip_reason}")
         logger.debug(
             f"Skipped {len(skip_titles)} titles - {skip_reason}: {all_titles}"
+        )
+
+    other_kind = skipped_titles["profile_for_the_other_kind"]
+    if other_kind:
+        kind = "movies" if profile.for_movies else "series"
+        logger.info(
+            f"Trailarr skipped {len(other_kind)} selected items, because the"
+            f" profile '{profile.customfilter.filter_name}' is for {kind}."
         )
 
     # Return if no media to download

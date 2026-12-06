@@ -24,6 +24,7 @@ def make_profile() -> SimpleNamespace:
     return SimpleNamespace(
         id=PROFILE_ID,
         video_type="trailer",
+        for_movies=True,
         customfilter=SimpleNamespace(filter_name="Movie Trailers"),
     )
 
@@ -40,6 +41,10 @@ class TestUpdateDownloadProfile:
             patch(
                 "api.v1.media.trailerprofile.get_trailerprofile",
                 return_value=make_profile(),
+            ),
+            patch(
+                "api.v1.media.media_manager.read",
+                return_value=SimpleNamespace(title="Movie", is_movie=True),
             ),
             patch(
                 "api.v1.media.download_manager.update_profile_id"
@@ -63,6 +68,34 @@ class TestUpdateDownloadProfile:
         mock_broadcast.assert_awaited_once()
         assert "movie-trailer.mkv" in msg
         assert "Movie Trailers" in msg
+
+    @pytest.mark.asyncio
+    async def test_a_profile_for_the_other_kind_is_refused(self):
+        """Phase 10: a movie profile cannot own a file of a series."""
+        with (
+            patch(
+                "api.v1.media.download_manager.read",
+                return_value=make_download(),
+            ),
+            patch(
+                "api.v1.media.trailerprofile.get_trailerprofile",
+                return_value=make_profile(),
+            ),
+            patch(
+                "api.v1.media.media_manager.read",
+                return_value=SimpleNamespace(title="Show", is_movie=False),
+            ),
+            patch(
+                "api.v1.media.download_manager.update_profile_id"
+            ) as mock_update,
+        ):
+            with pytest.raises(HTTPException) as exc:
+                await update_download_profile(
+                    MEDIA_ID, DOWNLOAD_ID, PROFILE_ID
+                )
+        assert exc.value.status_code == 409
+        assert "Pick a profile for series" in exc.value.detail
+        mock_update.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_download_of_other_media_returns_404(self):

@@ -7,6 +7,7 @@ each match is a trailer the profile expects to exist.
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import DEFAULT_VIDEO_TYPE
+from exceptions import ProfileKindError
 from services.filters import matches_filters
 
 # Media fields that change with download state rather than describing which
@@ -23,7 +24,8 @@ def find_matching_profiles(
     profiles: list[TrailerProfileRead],
     ignore_state_filters: bool = False,
 ) -> list[TrailerProfileRead]:
-    """Find all profiles whose filters match a media item.\n
+    """Find all profiles of the kind of a media item (movie or series)
+    whose filters match it.\n
     Args:
         media (MediaRead): The media item to match against.
         profiles (list[TrailerProfileRead]): Profiles to consider.
@@ -35,6 +37,10 @@ def find_matching_profiles(
             (lower number = higher priority)."""
     matching_profiles = []
     for profile in profiles:
+        # Phase 10: a profile is for movies or for series. This gate is
+        # the only one; every caller goes through this function.
+        if profile.for_movies != media.is_movie:
+            continue
         filters = profile.customfilter.filters
         if ignore_state_filters:
             filters = [
@@ -47,11 +53,35 @@ def find_matching_profiles(
     return matching_profiles
 
 
+def can_claim(
+    profile: TrailerProfileRead,
+    video_type: str,
+    season_number: int | None = None,
+) -> bool:
+    """Whether a profile can own a file that no profile owns yet.
+
+    The file must be of the type of the profile (Phase 9, wargame W4).
+    A file in a season folder is a season video, so a profile that wants
+    one video for the whole show never takes it (Phase 10, refresh note
+    R4). No profile takes it until season units exist.\n
+    Args:
+        profile (TrailerProfileRead): The profile.
+        video_type (str): The type of the file.
+        season_number (int | None): The season of the file, or None.\n
+    Returns:
+        bool: True if the profile can own the file.
+    """
+    if profile.video_type != video_type:
+        return False
+    return season_number is None
+
+
 def pick_profile_for_download(
     media: MediaRead,
     profiles: list[TrailerProfileRead],
     used_profile_ids: set[int],
     video_type: str = DEFAULT_VIDEO_TYPE,
+    season_number: int | None = None,
 ) -> int:
     """Pick the profile that should own a video download found on disk.\n
     Args:
@@ -61,7 +91,8 @@ def pick_profile_for_download(
             download for this media item.
         video_type (str): The type of the file. Only a profile of the same
             type can own it: a featurette never becomes the trailer of a
-            trailer profile (Phase 9, wargame W4).\n
+            trailer profile (Phase 9, wargame W4).
+        season_number (int | None): The season of the file (Phase 10).\n
     Returns:
         int: Id of the highest-priority matching profile of that type that
             doesn't already own a download, or 0 if none is available."""
@@ -69,8 +100,32 @@ def pick_profile_for_download(
         media, profiles, ignore_state_filters=True
     )
     for profile in matching:
-        if profile.video_type != video_type:
+        if not can_claim(profile, video_type, season_number):
             continue
         if profile.id not in used_profile_ids:
             return profile.id
     return 0
+
+
+def check_profile_kind(
+    profile: TrailerProfileRead, media: MediaRead
+) -> None:
+    """Refuse a profile of the other kind for a media item.
+
+    The task matches by kind in `find_matching_profiles`. This check is
+    for the paths where a person picks the profile: a download, a search,
+    and assigning a file to a profile.\n
+    Args:
+        profile (TrailerProfileRead): The profile the person picked.
+        media (MediaRead): The media item.\n
+    Raises:
+        ProfileKindError: If the profile is for the other kind.
+    """
+    if profile.for_movies == media.is_movie:
+        return
+    kind = "movies" if profile.for_movies else "series"
+    other = "series" if profile.for_movies else "movies"
+    raise ProfileKindError(
+        f"The profile '{profile.customfilter.filter_name}' is for {kind},"
+        f" and '{media.title}' is not. Pick a profile for {other}."
+    )

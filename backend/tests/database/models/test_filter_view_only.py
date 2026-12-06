@@ -121,7 +121,7 @@ class TestViewOnlyFieldsRejectedOnProfiles:
     def test_profile_update_rejects_field(self):
         profile = trailerprofile_manager.create_trailerprofile(
             _profile_create(
-                [_filter("is_movie", FilterCondition.EQUALS, "true")]
+                [_filter("arr_monitored", FilterCondition.EQUALS, "true")]
             )
         )
         create = TrailerProfileCreate.model_validate(
@@ -145,13 +145,13 @@ class TestViewOnlyFieldsRejectedOnProfiles:
         profile = trailerprofile_manager.create_trailerprofile(
             _profile_create(
                 [
-                    _filter("is_movie", FilterCondition.EQUALS, "true"),
+                    _filter("arr_monitored", FilterCondition.EQUALS, "true"),
                     _filter("year", FilterCondition.GREATER_THAN, "2000"),
                 ]
             )
         )
         fields = {f.filter_by for f in profile.customfilter.filters}
-        assert {"is_movie", "year"} <= fields
+        assert {"arr_monitored", "year"} <= fields
 
     def test_profile_still_accepts_has_file(self):
         """has_file/has_folder predate this rule and stay available to
@@ -230,7 +230,7 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
     def test_a_home_type_does_not_skip_the_check_on_update(self):
         profile = trailerprofile_manager.create_trailerprofile(
             _profile_create(
-                [_filter("is_movie", FilterCondition.EQUALS, "true")]
+                [_filter("arr_monitored", FilterCondition.EQUALS, "true")]
             )
         )
         create = TrailerProfileCreate.model_validate(
@@ -252,7 +252,7 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
 
     def test_a_created_profile_is_stored_as_a_profile_filter(self):
         create = _profile_create(
-            [_filter("is_movie", FilterCondition.EQUALS, "true")]
+            [_filter("arr_monitored", FilterCondition.EQUALS, "true")]
         )
         create.customfilter.filter_type = FilterType.HOME
         profile = trailerprofile_manager.create_trailerprofile(create)
@@ -263,7 +263,7 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
         to HOME, and then accepted tags and download fields."""
         profile = trailerprofile_manager.create_trailerprofile(
             _profile_create(
-                [_filter("is_movie", FilterCondition.EQUALS, "true")]
+                [_filter("arr_monitored", FilterCondition.EQUALS, "true")]
             )
         )
         update = CustomFilterCreate.model_validate(
@@ -279,3 +279,27 @@ class TestAProfileFilterIsAlwaysAProfileFilter:
             customfilter_manager.update_customfilter(
                 profile.customfilter.id, update
             )
+
+
+class TestIsMovieIsAViewFieldOnly:
+    """Phase 10: the kind of a profile (`for_movies`) replaced the
+    `is_movie` condition in a profile filter. A view keeps it."""
+
+    def test_a_profile_filter_rejects_is_movie(self):
+        with pytest.raises(ValueError) as exc:
+            trailerprofile_manager.create_trailerprofile(
+                _profile_create(
+                    [_filter("is_movie", FilterCondition.EQUALS, "true")]
+                )
+            )
+        assert "Movies or Series" in str(exc.value)
+
+    def test_a_view_filter_accepts_is_movie(self):
+        created = customfilter_manager.create_customfilter(
+            CustomFilterCreate(
+                filter_name=_name("View"),
+                filter_type=FilterType.HOME,
+                filters=[_filter("is_movie", FilterCondition.EQUALS, "true")],
+            )
+        )
+        assert created.filters[0].filter_by == "is_movie"
