@@ -62,8 +62,9 @@ def can_claim(
 
     The file must be of the type of the profile (Phase 9, wargame W4).
     A file in a season folder is a season video, so a profile that wants
-    one video for the whole show never takes it (Phase 10, refresh note
-    R4). No profile takes it until season units exist.\n
+    one video for the whole show never takes it, and a per-season profile
+    takes only such files (Phase 10, refresh note R4). Which season unit
+    the file fills is the caller's check.\n
     Args:
         profile (TrailerProfileRead): The profile.
         video_type (str): The type of the file.
@@ -73,6 +74,8 @@ def can_claim(
     """
     if profile.video_type != video_type:
         return False
+    if profile.per_season:
+        return season_number is not None
     return season_number is None
 
 

@@ -21,6 +21,7 @@ from database.models.downloadattempt import (
     DownloadAttemptRead,
     is_eligible,
     next_eligible_at,
+    unit_key,
 )
 from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead
@@ -29,6 +30,7 @@ from exceptions import ItemNotFoundError
 from services.profiles import find_matching_profiles
 from services.trailers.resolver import upgrade_enabled
 from services.satisfaction import (
+    ProfileSatisfaction,
     SatisfactionResult,
     UpgradeState,
     evaluate_satisfaction,
@@ -70,13 +72,15 @@ class MediaPendingView(BaseModel):
 
 
 class PendingSummaryItem(BaseModel):
-    """One (media, profile) pair the download task would act on."""
+    """One (media, profile, season) unit the download task would act on."""
 
     media_id: int
     title: str
     is_movie: bool
     profile_id: int
     profile_name: str
+    # The season of the unit, for a per-season profile (Phase 10).
+    season: int | None = None
     reason: str  # "pending" | "backoff"
     # A profile that waits for TMDB (W3: no known video suits it, and it
     # cannot search) is not in the list: the download task does not act
@@ -117,20 +121,38 @@ def read_known_videos(
     return video_manager.read_candidates_by_media()
 
 
+def _first_details(
+    details: list[ProfileSatisfaction],
+) -> dict[int, ProfileSatisfaction]:
+    """One detail per profile: its first unsatisfied unit, else its first
+    unit. A profile that is not per-season has one unit."""
+    first: dict[int, ProfileSatisfaction] = {}
+    for detail in details:
+        current = first.get(detail.profile_id)
+        if current is None or (current.satisfied and not detail.satisfied):
+            first[detail.profile_id] = detail
+    return first
+
+
 def compute_media_pending(
     media: MediaRead,
     all_profiles: list[TrailerProfileRead],
-    attempts: dict[int, DownloadAttemptRead] | None = None,
+    attempts: dict[tuple[int, str], DownloadAttemptRead] | None = None,
 ) -> MediaPendingView:
     """Build the per-profile matrix for one media item.
 
     Every profile gets a row (the matrix shows non-matching and disabled
     profiles too); engine truth (satisfied/pending) comes from the same
-    evaluate_satisfaction call the download task makes.
+    evaluate_satisfaction call the download task makes. `attempts` is
+    keyed by (profile id, unit).
+
+    A per-season profile has one row, which shows its first unsatisfied
+    season. The rows of the seasons come in step 7 of Phase 10.
     """
     if attempts is None:
         attempts = {
-            a.profile_id: a for a in attempt_manager.read_for_media(media.id)
+            (a.profile_id, a.unit): a
+            for a in attempt_manager.read_for_media(media.id)
         }
     enabled_profiles = [p for p in all_profiles if p.enabled]
 
@@ -142,7 +164,7 @@ def compute_media_pending(
     if needs_videos(matching_enabled):
         videos = video_manager.read_candidates(media.id, video_type=None)
     result = evaluate_satisfaction(media, matching_enabled, videos)
-    details_by_id = {d.profile_id: d for d in result.details}
+    details_by_id = _first_details(result.details)
     unsatisfied_ids = {p.id for p in result.unsatisfied}
 
     # Downloads owned outside the engine run (disabled/non-matching
@@ -157,7 +179,9 @@ def compute_media_pending(
         detail = details_by_id.get(profile.id)
         upgrade = False
         upgrade_state = None
+        unit = unit_key(None)
         if detail is not None:
+            unit = unit_key(detail.season)
             satisfied = detail.satisfied
             satisfied_by = detail.satisfied_by
             satisfied_via = detail.via
@@ -168,7 +192,7 @@ def compute_media_pending(
             satisfied = satisfied_by is not None
             satisfied_via = "own_download" if satisfied else None
         pending = profile.id in unsatisfied_ids
-        attempt = attempts.get(profile.id)
+        attempt = attempts.get((profile.id, unit))  # type: ignore[arg-type]
         backing_off = (
             pending and attempt is not None and not is_eligible(attempt)
         )
@@ -221,24 +245,25 @@ def compute_library_pending(
         # One query for every attempt row — the loop below must not issue
         # per-media attempt queries (W8: interactive on 1,700+ items).
         attempts_by_key = {
-            (a.media_id, a.profile_id): a for a in attempt_manager.read_all()
+            (a.media_id, a.profile_id, a.unit): a
+            for a in attempt_manager.read_all()
         }
         for media, result in _evaluate_library(enabled_profiles):
-            # A profile that waits for TMDB is not work: the download task
+            # A unit that waits for TMDB is not work: the download task
             # skips it without an attempt, so it is not counted either.
-            waiting = {
-                d.profile_id
-                for d in result.details
-                if d.awaiting_tmdb and not d.satisfied
-            }
-            to_act = [p for p in result.unsatisfied if p.id not in waiting]
+            details = {(d.profile_id, d.season): d for d in result.details}
+            to_act = [
+                u for u in result.units if not details[u.key].awaiting_tmdb
+            ]
             if not to_act:
                 continue
             pending_media_ids.add(media.id)
-            upgrades = {d.profile_id for d in result.details if d.upgrade}
-            states = {d.profile_id: d.upgrade_state for d in result.details}
-            for profile in to_act:
-                attempt = attempts_by_key.get((media.id, profile.id))
+            for unit in to_act:
+                profile = unit.profile
+                detail = details[unit.key]
+                attempt = attempts_by_key.get(
+                    (media.id, profile.id, unit.unit)  # type: ignore[arg-type]
+                )
                 eligible = is_eligible(attempt)
                 if eligible:
                     pending_pairs += 1
@@ -251,9 +276,10 @@ def compute_library_pending(
                         is_movie=media.is_movie,
                         profile_id=profile.id,
                         profile_name=_profile_name(profile),
+                        season=unit.season,
                         reason="pending" if eligible else "backoff",
-                        upgrade=profile.id in upgrades,
-                        upgrade_state=states.get(profile.id),
+                        upgrade=detail.upgrade,
+                        upgrade_state=detail.upgrade_state,
                         next_eligible_at=(
                             next_eligible_at(attempt) if attempt else None
                         ),
@@ -302,13 +328,15 @@ FAILING_MIN_ATTEMPTS = 2
 
 
 class FailingDownload(BaseModel):
-    """One (media, profile) pair whose downloads keep failing."""
+    """One (media, profile, season) unit whose downloads keep failing."""
 
     media_id: int
     title: str
     is_movie: bool
     profile_id: int
     profile_name: str
+    # The season of the unit, for a per-season profile (Phase 10).
+    season: int | None = None
     attempt_count: int
     # The reason of the last failure, with the fix when Trailarr knows it.
     last_error: str | None
@@ -360,12 +388,17 @@ def compute_failing_downloads() -> list[FailingDownload]:
         if needs_videos(matching):
             videos = video_manager.read_candidates(media.id, video_type=None)
         result = evaluate_satisfaction(media, matching, videos)
-        unsatisfied = {p.id: p for p in result.unsatisfied}
-        upgrades = {d.profile_id for d in result.details if d.upgrade}
+        units = {(u.profile.id, u.unit): u for u in result.units}
+        upgrades = {
+            (d.profile_id, unit_key(d.season))
+            for d in result.details
+            if d.upgrade
+        }
         for attempt in media_attempts:
-            profile = unsatisfied.get(attempt.profile_id)
-            if profile is None:
+            unit = units.get((attempt.profile_id, attempt.unit))
+            if unit is None:
                 continue
+            profile = unit.profile
             failing.append(
                 FailingDownload(
                     media_id=media.id,
@@ -373,13 +406,16 @@ def compute_failing_downloads() -> list[FailingDownload]:
                     is_movie=media.is_movie,
                     profile_id=attempt.profile_id,
                     profile_name=_profile_name(profile),
+                    season=unit.season,
                     attempt_count=attempt.attempt_count,
                     last_error=attempt.last_error,
                     next_eligible_at=next_eligible_at(attempt),
-                    upgrade=attempt.profile_id in upgrades,
+                    upgrade=(attempt.profile_id, attempt.unit) in upgrades,
                 )
             )
-    failing.sort(key=lambda f: (f.title.lower(), f.profile_name.lower()))
+    failing.sort(
+        key=lambda f: (f.title.lower(), f.profile_name.lower(), f.season or 0)
+    )
     return failing
 
 

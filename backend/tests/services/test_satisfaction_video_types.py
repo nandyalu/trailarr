@@ -41,6 +41,7 @@ def _profile(
         id=profile_id,
         priority=priority,
         upgrade_to_tmdb=False,
+        per_season=False,
         video_type=video_type,
     )
 

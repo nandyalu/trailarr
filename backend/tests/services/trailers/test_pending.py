@@ -41,6 +41,7 @@ def make_profile(
         id=profile_id,
         priority=priority,
         for_movies=True,
+        per_season=False,
         enabled=enabled,
         upgrade_to_tmdb=False,
         replace_unknown_videos=False,
@@ -76,11 +77,12 @@ def make_attempt(
     attempt_count: int = 1,
     hours_ago: int = 0,
     last_error: str | None = "boom",
+    unit: str = "default",
 ) -> SimpleNamespace:
     return SimpleNamespace(
         media_id=media_id,
         profile_id=profile_id,
-        season_number=None,
+        unit=unit,
         attempt_count=attempt_count,
         last_attempt_at=NOW - timedelta(hours=hours_ago),
         last_error=last_error,
@@ -116,7 +118,7 @@ class TestComputeMediaPending:
         p1 = make_profile(1)
         media = make_media([])
         attempt = make_attempt(profile_id=1, attempt_count=2, hours_ago=1)
-        view = compute_media_pending(media, [p1], attempts={1: attempt})
+        view = compute_media_pending(media, [p1], attempts={(1, "default"): attempt})
 
         row = view.profiles[0]
         assert row.pending is True
@@ -141,7 +143,7 @@ class TestComputeMediaPending:
         media = make_media([])
         # 1 attempt -> 1 day backoff; failed 50 hours ago -> eligible again
         attempt = make_attempt(profile_id=1, attempt_count=1, hours_ago=50)
-        view = compute_media_pending(media, [p1], attempts={1: attempt})
+        view = compute_media_pending(media, [p1], attempts={(1, "default"): attempt})
 
         row = view.profiles[0]
         assert row.pending is True

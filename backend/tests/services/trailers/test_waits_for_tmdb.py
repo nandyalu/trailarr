@@ -20,6 +20,7 @@ def _profile(profile_id: int, search_youtube: bool) -> SimpleNamespace:
         language="",
         upgrade_to_tmdb=False,
         replace_unknown_videos=False,
+        per_season=False,
         customfilter=SimpleNamespace(filter_name=f"Profile {profile_id}", filters=[]),
     )
 
@@ -54,7 +55,7 @@ class TestDownloadTask:
         ):
             _, to_download = await missing._read_current_eligible_profiles(1)
         read.assert_called_once_with(1, video_type=None)
-        assert [p.id for p in to_download] == [2]
+        assert [u.profile.id for u in to_download] == [2]
 
 
 class TestPendingView:

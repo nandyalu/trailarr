@@ -426,7 +426,10 @@ class TestDownloadsToReplace:
 
         media = MagicMock(id=1)
         profile = SimpleNamespace(
-            id=1, upgrade_to_tmdb=True, replace_unknown_videos=False
+            id=1,
+            upgrade_to_tmdb=True,
+            replace_unknown_videos=False,
+            per_season=False,
         )
         downloads = [
             SimpleNamespace(

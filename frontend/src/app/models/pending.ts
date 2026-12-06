@@ -52,6 +52,8 @@ export interface PendingSummaryItem {
   is_movie: boolean;
   profile_id: number;
   profile_name: string;
+  /** The season of the unit, for a per-season profile (Phase 10). */
+  season?: number | null;
   /** `awaiting_tmdb`: the profile cannot search and no known video suits it, so it waits for TMDB (Phase 9, W3). */
   reason: 'pending' | 'backoff' | 'awaiting_tmdb';
   /** The trailer is on disk, and the download replaces it with a TMDB one. */
@@ -88,6 +90,8 @@ export interface FailingDownload {
   is_movie: boolean;
   profile_id: number;
   profile_name: string;
+  /** The season of the unit, for a per-season profile (Phase 10). */
+  season?: number | null;
   attempt_count: number;
   /** The reason of the last failure, with the fix when Trailarr knows it. */
   last_error: string | null;

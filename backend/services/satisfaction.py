@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from database.models.download import is_unknown_video
+from database.models.downloadattempt import unit_key
 from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead
 from database.models.trailerprofile import TrailerProfileRead
@@ -46,12 +47,15 @@ UpgradeState = Literal[
 
 @dataclass
 class ProfileSatisfaction:
-    """Per-profile explanation of the satisfaction decision (Phase 3).
+    """Per-unit explanation of the satisfaction decision (Phase 3).
 
     Built inside the SAME loop as the decision itself, so the pending
     endpoint / details matrix can never disagree with the download task.
     `via` is one of "own_download", "claim" when satisfied; None when the
-    profile is unsatisfied (pending).
+    unit is unsatisfied (pending).
+
+    `season` is the season of the unit for a per-season profile, and None
+    for the one unit of any other profile (Phase 10).
 
     `upgrade` is True when the profile is unsatisfied only because its
     trailer is not a TMDB trailer and TMDB lists one. `awaiting_tmdb` is
@@ -68,24 +72,78 @@ class ProfileSatisfaction:
     upgrade: bool = False
     awaiting_tmdb: bool = False
     upgrade_state: UpgradeState | None = None
+    season: int | None = None
+
+
+@dataclass(eq=False)
+class ProfileUnit:
+    """One video that a profile wants for a media item (Phase 10).
+
+    A profile wants one video, the unit with `season=None`. A per-season
+    profile wants one video for each season of a series, from season 1
+    to the season count of the show.
+    """
+
+    profile: TrailerProfileRead
+    season: int | None = None
+
+    @property
+    def key(self) -> tuple[int, int | None]:
+        """(profile id, season): the unit in a set or a dict key."""
+        return (self.profile.id, self.season)  # type: ignore[return-value]
+
+    @property
+    def unit(self) -> str:
+        """The `unit` value of the attempt row of this unit."""
+        return unit_key(self.season)
 
 
 @dataclass
 class SatisfactionResult:
     """Outcome of evaluating which matching profiles still need a download.
 
-    - `unsatisfied`: matching profiles with no active download of their own
-      (priority order) — the profiles the download task should act on.
+    - `unsatisfied`: matching profiles with at least one unit that has no
+      active download (priority order).
+    - `units`: the unsatisfied units, in the same order — what the download
+      task acts on. A profile that is not per-season has one unit.
     - `claims`: (download_id, profile_id) pairs where an unattributed active
       download should be attributed to a matching profile instead of
       downloading again. The caller persists these.
-    - `details`: one ProfileSatisfaction per matching profile (Phase 3) —
-      the explanation feed for the pending endpoint.
+    - `details`: one ProfileSatisfaction per unit of each matching profile
+      (Phase 3) — the explanation feed for the pending endpoint.
     """
 
     unsatisfied: list[TrailerProfileRead] = field(default_factory=list)
+    units: list[ProfileUnit] = field(default_factory=list)
     claims: list[tuple[int, int]] = field(default_factory=list)
     details: list[ProfileSatisfaction] = field(default_factory=list)
+
+
+def unit_seasons(
+    profile: TrailerProfileRead, media: MediaRead
+) -> list[int | None]:
+    """The seasons that a profile wants a video for (Phase 10).
+
+    `[None]` for a profile that is not per-season: one video for the movie
+    or the show. A per-season profile wants seasons 1 to the season count;
+    season 0 (specials) is not a unit (wargame W3), and a show with no
+    season yet has no unit (W4).
+    """
+    if not profile.per_season or media.is_movie:
+        return [None]
+    return list(range(1, (media.season_count or 0) + 1))
+
+
+def _videos_for_season(
+    videos: list[MediaVideoRead] | None, season: int | None
+) -> list[MediaVideoRead] | None:
+    """The known videos of one unit: a season video for a season unit, a
+    video of the whole movie or show for the other units."""
+    if videos is None:
+        return None
+    # The video rows get a season in step 5 of Phase 10. Until then every
+    # known video is a video of the whole movie or show.
+    return [v for v in videos if getattr(v, "season", None) == season]
 
 
 def evaluate_satisfaction(
@@ -93,15 +151,17 @@ def evaluate_satisfaction(
     matching_profiles: list[TrailerProfileRead],
     videos: list[MediaVideoRead] | None = None,
 ) -> SatisfactionResult:
-    """THE Phase-2 rule: a profile is satisfied iff an active
-    (file_exists=True) download exists with its profile_id, or an
-    unattributed active download of its video type can be claimed for it.
-    Downloads — not any stored flag — decide what still needs downloading.
+    """THE Phase-2 rule: a unit is satisfied iff an active
+    (file_exists=True) download exists with its profile_id (and, for a
+    season unit, its season), or an unattributed active download of its
+    video type and season can be claimed for it. Downloads — not any
+    stored flag — decide what still needs downloading.
 
     Phase 4 removed the legacy stop-monitoring carve-out: satisfaction is
     purely per-profile ownership now. Users with multiple profiles matching
     the same media get one download per profile — exactly what overlapping
-    profiles configure.
+    profiles configure. Phase 10 makes that one download per unit: a
+    per-season profile has one unit per season.
 
     A profile with `Upgrade To TMDB` on is satisfied only when one
     of its downloads is a video that the upgrade accepts, or when there is
@@ -112,16 +172,10 @@ def evaluate_satisfaction(
     Pure function: no I/O, no writes. `media.downloads` must be loaded.
     """
     active = [d for d in media.downloads if d.file_exists]
-
     # Phase 9: a profile owns its downloads by id, whatever their type: a
     # download takes the type of its profile, and changes with it. A
     # claim is different: an unattributed file can only satisfy a profile
     # of its own type. A featurette on disk never counts as the trailer.
-    used_profile_ids = {d.profile_id for d in active if d.profile_id}
-    own_download_ids = {}
-    for download in active:
-        if download.profile_id and download.profile_id not in own_download_ids:
-            own_download_ids[download.profile_id] = download.id
     unattributed = sorted(
         (d for d in active if d.profile_id == 0),
         key=lambda d: d.added_at,
@@ -129,47 +183,59 @@ def evaluate_satisfaction(
 
     result = SatisfactionResult()
     for profile in sorted(matching_profiles, key=lambda p: p.priority):
-        if profile.id in used_profile_ids:
-            # satisfied by its own download
-            owned = [d for d in active if d.profile_id == profile.id]
-            detail = ProfileSatisfaction(
-                profile_id=profile.id,
-                satisfied=True,
-                satisfied_by=own_download_ids.get(profile.id),
-                via="own_download",
-            )
-            _check_upgrade(detail, profile, owned, videos)
-            _add(result, profile, detail)
-            continue
-        claimable = next(
-            (
+        per_season = profile.per_season
+        for season in unit_seasons(profile, media):
+            # The one unit of a profile is satisfied by any download it
+            # owns, as before Phase 10. A season unit needs a download
+            # of its season.
+            owned = [
                 d
-                for d in unattributed
-                if can_claim(profile, d.video_type, d.season_number)
-            ),
-            None,
-        )
-        if claimable is not None:
-            # satisfied by claiming an existing file. The claim stands
-            # even when the file is then upgraded: it is the file of
-            # this profile either way.
-            claimed = claimable
-            unattributed.remove(claimed)
-            result.claims.append((claimed.id, profile.id))
-            used_profile_ids.add(profile.id)
-            detail = ProfileSatisfaction(
-                profile_id=profile.id,
-                satisfied=True,
-                satisfied_by=claimed.id,
-                via="claim",
+                for d in active
+                if d.profile_id == profile.id
+                and (not per_season or d.season_number == season)
+            ]
+            unit_videos = _videos_for_season(videos, season)
+            if owned:
+                detail = ProfileSatisfaction(
+                    profile_id=profile.id,
+                    satisfied=True,
+                    satisfied_by=owned[0].id,
+                    via="own_download",
+                    season=season,
+                )
+                _check_upgrade(detail, profile, owned, unit_videos)
+                _add(result, profile, detail)
+                continue
+            claimable = next(
+                (
+                    d
+                    for d in unattributed
+                    if can_claim(profile, d.video_type, d.season_number)
+                    and d.season_number == season
+                ),
+                None,
             )
-            _check_upgrade(detail, profile, [claimed], videos)
+            if claimable is not None:
+                # satisfied by claiming an existing file. The claim
+                # stands even when the file is then upgraded: it is the
+                # file of this profile either way.
+                unattributed.remove(claimable)
+                result.claims.append((claimable.id, profile.id))
+                detail = ProfileSatisfaction(
+                    profile_id=profile.id,
+                    satisfied=True,
+                    satisfied_by=claimable.id,
+                    via="claim",
+                    season=season,
+                )
+                _check_upgrade(detail, profile, [claimable], unit_videos)
+                _add(result, profile, detail)
+                continue
+            detail = ProfileSatisfaction(
+                profile_id=profile.id, satisfied=False, season=season
+            )
+            _check_waits_for_tmdb(detail, profile, unit_videos)
             _add(result, profile, detail)
-            continue
-        detail = ProfileSatisfaction(profile_id=profile.id, satisfied=False)
-        _check_waits_for_tmdb(detail, profile, videos)
-        result.unsatisfied.append(profile)
-        result.details.append(detail)
     return result
 
 
@@ -257,7 +323,11 @@ def _add(
     profile: TrailerProfileRead,
     detail: ProfileSatisfaction,
 ) -> None:
-    """Record a detail, and the profile as unsatisfied when it is."""
+    """Record a detail, and its unit as unsatisfied when it is. A profile
+    is in `unsatisfied` once, with its first unsatisfied unit."""
     result.details.append(detail)
-    if not detail.satisfied:
+    if detail.satisfied:
+        return
+    result.units.append(ProfileUnit(profile, detail.season))
+    if not any(p is profile for p in result.unsatisfied):
         result.unsatisfied.append(profile)

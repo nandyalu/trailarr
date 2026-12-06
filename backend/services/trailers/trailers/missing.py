@@ -35,7 +35,11 @@ from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import video_type_label
 from services.profiles import find_matching_profiles
-from services.satisfaction import evaluate_satisfaction, needs_videos
+from services.satisfaction import (
+    ProfileUnit,
+    evaluate_satisfaction,
+    needs_videos,
+)
 from services.trailers.trailers.pending import read_known_videos
 from services.trailers import trailer as trailer_downloader
 from services.tmdb.refresh import TMDBRefresher
@@ -54,10 +58,12 @@ logger = ModuleLogger("TrailerDownloadTasks")
 
 @dataclass(frozen=True)
 class _WorkItem:
-    """Identify media and the profile pairs proposed by one sweep."""
+    """Identify media and the units proposed by one sweep. A unit key is
+    (profile id, season); the season is None for a profile that is not
+    per-season."""
 
     media_id: int
-    profile_ids: frozenset[int]
+    unit_keys: frozenset[tuple[int, int | None]]
 
 
 def _is_valid_media(
@@ -202,36 +208,38 @@ def _apply_claims(
 
 def _filter_backoff_eligible(
     media: MediaRead,
-    unsatisfied: list[TrailerProfileRead],
-    attempts: dict[int, DownloadAttemptRead] | None = None,
-) -> list[TrailerProfileRead]:
-    """Drop profiles whose (media, profile) key is still backing off after
-    previous failed download attempts."""
-    if not unsatisfied:
+    units: list[ProfileUnit],
+    attempts: dict[tuple[int, str], DownloadAttemptRead] | None = None,
+) -> list[ProfileUnit]:
+    """Drop the units whose (media, profile, unit) key is still backing off
+    after previous failed download attempts. `attempts` is keyed by
+    (profile id, unit)."""
+    if not units:
         return []
     if attempts is None:
         attempts = {
-            a.profile_id: a for a in attempt_manager.read_for_media(media.id)
+            (a.profile_id, a.unit): a
+            for a in attempt_manager.read_for_media(media.id)
         }
-    eligible: list[TrailerProfileRead] = []
-    for profile in unsatisfied:
-        attempt = attempts.get(profile.id)
+    eligible: list[ProfileUnit] = []
+    for unit in units:
+        attempt = attempts.get((unit.profile.id, unit.unit))  # type: ignore[arg-type]
         if is_eligible(attempt):
-            eligible.append(profile)
+            eligible.append(unit)
         else:
             assert attempt is not None
             logger.debug(
                 f"Trailarr waits before it tries '{media.title}' again with the"
-                f" profile {profile.id}. {attempt.attempt_count} attempts have"
-                f" failed. The next attempt is at"
-                f" {next_eligible_at(attempt)}.",
+                f" profile {unit.profile.id} ({unit.unit})."
+                f" {attempt.attempt_count} attempts have failed. The next"
+                f" attempt is at {next_eligible_at(attempt)}.",
                 **logger.media(media.id),
             )
     return eligible
 
 
 def _build_work_list(
-    attempted_pairs: set[tuple[int, int]],
+    attempted_units: set[tuple[int, int, int | None]],
     enabled_profiles: list[TrailerProfileRead],
     profiles_by_id: dict[int, TrailerProfileRead],
     stop_event: threading.Event | None = None,
@@ -241,7 +249,7 @@ def _build_work_list(
     The scan walks every monitored row, so it checks the stop event as it
     goes — a run cancelled here must not wait for a whole library."""
     attempts_by_key = {
-        (attempt.media_id, attempt.profile_id): attempt
+        (attempt.media_id, attempt.profile_id, attempt.unit): attempt
         for attempt in attempt_manager.read_all()
     }
     videos_needed = needs_videos(enabled_profiles)
@@ -278,22 +286,24 @@ def _build_work_list(
                         **logger.media(media.id),
                     )
             attempts = {
-                profile.id: attempts_by_key[(media.id, profile.id)]
-                for profile in result.unsatisfied
-                if profile.id is not None
-                and (media.id, profile.id) in attempts_by_key
+                (unit.profile.id, unit.unit): attempts_by_key[
+                    (media.id, unit.profile.id, unit.unit)
+                ]
+                for unit in result.units
+                if unit.profile.id is not None
+                and (media.id, unit.profile.id, unit.unit) in attempts_by_key
             }
-            eligible_profiles = _filter_backoff_eligible(
-                media, result.unsatisfied, attempts
+            eligible_units = _filter_backoff_eligible(
+                media, result.units, attempts  # type: ignore[arg-type]
             )
-            profile_ids = frozenset(
-                profile.id
-                for profile in eligible_profiles
-                if profile.id is not None
-                and (media.id, profile.id) not in attempted_pairs
+            unit_keys = frozenset(
+                unit.key
+                for unit in eligible_units
+                if unit.profile.id is not None
+                and (media.id, *unit.key) not in attempted_units
             )
-            if profile_ids:
-                work_items.append(_WorkItem(media.id, profile_ids))
+            if unit_keys:
+                work_items.append(_WorkItem(media.id, unit_keys))
 
     return work_items, scanned_media
 
@@ -301,8 +311,11 @@ def _build_work_list(
 async def _read_current_eligible_profiles(
     media_id: int,
     refresher: TMDBRefresher | None = None,
-) -> tuple[MediaRead, list[TrailerProfileRead]]:
+) -> tuple[MediaRead, list[ProfileUnit]]:
     """Re-read media and profiles before deciding what to download.
+
+    Returns the media item and its units that are unsatisfied, not waiting
+    for TMDB, and not backing off.
 
     Args:
         media_id (int): The media item.
@@ -359,18 +372,20 @@ async def _read_current_eligible_profiles(
             )
     # W3: a profile that cannot search and has no known video of its type
     # waits for TMDB. It is not attempted, so it never fails or backs off.
-    waiting = {d.profile_id for d in result.details if d.awaiting_tmdb}
+    waiting = {
+        (d.profile_id, d.season) for d in result.details if d.awaiting_tmdb
+    }
     unsatisfied = []
-    for profile in result.unsatisfied:
-        if profile.id in waiting:
+    for unit in result.units:
+        if unit.key in waiting:
             logger.info(
-                f"The profile '{profile.customfilter.filter_name}' waits for"
-                f" TMDB to list a video for '{media.title}'. Search YouTube"
-                " is off for it, so Trailarr does not search.",
+                f"The profile '{unit.profile.customfilter.filter_name}' waits"
+                f" for TMDB to list a video for '{media.title}'. Search"
+                " YouTube is off for it, so Trailarr does not search.",
                 **logger.media(media.id),
             )
             continue
-        unsatisfied.append(profile)
+        unsatisfied.append(unit)
     return media, _filter_backoff_eligible(media, unsatisfied)
 
 
@@ -481,7 +496,8 @@ async def download_missing_trailers(
     attempted_downloads = 0
     successful_downloads = 0
     skipped_items = 0
-    attempted_pairs: set[tuple[int, int]] = set()
+    # (media id, profile id, season) of each unit that this run proposed.
+    attempted_units: set[tuple[int, int, int | None]] = set()
 
     while True:
         if stop_event and stop_event.is_set():
@@ -516,7 +532,7 @@ async def download_missing_trailers(
             p.id: p for p in trailer_profiles if p.id is not None
         }
         work_items, sweep_scanned = _build_work_list(
-            attempted_pairs,
+            attempted_units,
             enabled_profiles,
             profiles_by_id,
             stop_event=stop_event,
@@ -539,20 +555,18 @@ async def download_missing_trailers(
                 )
                 return
 
-            proposed_pairs = {
-                (work_item.media_id, profile_id)
-                for profile_id in work_item.profile_ids
-            }
-            attempted_pairs.update(proposed_pairs)
+            attempted_units.update(
+                (work_item.media_id, *key) for key in work_item.unit_keys
+            )
 
             try:
-                media, current_profiles = (
+                media, current_units = (
                     await _read_current_eligible_profiles(
                         work_item.media_id, refresher
                     )
                 )
             except ItemNotFoundError:
-                skipped_items += len(work_item.profile_ids)
+                skipped_items += len(work_item.unit_keys)
                 logger.info(
                     "Trailarr skipped a media item. It is no longer in the"
                     " database.",
@@ -563,7 +577,7 @@ async def download_missing_trailers(
                 # The job was cancelled. Let it reach the scheduler.
                 raise
             except Exception:
-                skipped_items += len(work_item.profile_ids)
+                skipped_items += len(work_item.unit_keys)
                 logger.exception(
                     "Trailarr could not re-check a media item before its"
                     " download.",
@@ -571,38 +585,34 @@ async def download_missing_trailers(
                 )
                 continue
 
-            current_profile_ids = {
-                profile.id
-                for profile in current_profiles
-                if profile.id is not None
+            current_keys = {
+                unit.key
+                for unit in current_units
+                if unit.profile.id is not None
             }
-            skipped_items += len(
-                work_item.profile_ids.difference(current_profile_ids)
-            )
-            profiles_to_process = [
-                profile
-                for profile in current_profiles
-                if profile.id is not None
+            skipped_items += len(work_item.unit_keys.difference(current_keys))
+            units_to_process = [
+                unit
+                for unit in current_units
+                if unit.profile.id is not None
                 and (
-                    profile.id in work_item.profile_ids
-                    or (media.id, profile.id) not in attempted_pairs
+                    unit.key in work_item.unit_keys
+                    or (media.id, *unit.key) not in attempted_units
                 )
             ]
-            attempted_pairs.update(
-                (media.id, profile.id)
-                for profile in profiles_to_process
-                if profile.id is not None
+            attempted_units.update(
+                (media.id, *unit.key) for unit in units_to_process
             )
-            if not profiles_to_process:
+            if not units_to_process:
                 continue
 
-            # One call for the whole media item, with every profile it still
-            # needs. Calling once per profile would re-run the folder and
-            # storage checks — and their skip events — once per profile.
+            # One call for the whole media item, with every unit it still
+            # needs. Calling once per unit would re-run the folder and
+            # storage checks — and their skip events — once per unit.
             try:
                 downloads, skips, attempts = await _process_single_media_item(
                     media,
-                    profiles_to_process,
+                    units_to_process,
                     attempted_downloads,
                     stop_event=stop_event,
                     refresher=refresher,
@@ -629,16 +639,16 @@ async def download_missing_trailers(
 
 async def _process_single_media_item(
     media: MediaRead,
-    profiles: list[TrailerProfileRead],
+    units: list[ProfileUnit],
     total_processed: int = 0,
     stop_event: threading.Event | None = None,
     refresher: TMDBRefresher | None = None,
 ) -> tuple[int, int, int]:
     """Download trailers for a media item's unsatisfied, backoff-eligible
-    profiles. Successes clear the attempt record; hard failures record one.
+    units. Successes clear the attempt record; hard failures record one.
 
     Returns the number of successful downloads, the number of skipped
-    profiles, and the number of profiles a download was really attempted
+    units, and the number of units a download was really attempted
     for. Only that last count advances the delay ladder — a validation skip
     never reaches the network, so it must not push the next real download
     further away."""
@@ -657,7 +667,8 @@ async def _process_single_media_item(
     if refresher is not None:
         await refresh_videos_if_stale(media, refresher)
 
-    for profile in profiles:
+    for unit in units:
+        profile = unit.profile
         if stop_event and stop_event.is_set():
             logger.info(
                 "Trailarr stopped work on this media item. A stop was requested."
@@ -675,6 +686,8 @@ async def _process_single_media_item(
 
         _profile_name = profile.customfilter.filter_name
         _type_label = video_type_label(profile.video_type).lower()
+        if unit.season is not None:
+            _type_label += f" of season {unit.season}"
         download_attempted = False
         try:
             logger.info(
@@ -687,7 +700,8 @@ async def _process_single_media_item(
                 profile,
                 profile.retry_count,
                 stop_event=stop_event,
-                replace=_downloads_to_replace(media, profile),
+                replace=_downloads_to_replace(media, profile, unit.season),
+                season=unit.season,
             )
             if download_successful:
                 download_attempted = True
@@ -705,6 +719,7 @@ async def _process_single_media_item(
                 media.id,
                 profile.id,
                 error_text(e),
+                unit=unit.unit,
                 # The candidate that this attempt used. `download_trailer`
                 # puts it on the error it raises, and the resolver puts it
                 # last on the next run so a video that YouTube no longer
@@ -732,7 +747,7 @@ async def _process_single_media_item(
                     total_processed, logger, stop_event=stop_event
                 )
 
-    _profile_count = len(profiles)
+    _profile_count = len(units)
     _msg = f"Trailarr finished the work on '{media.title}'."
     _msg += f" Downloads: {successful_downloads}/{_profile_count}"
     _msg += f", Skipped: {skipped_items}/{_profile_count}"
@@ -741,9 +756,12 @@ async def _process_single_media_item(
 
 
 def _downloads_to_replace(
-    media: MediaRead, profile: TrailerProfileRead
+    media: MediaRead,
+    profile: TrailerProfileRead,
+    season: int | None = None,
 ) -> list[DownloadRead]:
-    """The trailers that an upgrade of this profile would replace.
+    """The trailers that an upgrade of this profile would replace. For a
+    season unit, only the downloads of that season.
 
     An unsatisfied profile that already has a trailer on disk is only
     unsatisfied because `Upgrade To TMDB` wants a better one. The
@@ -762,6 +780,10 @@ def _downloads_to_replace(
         for download in download_manager.read_by_media_id(media.id)
         if download.file_exists
         and download.profile_id == profile.id
+        and (
+            not profile.per_season
+            or download.season_number == season
+        )
         and (
             profile.replace_unknown_videos
             or not is_unknown_video(download.youtube_id)
