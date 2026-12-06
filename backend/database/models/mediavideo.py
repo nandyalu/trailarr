@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from pydantic import field_validator
-from sqlalchemy import Column, Enum as sa_Enum, UniqueConstraint
+from sqlalchemy import Column, Enum as sa_Enum, Index, text
 from sqlmodel import Field
 
 from database.models.base import AppSQLModel
@@ -71,8 +71,8 @@ class MediaVideoBase(AppSQLModel):
             index=True,
         )
     )
-    # NULL is the movie, or the series as a whole. A season number arrives
-    # with the season profiles of Phase 10.
+    # NULL is the movie, or the series as a whole. A number is a season of
+    # the series, for the per-season profiles of Phase 10.
     season: int | None = Field(default=None, index=True)
     video_type: str = Field(default=VIDEO_TYPE_TRAILER, index=True)
     # The order inside one (media, type, season) group. TMDB returns its
@@ -95,9 +95,16 @@ class MediaVideo(MediaVideoBase, table=True):
     👉Use :class:`MediaVideoRead` to read the data.👈
     """
 
+    # One row per video for each season of a media item (Phase 10, R2). A
+    # unique key treats two NULL seasons as different in SQLite, so the key
+    # reads the show (no season) as season -1.
     __table_args__ = (
-        UniqueConstraint(
-            "media_id", "video_id", name="uq_mediavideo_media_video"
+        Index(
+            "uq_mediavideo_media_season_video",
+            "media_id",
+            text("coalesce(season, -1)"),
+            "video_id",
+            unique=True,
         ),
     )
 

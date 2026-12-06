@@ -162,7 +162,9 @@ def compute_media_pending(
     matching_enabled = find_matching_profiles(media, enabled_profiles)
     videos = None
     if needs_videos(matching_enabled):
-        videos = video_manager.read_candidates(media.id, video_type=None)
+        videos = video_manager.read_candidates(
+            media.id, video_type=None, any_season=True
+        )
     result = evaluate_satisfaction(media, matching_enabled, videos)
     details_by_id = _first_details(result.details)
     unsatisfied_ids = {p.id for p in result.unsatisfied}
@@ -386,7 +388,9 @@ def compute_failing_downloads() -> list[FailingDownload]:
             continue
         videos = None
         if needs_videos(matching):
-            videos = video_manager.read_candidates(media.id, video_type=None)
+            videos = video_manager.read_candidates(
+                media.id, video_type=None, any_season=True
+            )
         result = evaluate_satisfaction(media, matching, videos)
         units = {(u.profile.id, u.unit): u for u in result.units}
         upgrades = {

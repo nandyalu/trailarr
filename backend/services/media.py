@@ -164,7 +164,9 @@ def add_video(
             keeps the TMDB row, so the TMDB badge of its download stays.
     """
     if any(
-        v.video_id == video_id and v.source == VideoSource.TMDB
+        v.video_id == video_id
+        and v.source == VideoSource.TMDB
+        and v.season is None
         for v in video_manager.read_for_media(media_id)
     ):
         raise VideoListedByTmdbError(video_id)

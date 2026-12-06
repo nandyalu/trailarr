@@ -54,7 +54,7 @@ class TestDownloadTask:
             ),
         ):
             _, to_download = await missing._read_current_eligible_profiles(1)
-        read.assert_called_once_with(1, video_type=None)
+        read.assert_called_once_with(1, video_type=None, any_season=True)
         assert [u.profile.id for u in to_download] == [2]
 
 
@@ -89,7 +89,7 @@ class TestTheStaleListIsRefreshedFirst:
             calls.append("refresh")
             return True
 
-        def read_candidates(media_id, video_type=None):
+        def read_candidates(media_id, video_type=None, any_season=False):
             calls.append("read")
             return []
 

@@ -87,7 +87,7 @@ class TestAVideoThatTmdbLists:
     def test_a_tmdb_video_is_refused_and_nothing_changes(self, managers):
         _, video_manager, event_manager = managers
         video_manager.read_for_media.return_value = [
-            MagicMock(video_id="tmdb1", source=VideoSource.TMDB)
+            MagicMock(video_id="tmdb1", source=VideoSource.TMDB, season=None)
         ]
 
         with pytest.raises(VideoListedByTmdbError):
@@ -99,8 +99,8 @@ class TestAVideoThatTmdbLists:
     def test_a_video_from_another_source_is_taken_over(self, managers):
         _, video_manager, _ = managers
         video_manager.read_for_media.return_value = [
-            MagicMock(video_id="arr1", source=VideoSource.ARR),
-            MagicMock(video_id="tmdb1", source=VideoSource.TMDB),
+            MagicMock(video_id="arr1", source=VideoSource.ARR, season=None),
+            MagicMock(video_id="tmdb1", source=VideoSource.TMDB, season=None),
         ]
 
         media_service.add_video(7, "arr1")

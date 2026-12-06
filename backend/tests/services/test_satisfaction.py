@@ -31,6 +31,7 @@ def make_profile(
     profile_id: int, priority: int = 100, video_type: str = "trailer"
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        search_youtube=True,
         id=profile_id,
         priority=priority,
         upgrade_to_tmdb=False,

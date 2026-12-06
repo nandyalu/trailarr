@@ -343,13 +343,16 @@ async def download_trailer(
     if replace:
         # An upgrade does not ask Plex: Plex has a trailer because
         # Trailarr put the old one there.
-        if not _upgrade_still_needed(media, profile, replace):
+        if not _upgrade_still_needed(media, profile, replace, season):
             return False
     # Skip download if Plex already has a trailer and profile says to.
     # Only a trailer profile asks: a featurette is not stopped by a
-    # trailer that Plex has.
-    elif is_trailer_type(profile.video_type) and await _check_plex_trailer(
-        media, profile
+    # trailer that Plex has. Plex says nothing about one season, so a
+    # season unit does not ask (Phase 10, R5).
+    elif (
+        season is None
+        and is_trailer_type(profile.video_type)
+        and await _check_plex_trailer(media, profile)
     ):
         logger.info(
             f"Plex already has a trailer for '{media.title}'. Trailarr does"
@@ -363,7 +366,11 @@ async def download_trailer(
     # as it is.
     if not video_id:
         video_id = trailer_search.get_video_id(
-            media, profile, exclude, upgrade_only=bool(replace)
+            media,
+            profile,
+            exclude,
+            upgrade_only=bool(replace),
+            season=season,
         )
 
     if not video_id:
@@ -583,6 +590,7 @@ def _upgrade_still_needed(
     media: MediaRead,
     profile: TrailerProfileRead,
     replace: list[DownloadRead],
+    season: int | None = None,
 ) -> bool:
     """Check the upgrade again, with the TMDB list as it is now.
 
@@ -591,7 +599,9 @@ def _upgrade_still_needed(
     is already on disk, or nothing at all. Either way the trailer stays.
     """
     kind = video_type_label(profile.video_type).lower()
-    candidates = video_manager.read_candidates(media.id, video_type=None)
+    candidates = video_manager.read_candidates(
+        media.id, video_type=None, season=season
+    )
     targets = resolver.upgrade_targets(candidates, profile)
     if not targets:
         logger.info(

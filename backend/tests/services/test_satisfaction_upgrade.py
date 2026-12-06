@@ -38,6 +38,7 @@ def make_profile(
     replace_unknown: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        search_youtube=True,
         id=profile_id,
         priority=100,
         upgrade_to_tmdb=upgrade,
@@ -53,6 +54,7 @@ def video(
     video_id: str, source: VideoSource = VideoSource.TMDB, language="en"
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        season=None,
         video_id=video_id,
         source=source,
         language=language,

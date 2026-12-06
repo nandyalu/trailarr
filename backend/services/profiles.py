@@ -79,6 +79,26 @@ def can_claim(
     return season_number is None
 
 
+def can_search(profile: TrailerProfileRead, season: int | None) -> bool:
+    """Whether a unit of the profile may search YouTube.
+
+    `Search YouTube` decides for the one unit of a profile. A search for a
+    season unit needs `{season_number}` in the search query: without it,
+    the query is the query of the show, and finds the show trailer
+    (Phase 10).\n
+    Args:
+        profile (TrailerProfileRead): The profile.
+        season (int | None): The season of the unit, or None.\n
+    Returns:
+        bool: True if the unit may search.
+    """
+    if not profile.search_youtube:
+        return False
+    if season is None:
+        return True
+    return "{season_number}" in (profile.search_query or "")
+
+
 def pick_profile_for_download(
     media: MediaRead,
     profiles: list[TrailerProfileRead],

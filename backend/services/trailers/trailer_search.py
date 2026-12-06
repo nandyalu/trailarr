@@ -16,11 +16,13 @@ from app_logger import ModuleLogger
 from config.settings import app_settings
 import database.manager.downloadattempt as attempt_manager
 import database.manager.mediavideo as video_manager
+from database.models.downloadattempt import unit_key
 from database.models.media import MediaRead
 from database.models.video_type import DEFAULT_VIDEO_TYPE, video_type_label
 from database.models.mediavideo import MediaVideoCreate, VideoSource
 from database.models.helpers import language_names
 from database.models.trailerprofile import TrailerProfileRead
+from services.profiles import can_search
 from services.trailers import resolver
 from services.trailers.cli import cli_to_api
 
@@ -30,6 +32,7 @@ logger = ModuleLogger("TrailersDownloader")
 def __replace_media_options(
     query: str,
     media: MediaRead,
+    season: int | None = None,
 ) -> str:
     if not query or not media:
         return query
@@ -41,6 +44,8 @@ def __replace_media_options(
         format_opts[key] = format_opts.get(key) or ""
     # Remove year from search query if 0
     format_opts["year"] = "" if media.year == 0 else media.year
+    # The season of a season unit. A unit with no season writes nothing.
+    format_opts["season_number"] = "" if season is None else season
     # Replace the media filename with the filename without extension
     _filename_wo_ext, _ = os.path.splitext(media.media_filename)
     format_opts["media_filename"] = _filename_wo_ext
@@ -185,9 +190,12 @@ def get_search_query(
     media: MediaRead,
     profile: TrailerProfileRead,
     search_length: int = 10,
+    season: int | None = None,
 ) -> str:
     # Construct search query with keywords for 5 search results
-    search_query = __replace_media_options(profile.search_query, media)
+    search_query = __replace_media_options(
+        profile.search_query, media, season
+    )
     # Add ytsearch5: prefix to search query
     if search_length < 10:
         search_length = 10
@@ -231,6 +239,7 @@ def search_yt_for_trailer(
     profile: TrailerProfileRead,
     exclude: list[str] | None = None,
     search_length: int = 10,
+    season: int | None = None,
 ) -> str | None:
     """Search for trailer on youtube. \n
     Args:
@@ -267,7 +276,7 @@ def search_yt_for_trailer(
         logger.debug(f"Using extra options: {profile.ytdlp_extra_options}")
         add_extra_options(options, profile.ytdlp_extra_options)
     # Get Search Query
-    search_query = get_search_query(media, profile, search_length)
+    search_query = get_search_query(media, profile, search_length, season)
     logger.debug(f"Using Search query: {search_query}")
     # Search for video
     with YoutubeDL(options) as ydl:  # type: ignore
@@ -303,6 +312,7 @@ def get_video_id(
     search_length: int = 10,
     *,
     upgrade_only: bool = False,
+    season: int | None = None,
 ) -> str | None:
     """Get youtube video id for the media object. \n
     Search for trailer on youtube if not found. \n
@@ -313,6 +323,8 @@ def get_video_id(
         search_length (int, Optional=10): Number of search results to return.
         upgrade_only (bool, Optional=False): Take only a video that
             `Upgrade To TMDB` accepts, and never search.
+        season (int | None, Optional=None): The season of the unit. The
+            known videos of that season are the candidates (Phase 10).
     Returns:
         str|None: Youtube video id / None if not found."""
     # Phase 8: the candidates table is the source of the answer. It holds
@@ -320,13 +332,24 @@ def get_video_id(
     # Radarr or Sonarr gave — in that order. A search runs only when the
     # table offers nothing that this profile can use.
     video_id = _video_id_from_candidates(
-        media, profile, exclude, upgrade_only=upgrade_only
+        media, profile, exclude, upgrade_only=upgrade_only, season=season
     )
     if video_id:
         return video_id
     if upgrade_only:
         # An upgrade replaces a trailer with a TMDB trailer. A search result
         # is not one, so the next run would replace it again, and again.
+        return None
+    if profile.search_youtube and not can_search(profile, season):
+        # The query of the show finds the show trailer, not the video of
+        # one season (Phase 10).
+        logger.info(
+            f"No known video of season {season} of '{media.title}' suits"
+            f" the profile '{profile.customfilter.filter_name}'. Its search"
+            " query has no {season_number}, so Trailarr does not search,"
+            " and waits for TMDB.",
+            **logger.media(media.id),
+        )
         return None
     if not profile.search_youtube:
         # Search YouTube is off: the profile takes known videos only, and
@@ -344,13 +367,15 @@ def get_video_id(
         return None
     # Search for trailer on youtube, until a max of 30 search results
     video_id = search_yt_for_trailer(
-        media, profile, exclude, search_length=search_length
+        media, profile, exclude, search_length=search_length, season=season
     )
     if video_id:
         # Remember what the search found, so the next run does not have to
         # search again. The row belongs to the SEARCH source, so a profile
         # with `Always Search` on will skip it.
-        _remember_search_result(media, video_id, video_type=profile.video_type)
+        _remember_search_result(
+            media, video_id, video_type=profile.video_type, season=season
+        )
     if not video_id:
         kind = video_type_label(profile.video_type).lower()
         if search_length >= 30:
@@ -366,7 +391,11 @@ def get_video_id(
             " reads more results."
         )
         video_id = get_video_id(
-            media, profile, exclude, search_length=search_length + 10
+            media,
+            profile,
+            exclude,
+            search_length=search_length + 10,
+            season=season,
         )
     return video_id
 
@@ -377,6 +406,7 @@ def _video_id_from_candidates(
     exclude: list[str] | None,
     *,
     upgrade_only: bool = False,
+    season: int | None = None,
 ) -> str | None:
     """Take the best candidate from the table, if there is one."""
     try:
@@ -386,7 +416,7 @@ def _video_id_from_candidates(
         # "I know four videos, none of them Italian" instead of "I know
         # nothing".
         candidates = video_manager.read_candidates(
-            media.id, video_type=profile.video_type
+            media.id, video_type=profile.video_type, season=season
         )
     except Exception as e:
         # The table is an optimisation over searching. If reading it fails,
@@ -396,7 +426,7 @@ def _video_id_from_candidates(
             f" and searches instead: {e}"
         )
         return None
-    last_tried = _last_tried_video_id(media.id, profile.id)
+    last_tried = _last_tried_video_id(media.id, profile.id, season)
     if upgrade_only:
         chosen = resolver.upgrade_targets(
             candidates, profile, exclude=exclude, last_tried=last_tried
@@ -423,20 +453,26 @@ def _video_id_from_candidates(
     return best.video_id
 
 
-def _last_tried_video_id(media_id: int, profile_id: int) -> str | None:
-    """The candidate the last attempt of this profile used, if any."""
+def _last_tried_video_id(
+    media_id: int, profile_id: int, season: int | None = None
+) -> str | None:
+    """The candidate the last attempt of this unit used, if any."""
     try:
         attempts = attempt_manager.read_for_media(media_id)
     except Exception:
         return None
+    unit = unit_key(season)
     for attempt in attempts:
-        if attempt.profile_id == profile_id:
+        if attempt.profile_id == profile_id and attempt.unit == unit:
             return attempt.last_video_id
     return None
 
 
 def _remember_search_result(
-    media: MediaRead, video_id: str, video_type: str = DEFAULT_VIDEO_TYPE
+    media: MediaRead,
+    video_id: str,
+    video_type: str = DEFAULT_VIDEO_TYPE,
+    season: int | None = None,
 ) -> None:
     """Write back what the search found, as a SEARCH candidate.
 
@@ -455,6 +491,7 @@ def _remember_search_result(
                     media_id=media.id,
                     video_id=video_id,
                     source=VideoSource.SEARCH,
+                    season=season,
                     video_type=video_type,
                     sequence=0,
                     name="",
@@ -462,6 +499,7 @@ def _remember_search_result(
                 )
             ],
             video_type=video_type,
+            season=season,
         )
     except Exception as e:
         logger.warning(

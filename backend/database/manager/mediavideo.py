@@ -33,6 +33,13 @@ def _to_read(video: MediaVideo) -> MediaVideoRead:
     return MediaVideoRead.model_validate(video)
 
 
+def _season_is(season: int | None):
+    """The condition for the rows of one season, or of the show (None)."""
+    if season is None:
+        return col(MediaVideo.season).is_(None)
+    return MediaVideo.season == season
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -74,6 +81,7 @@ def read_candidates(
     language: str | None = None,
     video_type: str | None = VIDEO_TYPE_TRAILER,
     season: int | None = None,
+    any_season: bool = False,
     _session: Session = None,  # type: ignore
 ) -> list[MediaVideoRead]:
     """Get the videos to try for one media item, in order.
@@ -88,6 +96,9 @@ def read_candidates(
             gives every type, for a caller that serves several profiles
             and filters per profile, as `upgrade_targets` does.
         season (int | None): NULL is the movie, or the series as a whole.
+        any_season (bool): Give the rows of every season and of the show,
+            and ignore `season`. The satisfaction rule takes these and
+            splits them per unit (Phase 10).
 
     Returns:
         list[MediaVideoRead]: The candidates, best first.
@@ -95,10 +106,8 @@ def read_candidates(
     statement = select(MediaVideo).where(MediaVideo.media_id == media_id)
     if video_type is not None:
         statement = statement.where(MediaVideo.video_type == video_type)
-    if season is None:
-        statement = statement.where(col(MediaVideo.season).is_(None))
-    else:
-        statement = statement.where(MediaVideo.season == season)
+    if not any_season:
+        statement = statement.where(_season_is(season))
     videos = [_to_read(v) for v in _session.exec(statement).all()]
     ordered = sort_candidates(videos)
     if not language:
@@ -116,18 +125,19 @@ def read_candidates_by_media(
     """Get the known videos of every media item, in one query.
 
     A library-wide pass runs the satisfaction rule for each media item,
-    and one query per item would be slow on a large library. Every source
-    and every type is read, the same set that `read_candidates(media_id,
-    video_type=None)` gives one item: the pass must decide an upgrade and
-    a wait for TMDB from the same videos as the download task. The
-    resolver filters by source where it must (`upgrade_targets` takes
-    USER and TMDB rows only).
+    and one query per item would be slow on a large library. Every source,
+    every type and every season is read, the same set that
+    `read_candidates(media_id, video_type=None, any_season=True)` gives
+    one item: the pass must decide an upgrade and a wait for TMDB from the
+    same videos as the download task. The satisfaction rule splits the
+    rows per unit, and the resolver filters by source where it must
+    (`upgrade_targets` takes USER and TMDB rows only).
 
     Returns:
         dict[int, list[MediaVideoRead]]: The rows per media id, each list
             in resolution order. A media item with no rows is not a key.
     """
-    statement = select(MediaVideo).where(col(MediaVideo.season).is_(None))
+    statement = select(MediaVideo)
     by_media: dict[int, list[MediaVideoRead]] = {}
     for video in _session.exec(statement).all():
         by_media.setdefault(video.media_id, []).append(_to_read(video))
@@ -185,11 +195,7 @@ def replace_source_rows(
         .where(MediaVideo.media_id == media_id)
         .where(MediaVideo.source == source)
     )
-    if season is None:
-        statement = statement.where(col(MediaVideo.season).is_(None))
-    else:
-        statement = statement.where(MediaVideo.season == season)
-    same_source = _session.exec(statement).all()
+    same_source = _session.exec(statement.where(_season_is(season))).all()
     existing = {
         v.video_id: v
         for v in same_source
@@ -197,7 +203,7 @@ def replace_source_rows(
     }
     # A row of this source with another type is not in the list that
     # this call replaces, so it is left alone, unless the list offers
-    # the same video: (media_id, video_id) is unique, so that row changes
+    # the same video: (media_id, season, video_id) is unique, so that row changes
     # type instead of raising. A search for a featurette that finds the
     # video an earlier trailer search found does this.
     retyped = {
@@ -207,8 +213,9 @@ def replace_source_rows(
     }
 
     # A video can be offered by more than one source, and (media_id,
-    # video_id) is unique, so only one row can exist for it. The better
-    # source takes the row.
+    # season, video_id) is unique, so only one row of a season can exist
+    # for it. The better source takes the row. A row of another season is
+    # another candidate, and is not read here (Phase 10, R2).
     #
     # This is not a detail. On a real library of 3,704 titles, 1,822 of the
     # ids that Radarr and Sonarr report are the very trailer that TMDB
@@ -222,7 +229,9 @@ def replace_source_rows(
     others = {
         v.video_id: v
         for v in _session.exec(
-            select(MediaVideo).where(MediaVideo.media_id == media_id)
+            select(MediaVideo)
+            .where(MediaVideo.media_id == media_id)
+            .where(_season_is(season))
         ).all()
         if v.source != source
     }
@@ -342,6 +351,7 @@ def add_user_video(
         select(MediaVideo)
         .where(MediaVideo.media_id == media_id)
         .where(MediaVideo.video_id == video_id)
+        .where(_season_is(season))
     ).first()
     now = _now()
     if existing is not None:
@@ -386,9 +396,11 @@ def delete_video(
     media_id: int,
     video_id: str,
     *,
+    season: int | None = None,
     _session: Session = None,  # type: ignore
 ) -> bool:
-    """Remove one video from a media item.
+    """Remove one video from a media item: the row of the show, or of one
+    season.
 
     Returns False when the media item did not have that video.
     """
@@ -396,6 +408,7 @@ def delete_video(
         select(MediaVideo)
         .where(MediaVideo.media_id == media_id)
         .where(MediaVideo.video_id == video_id)
+        .where(_season_is(season))
     ).first()
     if row is None:
         return False
@@ -421,6 +434,7 @@ def relabel_as_user(
         select(MediaVideo)
         .where(MediaVideo.media_id == media_id)
         .where(MediaVideo.video_id == video_id)
+        .where(_season_is(None))
     ).first()
     if row is None or row.source == VideoSource.USER:
         return False
