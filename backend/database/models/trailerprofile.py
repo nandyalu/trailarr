@@ -76,6 +76,26 @@ class _TrailerProfileBase(AppSQLModel):
     """
 
     enabled: bool = True
+    # A profile is for movies or for series, never both (Phase 10). The
+    # profile matches only media of its kind, before its filter is read.
+    for_movies: bool = Field(
+        default=True,
+        sa_column=Column(Boolean, server_default="1", nullable=False),
+    )
+    # A series profile can want one video for each season, from season 1
+    # to the season count of the show (Phase 10). Season 0 (specials) is
+    # not a unit.
+    per_season: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, server_default="0", nullable=False),
+    )
+    # The v0.15.0 upgrade could not tell whether the profile is for movies
+    # or for series, so it disabled the profile. The person sets the kind
+    # and saves the profile, and the mark goes away.
+    needs_review: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, server_default="0", nullable=False),
+    )
     priority: int = Field(
         default=0,
         ge=0,

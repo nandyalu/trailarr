@@ -18,6 +18,7 @@ def _profile(video_type: str, search_youtube: bool) -> MagicMock:
     profile.video_type = video_type
     profile.search_youtube = search_youtube
     profile.always_search = False
+    profile.for_movies = True
     profile.language = ""
     profile.customfilter.filter_name = "Test Profile"
     return profile
@@ -28,6 +29,7 @@ def media() -> MagicMock:
     media = MagicMock()
     media.id = 1
     media.title = "Test Movie"
+    media.is_movie = True
     return media
 
 
@@ -77,7 +79,7 @@ class TestSearchEndpoint:
         from api.v1 import media as media_api
 
         with (
-            patch.object(media_api.media_manager, "read", return_value=MagicMock()),
+            patch.object(media_api.media_manager, "read", return_value=MagicMock(is_movie=True)),
             patch.object(
                 media_api.trailerprofile,
                 "get_trailerprofile",
@@ -135,6 +137,7 @@ class TestTheSearchResultTakesTheTypeOfTheProfile:
         found = MagicMock()
         found.id = 1
         found.title = "Test Movie"
+        found.is_movie = True
         with (
             patch.object(media_api.media_manager, "read", return_value=found),
             patch.object(

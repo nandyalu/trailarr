@@ -26,6 +26,7 @@ def _download(
     return SimpleNamespace(
         id=download_id,
         profile_id=profile_id,
+        season_number=None,
         file_exists=True,
         video_type=video_type,
         youtube_id="unknown0000",

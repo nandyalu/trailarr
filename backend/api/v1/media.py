@@ -18,6 +18,7 @@ import database.manager.filefolderinfo as files_manager
 import database.manager.media as media_manager
 import database.manager.tag as tag_manager
 from services import media as media_service
+from services.profiles import check_profile_kind
 from database.models.mediavideo import MediaVideoRead
 from database.models.event import EventSource
 from database.models.filefolderinfo import FileFolderInfoRead
@@ -42,7 +43,11 @@ from tasks.download_trailers import (
     batch_download_trailers,
     download_trailer_by_id,
 )
-from exceptions import ItemNotFoundError, VideoListedByTmdbError
+from exceptions import (
+    ItemNotFoundError,
+    ProfileKindError,
+    VideoListedByTmdbError,
+)
 
 logger = ModuleLogger("MediaAPI")
 
@@ -411,6 +416,7 @@ async def update_download_profile(
                 ),
             )
         profile = trailerprofile.get_trailerprofile(profile_id)
+        check_profile_kind(profile, media_manager.read(media_id))
         # The person says what the file is: the download takes the type
         # of the profile (Phase 9). The assignment is user-owned state.
         download_manager.update_profile_id(
@@ -433,6 +439,8 @@ async def update_download_profile(
         return msg
     except HTTPException:
         raise
+    except ProfileKindError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ItemNotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(e)
@@ -560,7 +568,10 @@ async def download_media_trailer(
             "Trailarr downloads a video for this media item.",
             **logger.media(media_id),
         )
-    return download_trailer_by_id(media_id, profile_id, yt_id)
+    try:
+        return download_trailer_by_id(media_id, profile_id, yt_id)
+    except ProfileKindError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 
 @media_router.post(
@@ -907,6 +918,10 @@ async def search_for_trailer(media_id: int, profile_id: int) -> str:
     media = media_manager.read(media_id)
     profile = trailerprofile.get_trailerprofile(profile_id)
     kind = video_type_label(profile.video_type).lower()
+    try:
+        check_profile_kind(profile, media)
+    except ProfileKindError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     if not profile.search_youtube:
         # Search YouTube is off for the profile: it takes known videos
         # only (Phase 9, decision 5 as amended).

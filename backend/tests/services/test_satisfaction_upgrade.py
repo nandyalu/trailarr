@@ -22,6 +22,7 @@ def make_download(
     return SimpleNamespace(
         id=download_id,
         profile_id=profile_id,
+        season_number=None,
         file_exists=file_exists,
         youtube_id=youtube_id,
         added_at=NOW - timedelta(hours=download_id),

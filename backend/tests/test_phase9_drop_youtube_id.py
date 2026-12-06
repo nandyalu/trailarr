@@ -171,9 +171,18 @@ def test_a_profile_filter_on_the_field_is_deleted(upgraded):
     remaining = db.execute(
         "SELECT COUNT(*) FROM \"filter\" WHERE filter_by = 'youtube_trailer_id'"
     ).fetchone()[0]
+    kinds = dict(
+        db.execute(
+            "SELECT customfilter_id, for_movies FROM trailerprofile"
+            " WHERE customfilter_id IN (1, 2)"
+        ).fetchall()
+    )
     db.close()
-    assert long_trailers == [("is_movie", "EQUALS", "true")]
-    assert italian == [("is_movie", "EQUALS", "true")]
+    # The `is_movie` condition stayed through Phase 9. Phase 10 then moves
+    # it into the kind of the profile, so no condition is left.
+    assert long_trailers == []
+    assert italian == []
+    assert kinds == {1: 1, 2: 1}
     assert remaining == 0
 
 

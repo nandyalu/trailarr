@@ -17,6 +17,7 @@ from database.models.download import is_unknown_video
 from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead
 from database.models.trailerprofile import TrailerProfileRead
+from services.profiles import can_claim
 from services.trailers.resolver import (
     choose_candidates,
     upgrade_enabled,
@@ -141,7 +142,11 @@ def evaluate_satisfaction(
             _add(result, profile, detail)
             continue
         claimable = next(
-            (d for d in unattributed if d.video_type == profile.video_type),
+            (
+                d
+                for d in unattributed
+                if can_claim(profile, d.video_type, d.season_number)
+            ),
             None,
         )
         if claimable is not None:

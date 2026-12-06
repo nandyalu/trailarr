@@ -30,6 +30,7 @@ def make_mock_media(
         downloads=downloads if downloads is not None else [],
         media_exists=media_exists,
         monitor=monitor,
+        is_movie=True,
     )
 
 
@@ -829,6 +830,7 @@ class TestNewTrailerAttribution:
             id=profile_id,
             video_type="trailer",
             priority=priority,
+            for_movies=True,
             customfilter=SimpleNamespace(
                 filter_name=f"Profile {profile_id}", filters=[]
             ),

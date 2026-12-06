@@ -140,6 +140,7 @@ async def test_download_missing_trailers_prevents_infinite_loop():
         mock_profile = MagicMock()
         mock_profile.id = 1
         mock_profile.priority = 100
+        mock_profile.for_movies = True
         mock_profile.enabled = True
         mock_customfilter = MagicMock()
         mock_customfilter.filters = []

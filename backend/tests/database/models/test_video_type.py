@@ -18,6 +18,7 @@ from database.models.video_type import (
     hacky_profile_keyword,
     is_trailer_type,
     normalize_video_type,
+    season_from_path,
     video_type_from_tmdb,
     video_type_label,
 )
@@ -193,3 +194,25 @@ class TestHackyProfileKeywords:
 
     def test_empty_values_are_fine(self):
         assert hacky_profile_keyword("", None, "") is None  # type: ignore
+
+
+class TestSeasonFromPath:
+    """Phase 10: the season folder of a file gives its season."""
+
+    @pytest.mark.parametrize(
+        "path,season",
+        [
+            ("/tv/Show/Season 02/Trailers/a.mkv", 2),
+            ("/tv/Show/Season 2/a-trailer.mkv", 2),
+            ("/tv/Show/season01/Trailers/a.mkv", 1),
+            ("/tv/Show/S03/Trailers/a.mkv", 3),
+            ("/tv/Show/Season 12/Season 1 notes/a.mkv", 12),
+            ("C:\\TV\\Show\\Season 04\\Trailers\\a.mkv", 4),
+            ("/tv/Show/Trailers/a.mkv", None),
+            ("/tv/Show/Season 00/Trailers/a.mkv", None),  # specials
+            ("/tv/Show/Specials/Trailers/a.mkv", None),
+            ("/tv/Seasons Of Love/Trailers/a.mkv", None),
+        ],
+    )
+    def test_season(self, path, season):
+        assert season_from_path(path) == season

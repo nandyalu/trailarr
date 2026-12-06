@@ -82,6 +82,7 @@ def _profile(
     profile.id = profile_id
     profile.enabled = enabled
     profile.priority = profile_id
+    profile.for_movies = True
     profile.video_resolution = resolution
     profile.custom_folder = "{media_folder}"
     profile.video_type = "trailer"

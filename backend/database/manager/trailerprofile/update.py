@@ -51,6 +51,9 @@ def update_trailerprofile(
     old_video_type = trailerprofile_db.video_type
     _update_data = trailerprofile_create.model_dump(exclude_unset=True)
     trailerprofile_db.sqlmodel_update(_update_data)
+    # The person saved the whole profile, with its kind (movies or
+    # series), so the review that the v0.15.0 upgrade asked for is done.
+    trailerprofile_db.needs_review = False
     if "search_youtube" not in _update_data:
         _search_off_for_extras(trailerprofile_db, old_video_type)
     elif not trailerprofile_db.search_youtube:
@@ -208,6 +211,9 @@ def update_trailerprofile_setting(
         _search_off_for_extras(trailerprofile_db, old_video_type)
     if setting == "search_youtube" and not value:
         _always_search_off_with_the_search(trailerprofile_db)
+    if setting == "for_movies":
+        # The person chose the kind: the review is done (Phase 10).
+        trailerprofile_db.needs_review = False
 
     # Validate the updated trailer profile
     TrailerProfile.model_validate(trailerprofile_db)

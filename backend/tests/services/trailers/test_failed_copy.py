@@ -294,7 +294,7 @@ class TestTheRowHasTheSizeOfTheTrailer:
 
         with patch.object(service.download_manager, "create") as create:
             ok = await service.record_new_trailer_download(
-                SimpleNamespace(id=1, title="Movie"),
+                SimpleNamespace(id=1, title="Movie", is_movie=True),
                 0,
                 str(trailer),
                 video_info=info,

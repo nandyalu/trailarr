@@ -17,7 +17,11 @@ from database.models.download import (
     DownloadRead,
 )
 from database.models.media import MediaRead
-from database.models.video_type import DEFAULT_VIDEO_TYPE, is_trailer_type
+from database.models.video_type import (
+    DEFAULT_VIDEO_TYPE,
+    is_trailer_type,
+    season_from_path,
+)
 from services.trailers.video_analysis import VideoInfo, get_media_info
 from services.files.files_handler import FilesHandler
 
@@ -244,6 +248,10 @@ async def record_new_trailer_download(
             file_exists=True,
             profile_id=profile_id,
             video_type=video_type,
+            # Phase 10: a file in a season folder is a season video.
+            season_number=(
+                None if media.is_movie else season_from_path(file_path)
+            ),
             media_id=media.id,
             added_at=file_created_at,
             updated_at=file_updated_at,

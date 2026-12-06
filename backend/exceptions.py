@@ -99,6 +99,13 @@ class ItemNotFoundError(Exception):
     pass
 
 
+class ProfileKindError(ValueError):
+    """Raised when a person picks a movie profile for a series, or a
+    series profile for a movie (Phase 10)."""
+
+    pass
+
+
 class StopEventSetError(Exception):
     """Raised when a stop event is set during a long-running operation"""
 

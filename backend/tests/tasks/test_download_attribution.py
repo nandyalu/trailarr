@@ -25,11 +25,15 @@ from tasks.download_attribution import (
 
 
 def make_profile(
-    profile_id: int, priority: int = 100, filters: list | None = None
+    profile_id: int,
+    priority: int = 100,
+    filters: list | None = None,
+    for_movies: bool = True,
 ) -> SimpleNamespace:
     return SimpleNamespace(
         id=profile_id,
         priority=priority,
+        for_movies=for_movies,
         video_type="trailer",
         customfilter=SimpleNamespace(
             filter_name=f"Profile {profile_id}",
@@ -48,6 +52,7 @@ def make_download(
         id=download_id,
         media_id=media_id,
         profile_id=profile_id,
+        season_number=None,
         file_exists=file_exists,
         file_name=f"trailer-{download_id}.mkv",
         video_type="trailer",
@@ -186,21 +191,10 @@ class TestAttributeUnattributedDownloads:
 
     @pytest.mark.asyncio
     async def test_download_stays_unattributed_when_nothing_matches(self):
-        from database.models.filter import (
-            FilterCondition,
-            FilterRead,
-        )
-
-        movie_filter = FilterRead(
-            id=1,
-            customfilter_id=1,
-            filter_by="is_movie",
-            filter_condition=FilterCondition.EQUALS,
-            filter_value="true",
-        )
+        # Phase 10: a movie profile never matches a series.
         dl = make_download(1)
         media = make_media(downloads=[dl], is_movie=False)
-        profile = make_profile(7, filters=[movie_filter])
+        profile = make_profile(7, for_movies=True)
         with (
             patch(
                 f"{PKG}.download_manager.read_unattributed", return_value=[dl]
@@ -318,29 +312,21 @@ def _make_download_create(media_id: int, path: str) -> DownloadCreate:
 
 
 def _make_default_like_profile(filter_name: str, is_movie: bool):
-    """Create a profile shaped like the shipped defaults: one is_movie
-    filter. Phase 5 removed download-state filters from profiles, and
+    """Create a profile shaped like the shipped defaults: for movies or
+    for series, with no filter condition (Phase 10 moved the is_movie
+    condition into the kind of the profile). Phase 5 removed download-state filters from profiles, and
     Phase 6 rejects them outright — a profile that filters on its own
     downloads is circular — so a profile cannot carry has_downloads."""
     from database.models.customfilter import CustomFilterCreate
-    from database.models.filter import (
-        FilterCondition,
-        FilterCreate,
-    )
     from database.models.trailerprofile import TrailerProfileCreate
 
     return trailerprofile_manager.create_trailerprofile(
         TrailerProfileCreate(
+            for_movies=is_movie,
             customfilter=CustomFilterCreate(
                 filter_name=filter_name,
-                filters=[
-                    FilterCreate(
-                        filter_by="is_movie",
-                        filter_condition=FilterCondition.EQUALS,
-                        filter_value="true" if is_movie else "false",
-                    ),
-                ],
-            )
+                filters=[],
+            ),
         )
     )
 
@@ -447,21 +433,10 @@ class TestUnclaimedReasons:
 
     @pytest.mark.asyncio
     async def test_logs_no_match_reason_when_nothing_matches(self, caplog):
-        from database.models.filter import (
-            FilterCondition,
-            FilterRead,
-        )
-
-        movie_filter = FilterRead(
-            id=1,
-            customfilter_id=1,
-            filter_by="is_movie",
-            filter_condition=FilterCondition.EQUALS,
-            filter_value="true",
-        )
+        # Phase 10: a movie profile never matches a series.
         dl = make_download(1)
         media = make_media(downloads=[dl], is_movie=False)
-        profile = make_profile(7, filters=[movie_filter])
+        profile = make_profile(7, for_movies=True)
         with (
             patch(
                 f"{PKG}.download_manager.read_unattributed", return_value=[dl]

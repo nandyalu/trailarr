@@ -71,6 +71,9 @@ class DownloadBase(AppSQLModel):
     @classmethod
     def validate_video_type(cls, value: str | None) -> str:
         return normalize_video_type(value)
+    # The season the video is for (Phase 10). None for a movie and for a
+    # video of the whole show. The path says it for a file found on disk.
+    season_number: int | None = Field(default=None, index=True)
     added_at: datetime  # When trailer was downloaded (from file)
     updated_at: datetime  # When file was last modified (from file)
 
