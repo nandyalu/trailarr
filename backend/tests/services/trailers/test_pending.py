@@ -38,6 +38,7 @@ def make_profile(
     filters: list | None = None,
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        search_youtube=True,
         id=profile_id,
         priority=priority,
         for_movies=True,
@@ -297,6 +298,7 @@ class TestUpgradeInThePendingView:
 
         tmdb = [
             SimpleNamespace(
+                season=None,
                 video_id="tmdb1",
                 source=VideoSource.TMDB,
                 language="en",
@@ -470,6 +472,7 @@ class TestAProfileThatWaitsForTmdbIsNotWork:
         from database.models.mediavideo import VideoSource
 
         featurette = SimpleNamespace(
+            season=None,
             video_id="f1",
             source=VideoSource.TMDB,
             language="en",
@@ -506,6 +509,7 @@ class TestAProfileThatWaitsForTmdbIsNotWork:
         profile = self._waiting_profile()
         profile.video_type = "trailer"
         arr = SimpleNamespace(
+            season=None,
             video_id="arr1",
             source=VideoSource.ARR,
             language=None,

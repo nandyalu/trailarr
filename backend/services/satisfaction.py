@@ -18,7 +18,7 @@ from database.models.downloadattempt import unit_key
 from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead
 from database.models.trailerprofile import TrailerProfileRead
-from services.profiles import can_claim
+from services.profiles import can_claim, can_search
 from services.trailers.resolver import (
     choose_candidates,
     upgrade_enabled,
@@ -141,9 +141,7 @@ def _videos_for_season(
     video of the whole movie or show for the other units."""
     if videos is None:
         return None
-    # The video rows get a season in step 5 of Phase 10. Until then every
-    # known video is a video of the whole movie or show.
-    return [v for v in videos if getattr(v, "season", None) == season]
+    return [v for v in videos if v.season == season]
 
 
 def evaluate_satisfaction(
@@ -242,9 +240,11 @@ def evaluate_satisfaction(
 def needs_videos(profiles: list[TrailerProfileRead]) -> bool:
     """Whether `evaluate_satisfaction` needs the known videos for these
     profiles: an upgrade reads them, and so does a profile that cannot
-    search, to know whether it waits for TMDB."""
+    search, to know whether it waits for TMDB. A per-season profile reads
+    them too: a season unit searches only with `{season_number}` in the
+    query (`can_search`)."""
     return any(
-        p.upgrade_to_tmdb or not getattr(p, "search_youtube", True)
+        p.upgrade_to_tmdb or not p.search_youtube or p.per_season
         for p in profiles
     )
 
@@ -254,7 +254,7 @@ def _check_waits_for_tmdb(
     profile: TrailerProfileRead,
     videos: list[MediaVideoRead] | None,
 ) -> None:
-    """Mark a pending profile that has nothing to download yet (W3).
+    """Mark a pending unit that has nothing to download yet (W3).
 
     A profile with `Search YouTube` off takes known videos only. When no
     known video of its type suits it, there is nothing to try: the
@@ -263,7 +263,7 @@ def _check_waits_for_tmdb(
     waits for TMDB. Without the videos nothing can be decided, and the
     profile stays plain pending.
     """
-    if getattr(profile, "search_youtube", True) or videos is None:
+    if can_search(profile, detail.season) or videos is None:
         return
     candidates = [c for c in videos if c.video_type == profile.video_type]
     if choose_candidates(candidates, profile):

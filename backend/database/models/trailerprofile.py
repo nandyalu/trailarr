@@ -29,6 +29,8 @@ VALID_YT_DICT = {
     "is_movie": "is_movie",
     "language": "language",
     "media_filename": "media_filename",
+    # The season of a season unit (Phase 10). Empty for any other unit.
+    "season_number": "season_number",
     "studio": "studio",
     "title": "title",
     "title_slug": "title_slug",

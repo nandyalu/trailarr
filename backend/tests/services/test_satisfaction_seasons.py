@@ -49,10 +49,14 @@ def _profile(
     profile_id: int, per_season: bool = True, priority: int = 100
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        search_youtube=True,
         id=profile_id,
         priority=priority,
         for_movies=False,
         per_season=per_season,
+        search_query="{title} season {season_number} trailer",
+        always_search=False,
+        language="",
         enabled=True,
         upgrade_to_tmdb=False,
         replace_unknown_videos=False,

@@ -96,6 +96,7 @@ def _monitor_filter(value: str) -> SimpleNamespace:
 
 def _tmdb(video_id: str) -> SimpleNamespace:
     return SimpleNamespace(
+        season=None,
         video_id=video_id,
         source=VideoSource.TMDB,
         language="en",

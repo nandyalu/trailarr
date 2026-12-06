@@ -38,6 +38,7 @@ def _profile(
     profile_id: int, video_type: str = "trailer", priority: int = 100
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        search_youtube=True,
         id=profile_id,
         priority=priority,
         upgrade_to_tmdb=False,
@@ -132,6 +133,7 @@ class TestPendingProfileWithUnclaimableFile:
 
 def _candidate(video_id: str, video_type: str, source=VideoSource.TMDB):
     return SimpleNamespace(
+        season=None,
         video_id=video_id, source=source, language="en", video_type=video_type
     )
 

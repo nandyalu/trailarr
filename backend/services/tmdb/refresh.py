@@ -1,7 +1,9 @@
 """Filling the candidates table from TMDB.
 
 One media item at a time: ask TMDB which videos belong to it, keep the
-trailers, and give them to the manager as the TMDB list for that item. The
+trailers, and give them to the manager as the TMDB list for that item. A
+series that a per-season profile matches also gets the list of each
+season (Phase 10). The
 manager adds what is new, updates what changed, and removes the TMDB rows
 that TMDB no longer offers. Rows of the other sources are not touched.
 
@@ -16,6 +18,8 @@ import database.manager.trailerprofile as trailerprofile_manager
 from config.settings import app_settings
 from database.models.media import MediaRead
 from database.models.mediavideo import VideoSource
+from database.models.trailerprofile import TrailerProfileRead
+from services.profiles import find_matching_profiles
 from services.tmdb.api_manager import TMDBAPI, TMDBAuthError
 from services.tmdb.videos import to_candidates
 
@@ -31,7 +35,10 @@ class TMDBRefresher:
     """
 
     def __init__(
-        self, api: TMDBAPI | None = None, languages: list[str] | None = None
+        self,
+        api: TMDBAPI | None = None,
+        languages: list[str] | None = None,
+        season_profiles: list[TrailerProfileRead] | None = None,
     ):
         self.api = api or TMDBAPI(app_settings.tmdb_api_key)
         self._disabled = not self.api.configured
@@ -42,6 +49,14 @@ class TMDBRefresher:
         self.languages = (
             languages if languages is not None else profile_languages()
         )
+        # Phase 10, decision 7: a season list costs one call per season,
+        # so Trailarr asks for the season lists of a series only when an
+        # enabled per-season profile matches it.
+        self.season_profiles = (
+            season_profiles
+            if season_profiles is not None
+            else per_season_profiles()
+        )
 
     @property
     def enabled(self) -> bool:
@@ -51,13 +66,17 @@ class TMDBRefresher:
     async def refresh_media(self, media: MediaRead) -> int:
         """Update the TMDB candidates of one media item.
 
+        The list of the movie or the show, and for a series that a
+        per-season profile matches, the list of each season from 1 to the
+        season count.
+
         Args:
             media (MediaRead): The media item to refresh.
 
         Returns:
             int: How many TMDB candidates the media item has now, of
-                every type. Zero when TMDB is off, the item has no TMDB
-                id, or TMDB lists no video for it.
+                every type and season. Zero when TMDB is off, the item
+                has no TMDB id, or TMDB lists no video for it.
         """
         if self._disabled:
             return 0
@@ -69,11 +88,41 @@ class TMDBRefresher:
                 " TMDB about it."
             )
             return 0
+        count = await self._refresh_list(media, None)
+        for season in self.seasons_to_refresh(media):
+            if self._disabled:
+                break
+            count += await self._refresh_list(media, season)
+        return count
+
+    def seasons_to_refresh(self, media: MediaRead) -> list[int]:
+        """The seasons of a series that a per-season profile matches.
+
+        Args:
+            media (MediaRead): The media item.
+
+        Returns:
+            list[int]: Seasons 1 to the season count, or an empty list.
+        """
+        if media.is_movie or not media.season_count:
+            return []
+        if not find_matching_profiles(media, self.season_profiles):
+            return []
+        return list(range(1, media.season_count + 1))
+
+    async def _refresh_list(self, media: MediaRead, season: int | None) -> int:
+        """Ask TMDB for one list, the show or one season, and store it.
+
+        Returns:
+            int: How many candidates the list has. Zero on a failure.
+        """
+        of_what = "" if season is None else f" of season {season}"
         try:
             videos = await self.api.get_videos(
-                int(media.tmdb_id),
+                int(media.tmdb_id),  # type: ignore[arg-type]
                 is_movie=media.is_movie,
                 languages=self.languages,
+                season=season,
             )
         except TMDBAuthError as e:
             self._disabled = True
@@ -85,25 +134,49 @@ class TMDBRefresher:
         except Exception as e:
             # A failure at TMDB must never stop a download task.
             logger.warning(
-                f"Trailarr could not read the TMDB videos for"
-                f" '{media.title}': {e}"
+                f"Trailarr could not read the TMDB videos{of_what} for"
+                f" '{media.title}': {e}",
+                **logger.media(media.id),
             )
             return 0
 
-        candidates = to_candidates(videos, media.id)
+        candidates = to_candidates(videos, media.id, season=season)
         # One call for every type: a video that TMDB moves from `Teaser`
         # to `Trailer` changes its row instead of raising on the unique
         # key (Phase 9).
         added, updated, removed = video_manager.replace_source_rows(
-            media.id, VideoSource.TMDB, candidates, video_type=None
+            media.id,
+            VideoSource.TMDB,
+            candidates,
+            video_type=None,
+            season=season,
         )
         if added or updated or removed:
             logger.info(
-                f"Trailarr updated the TMDB videos for '{media.title}':"
-                f" {added} added, {updated} changed, {removed} removed.",
+                f"Trailarr updated the TMDB videos{of_what} for"
+                f" '{media.title}': {added} added, {updated} changed,"
+                f" {removed} removed.",
                 **logger.media(media.id),
             )
         return len(candidates)
+
+
+def per_season_profiles() -> list[TrailerProfileRead]:
+    """The enabled per-season profiles.
+
+    Returns:
+        list[TrailerProfileRead]: The profiles. Empty when none exists, or
+            when the profiles cannot be read.
+    """
+    try:
+        profiles = trailerprofile_manager.get_trailerprofiles()
+    except Exception as e:
+        logger.warning(
+            "Trailarr could not read the profiles to see which series need"
+            f" the TMDB lists of their seasons: {e}"
+        )
+        return []
+    return [p for p in profiles if p.enabled and p.per_season]
 
 
 def profile_languages() -> list[str]:

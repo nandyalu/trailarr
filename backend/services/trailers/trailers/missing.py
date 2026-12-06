@@ -339,7 +339,9 @@ async def _read_current_eligible_profiles(
         # ask TMDB a second time for the same item.
         if refresher is not None:
             await refresh_videos_if_stale(media, refresher)
-        videos = video_manager.read_candidates(media.id, video_type=None)
+        videos = video_manager.read_candidates(
+            media.id, video_type=None, any_season=True
+        )
     result = evaluate_satisfaction(media, matching_profiles, videos)
     # The last check before a download: a deleted download whose file is
     # on disk again counts again, so the profile may need no download. A

@@ -370,3 +370,100 @@ class TestLanguageFilter:
         chosen = video_manager.read_candidates(media_id, language=asked)
 
         assert [c.video_id for c in chosen] == expected, reason
+
+
+class TestTheSeasonIsPartOfTheKey:
+    """Phase 10, refresh note R2: the key is (media_id, season, video_id).
+    TMDB can list one video for the show and for a season, and both are
+    candidates."""
+
+    def test_one_video_in_the_show_list_and_a_season_list(self, media_id):
+        video_manager.replace_source_rows(
+            media_id, VideoSource.TMDB, [_video("same", media_id)], video_type=None
+        )
+        video_manager.replace_source_rows(
+            media_id,
+            VideoSource.TMDB,
+            [_video("same", media_id, season=1)],
+            video_type=None,
+            season=1,
+        )
+
+        rows = video_manager.read_for_media(media_id)
+        assert {(v.video_id, v.season) for v in rows} == {
+            ("same", None),
+            ("same", 1),
+        }
+
+    def test_a_season_list_leaves_the_show_list_alone(self, media_id):
+        video_manager.replace_source_rows(
+            media_id, VideoSource.TMDB, [_video("show", media_id)], video_type=None
+        )
+        video_manager.replace_source_rows(
+            media_id,
+            VideoSource.TMDB,
+            [_video("s2", media_id, season=2)],
+            video_type=None,
+            season=2,
+        )
+        video_manager.replace_source_rows(
+            media_id, VideoSource.TMDB, [], video_type=None, season=2
+        )
+
+        assert [v.video_id for v in video_manager.read_candidates(media_id)] == [
+            "show"
+        ]
+        assert video_manager.read_candidates(media_id, season=2) == []
+
+    def test_any_season_reads_every_list(self, media_id):
+        video_manager.replace_source_rows(
+            media_id, VideoSource.TMDB, [_video("show", media_id)], video_type=None
+        )
+        video_manager.replace_source_rows(
+            media_id,
+            VideoSource.TMDB,
+            [_video("s1", media_id, season=1)],
+            video_type=None,
+            season=1,
+        )
+
+        every = video_manager.read_candidates(
+            media_id, video_type=None, any_season=True
+        )
+        assert sorted(v.video_id for v in every) == ["s1", "show"]
+        by_media = video_manager.read_candidates_by_media()[media_id]
+        assert sorted(v.video_id for v in by_media) == ["s1", "show"]
+
+    def test_a_user_video_of_the_show_does_not_take_the_season_row(
+        self, media_id
+    ):
+        video_manager.replace_source_rows(
+            media_id,
+            VideoSource.TMDB,
+            [_video("same", media_id, season=1)],
+            video_type=None,
+            season=1,
+        )
+        video_manager.add_user_video(media_id, "same")
+
+        rows = {
+            v.season: v.source for v in video_manager.read_for_media(media_id)
+        }
+        assert rows == {None: VideoSource.USER, 1: VideoSource.TMDB}
+
+    def test_delete_removes_the_row_of_one_season(self, media_id):
+        video_manager.replace_source_rows(
+            media_id, VideoSource.TMDB, [_video("same", media_id)], video_type=None
+        )
+        video_manager.replace_source_rows(
+            media_id,
+            VideoSource.TMDB,
+            [_video("same", media_id, season=1)],
+            video_type=None,
+            season=1,
+        )
+
+        assert video_manager.delete_video(media_id, "same", season=1)
+        assert [v.season for v in video_manager.read_for_media(media_id)] == [
+            None
+        ]
