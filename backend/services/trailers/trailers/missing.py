@@ -311,6 +311,7 @@ def _build_work_list(
 async def _read_current_eligible_profiles(
     media_id: int,
     refresher: TMDBRefresher | None = None,
+    waiting: set[tuple[int, int, int | None]] | None = None,
 ) -> tuple[MediaRead, list[ProfileUnit]]:
     """Re-read media and profiles before deciding what to download.
 
@@ -374,18 +375,23 @@ async def _read_current_eligible_profiles(
             )
     # W3: a profile that cannot search and has no known video of its type
     # waits for TMDB. It is not attempted, so it never fails or backs off.
-    waiting = {
+    awaiting = {
         (d.profile_id, d.season) for d in result.details if d.awaiting_tmdb
     }
     unsatisfied = []
     for unit in result.units:
-        if unit.key in waiting:
-            logger.info(
+        if unit.key in awaiting:
+            # DEBUG, not INFO: a per-season profile can have many waiting
+            # seasons, and this runs for each of them on every run (H21).
+            # The run logs one INFO line with the total.
+            logger.debug(
                 f"The profile '{unit.profile.customfilter.filter_name}' waits"
-                f" for TMDB to list a video for '{media.title}'. Search"
-                " YouTube is off for it, so Trailarr does not search.",
+                f" for TMDB to list a video for '{media.title}'. Trailarr"
+                " does not search YouTube for it.",
                 **logger.media(media.id),
             )
+            if waiting is not None:
+                waiting.add((media.id, *unit.key))
             continue
         unsatisfied.append(unit)
     return media, _filter_backoff_eligible(media, unsatisfied)
@@ -500,6 +506,8 @@ async def download_missing_trailers(
     skipped_items = 0
     # (media id, profile id, season) of each unit that this run proposed.
     attempted_units: set[tuple[int, int, int | None]] = set()
+    # Units that wait for TMDB, for one summary line at the end (H21).
+    waiting_units: set[tuple[int, int, int | None]] = set()
 
     while True:
         if stop_event and stop_event.is_set():
@@ -564,7 +572,7 @@ async def download_missing_trailers(
             try:
                 media, current_units = (
                     await _read_current_eligible_profiles(
-                        work_item.media_id, refresher
+                        work_item.media_id, refresher, waiting_units
                     )
                 )
             except ItemNotFoundError:
@@ -631,6 +639,12 @@ async def download_missing_trailers(
                     **logger.media(media.id),
                 )
 
+    if waiting_units:
+        logger.info(
+            f"{len(waiting_units)} profile items wait for TMDB to list a"
+            " video. Trailarr does not search YouTube for them. It downloads"
+            " each one when TMDB lists a video for it."
+        )
     logger.info(
         "Trailarr finished the missing-trailer task. It scanned"
         f" {scanned_media} media rows, attempted {attempted_downloads}"

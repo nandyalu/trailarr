@@ -57,6 +57,32 @@ class TestDownloadTask:
         read.assert_called_once_with(1, video_type=None, any_season=True)
         assert [u.profile.id for u in to_download] == [2]
 
+    @pytest.mark.asyncio
+    async def test_the_run_collects_the_waiting_units_for_one_summary(self):
+        """H21: each waiting unit is logged once per run, in one INFO line,
+        not as an INFO line of its own."""
+        waiting, searching = _profile(1, False), _profile(2, True)
+        collected: set = set()
+        with (
+            patch.object(missing.media_manager, "read", return_value=_media()),
+            patch.object(
+                missing.trailerprofile,
+                "get_trailerprofiles",
+                return_value=[waiting, searching],
+            ),
+            patch.object(
+                missing, "find_matching_profiles", return_value=[waiting, searching]
+            ),
+            patch.object(missing.video_manager, "read_candidates", return_value=[]),
+            patch.object(
+                missing, "_filter_backoff_eligible", side_effect=lambda m, u: u
+            ),
+            patch.object(missing.logger, "info") as info,
+        ):
+            await missing._read_current_eligible_profiles(1, None, collected)
+        assert collected == {(1, 1, None)}
+        info.assert_not_called()
+
 
 class TestPendingView:
     def test_the_matrix_says_the_profile_waits(self):
