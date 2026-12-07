@@ -35,6 +35,9 @@ export interface Download {
   /** True when TMDB lists the video of this download for its media item
    * (#707). Feeds the TMDB badge. False when the backend does not send it. */
   tmdb_video: boolean;
+  /** The season the video is for (Phase 10). Null for a movie and for a
+   * video of the whole series. */
+  season_number: number | null;
   media_id: number;
   added_at: Date; // When trailer was downloaded
   updated_at: Date; // When file was last modified
@@ -57,6 +60,7 @@ export function mapDownload(download: any): Download {
     video_type: download.video_type || 'trailer',
     // SQLite sends the flag as 1 or 0.
     tmdb_video: Boolean(download.tmdb_video),
+    season_number: download.season_number ?? null,
     added_at: parseDate(download.added_at),
     updated_at: parseDate(download.updated_at),
   };

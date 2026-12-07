@@ -89,12 +89,18 @@ def mark_existing_installation() -> bool:
     """
     if app_settings.setup_completed:
         return False
+    if app_settings.setup_guide_open:
+        # This installation was empty when Trailarr first looked, so the
+        # guide is open. The connection that step 2 adds must not close it:
+        # a page reload after that step used to skip the rest of the guide.
+        return False
     connections, media = counts()
     if connections is None or media is None:
         # The decision is permanent, so Trailarr does not take it from a
         # read that failed. The next call asks again.
         return False
     if connections == 0 and media == 0:
+        app_settings.setup_guide_open = True
         return False
     app_settings.setup_completed = True
     logger.info(

@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import {applyEach, form, FormField, maxLength, minLength, pattern, readonly, required, schema} from '@angular/forms/signals';
 import {Router} from '@angular/router';
+import {RouteSetup} from 'src/routing';
 import {firstValueFrom} from 'rxjs';
 import {ArrType, ConnectionCreate, PathMappingCreate} from 'src/app/models/connection';
 import {DoctorReport, SuggestedMapping} from 'src/app/models/diagnostics';
@@ -52,7 +53,15 @@ export class EditConnectionComponent {
       return isNaN(num) ? -1 : num;
     },
   });
+  /** 'setup' when the setup guide opened this page. Save and Cancel then go
+   * back to the guide, not to the connections list. */
+  from = input<string>();
   //#endregion
+
+  /** Where Save and Cancel go. */
+  private leave() {
+    return this.router.navigate(this.from() === RouteSetup ? ['/', RouteSetup] : ['/settings/connections']);
+  }
 
   // #region Constants
   readonly arrOptions: ArrType[] = [ArrType.Radarr, ArrType.Sonarr];
@@ -356,13 +365,13 @@ export class EditConnectionComponent {
     if (this.connectionForm().dirty()) {
       this.showCancelDialog();
     } else {
-      this.router.navigate(['/settings/connections']);
+      this.leave();
     }
   }
   onConfirmCancel() {
     // Close the dialog and go back
     this.closeCancelDialog();
-    this.router.navigate(['/settings/connections']);
+    this.leave();
   }
   onConfirmDelete() {
     // Close the dialog and delete the connection
@@ -410,7 +419,7 @@ export class EditConnectionComponent {
       next: (result) => {
         this.submitResult.set(result);
         setTimeout(() => {
-          this.router.navigate(['/settings/connections']).then(() => {
+          this.leave().then(() => {
             this.connectionService.connectionsResource.reload();
           });
         }, 3000);
@@ -494,7 +503,7 @@ export class EditConnectionComponent {
       next: (result) => {
         this.submitResult.set(result);
         setTimeout(() => {
-          this.router.navigate(['/settings/connections']).then(() => {
+          this.leave().then(() => {
             this.connectionService.connectionsResource.reload();
           });
         }, 3000);

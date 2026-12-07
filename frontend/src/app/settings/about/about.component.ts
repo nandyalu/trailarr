@@ -1,6 +1,7 @@
 import {AsyncPipe, NgTemplateOutlet} from '@angular/common';
 import {ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {CopyToClipboardDirective} from 'src/app/shared/directives/copy-to-clipboard.directive';
 import {TimediffPipe} from 'src/app/shared/pipes/timediff.pipe';
 import {ServerStats} from 'src/app/models/serverstats';
@@ -8,7 +9,7 @@ import {SettingsService} from '../../services/settings.service';
 
 @Component({
   selector: 'app-about',
-  imports: [AsyncPipe, CopyToClipboardDirective, FormsModule, TimediffPipe, NgTemplateOutlet],
+  imports: [AsyncPipe, CopyToClipboardDirective, FormsModule, TimediffPipe, NgTemplateOutlet, RouterLink],
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

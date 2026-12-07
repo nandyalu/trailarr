@@ -6,7 +6,7 @@ The Library section in Trailarr is your central hub for browsing and managing yo
 
 It's comprised of three main views:
 
-- **Home**: Media items with downloaded trailers (URL: '/home')
+- **Home**: Media items with downloaded trailers (URL: '/home') {{ version_badge("upd", "0.15.0") }} Before the first trailer downloads, Home says `No trailers yet`, tells you that Trailarr downloads trailers in the background with a short wait between them, and links to `Movies` and `Series`.
 - **Movies**: Movies from all Radarr Connections (URL: '/movies')
 - **Series**: Series from all Sonarr Connections (URL: '/series')
 

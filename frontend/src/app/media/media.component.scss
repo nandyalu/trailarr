@@ -245,3 +245,21 @@
     }
   }
 }
+
+.empty-text {
+  max-width: 32rem;
+  text-align: center;
+  color: var(--color-on-surface-variant);
+
+  p {
+    margin: 0.5rem 0;
+  }
+
+  strong {
+    color: var(--color-on-surface);
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+}
