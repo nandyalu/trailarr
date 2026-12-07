@@ -1,0 +1,67 @@
+# Demo stack for the showcase video: Radarr, Sonarr and Plex with a demo library.
+# The media folder is /media in each container,
+# so Trailarr needs no path mappings.
+name: trailarr-showcase
+
+x-common: &common
+  restart: unless-stopped
+  environment:
+    PUID: "1000"
+    PGID: "1000"
+    TZ: Etc/UTC
+
+services:
+  radarr:
+    <<: *common
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: showcase-radarr
+    ports: ["7878:7878"]
+    volumes:
+      - ./.data/radarr:/config
+      - ./.data/media:/media
+
+  sonarr:
+    <<: *common
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: showcase-sonarr
+    ports: ["8989:8989"]
+    volumes:
+      - ./.data/sonarr:/config
+      - ./.data/media:/media
+
+  plex:
+    <<: *common
+    image: lscr.io/linuxserver/plex:latest
+    container_name: showcase-plex
+    network_mode: host
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Etc/UTC
+      VERSION: docker
+    volumes:
+      - ./.data/plex:/config
+      - ./.data/media:/media
+
+  trailarr:
+    <<: *common
+    build:
+      context: ../..
+      dockerfile: scripts/showcase/trailarr.Dockerfile
+    image: trailarr-showcase:dev
+    container_name: showcase-trailarr
+    # Host network: Trailarr reaches the unclaimed Plex as localhost, which
+    # Plex trusts without a token. The app listens on port 7891.
+    network_mode: host
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Etc/UTC
+      APP_PORT: "7891"
+      WEBUI_DISABLE_AUTH: "true"
+      UPDATE_YTDLP: "true"
+    volumes:
+      - ./.data/trailarr:/config
+      - ../../backend:/app/backend:ro
+      - ../../frontend-build:/app/frontend-build:ro
+      - ./.data/media:/media
