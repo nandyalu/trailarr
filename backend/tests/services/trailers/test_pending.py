@@ -458,15 +458,17 @@ class TestAProfileThatWaitsForTmdbIsNotWork:
     def test_an_item_with_no_rows_is_decided_not_undecided(self):
         """Finding 5: an empty list is an answer. With None the profile
         showed as plain pending while the task skipped it."""
-        from services.trailers.trailers.pending import _evaluate_library
+        from services.trailers.trailers.pending import scan_library
 
-        [(_, result)] = self._run(
-            lambda: list(_evaluate_library([self._waiting_profile()])),
+        [work] = self._run(
+            lambda: list(scan_library([self._waiting_profile()])),
             [self._waiting_profile()],
             [make_media([], media_id=1)],
             {},
         )
-        assert result.details[0].awaiting_tmdb is True
+        assert work.result.details[0].awaiting_tmdb is True
+        assert work.to_act == []
+        assert len(work.waiting) == 1
 
     def test_a_known_featurette_makes_the_profile_pending(self):
         from database.models.mediavideo import VideoSource

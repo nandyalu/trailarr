@@ -86,6 +86,11 @@ async def test_download_missing_trailers_prevents_infinite_loop():
         patch(
             "services.trailers.trailers.missing.attempt_manager"
         ) as mock_attempts,
+        # The shared scan (pending.scan_library) reads the attempts too.
+        patch(
+            "services.trailers.trailers.pending.attempt_manager",
+            new=mock_attempts,
+        ),
         patch(
             "services.trailers.trailers.missing.media_manager.read_all_generator"
         ) as mock_media_generator,
@@ -191,6 +196,11 @@ async def test_download_missing_trailers_no_profiles():
         patch(
             "services.trailers.trailers.missing.attempt_manager"
         ) as mock_attempts,
+        # The shared scan (pending.scan_library) reads the attempts too.
+        patch(
+            "services.trailers.trailers.pending.attempt_manager",
+            new=mock_attempts,
+        ),
         patch(
             "services.trailers.trailers.missing.media_manager.read_all_generator"
         ) as mock_db_manager_read_all,

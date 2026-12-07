@@ -175,7 +175,7 @@ none justify their own release. Check items off with the release that shipped th
   and above, which is what a user reads on the Logs page. The 144 DEBUG lines keep their
   old wording. They are for developers, and the effort went where it was read. Fold them
   in whenever a file is open for another reason.
-- [ ] **H21 — the download task and the pending view scan the library twice, separately.**
+- [x] **H21 — the download task and the pending view scan the library twice, separately.** — DONE (Dec 7, 2026), ships in v0.15.0. `pending.py` holds the one rule: `evaluate_media_work()` splits the units of one item into `to_act` (unsatisfied, not waiting for TMDB), `eligible` (not backing off) and `waiting`, and `scan_library()` runs it over every monitored item with the attempt rows and the known videos read once. The library preview, `media_awaiting_tmdb`, the failing-downloads banner, the scan of the download task (`_build_work_list`) and the check before each download (`_read_current_eligible_profiles`) all call it; `_filter_backoff_eligible` and `_evaluate_library` are gone. Checked on the showcase demo library: preview, scan and check agree with nothing to do (0/0/0, where the scan had proposed 8 waiting seasons) and with work (1 pending, 1 backing off: all three name the same item, and the task scan leaves out the item that backs off); the task now finishes in one sweep, not two. Original entry:
   `services/trailers/trailers/pending.py:compute_library_pending` and
   `services/trailers/trailers/missing.py` run the same scan — monitored media, enabled profiles,
   `find_matching_profiles`, `evaluate_satisfaction`, backoff — over the same rows.
