@@ -134,6 +134,10 @@ def sweep_harness():
         attempts = stack.enter_context(
             patch("services.trailers.trailers.missing.attempt_manager")
         )
+        # The shared scan (pending.scan_library) reads the attempt rows too.
+        stack.enter_context(
+            patch("services.trailers.trailers.pending.attempt_manager", attempts)
+        )
         media_generator = stack.enter_context(
             patch(
                 "services.trailers.trailers.missing.media_manager.read_all_generator",
@@ -419,7 +423,7 @@ async def test_persistent_scan_reverify_disagreement_drains(
         return SatisfactionResult()
 
     with patch(
-        "services.trailers.trailers.missing.evaluate_satisfaction",
+        "services.trailers.trailers.pending.evaluate_satisfaction",
         side_effect=evaluate,
     ):
         await download_missing_trailers()

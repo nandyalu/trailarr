@@ -8,7 +8,9 @@ reimplementation — and performs no writes: claims the task would apply are
 reported as satisfied-via-claim, not persisted.
 """
 
+import threading
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -31,6 +33,7 @@ from services.profiles import find_matching_profiles
 from services.trailers.resolver import upgrade_enabled
 from services.satisfaction import (
     ProfileSatisfaction,
+    ProfileUnit,
     SatisfactionResult,
     UpgradeState,
     evaluate_satisfaction,
@@ -298,50 +301,40 @@ def compute_library_pending(
     pending_pairs = 0
     backoff_pairs = 0
 
-    if enabled_profiles:
-        # One query for every attempt row — the loop below must not issue
-        # per-media attempt queries (W8: interactive on 1,700+ items).
-        attempts_by_key = {
-            (a.media_id, a.profile_id, a.unit): a
-            for a in attempt_manager.read_all()
-        }
-        for media, result in _evaluate_library(enabled_profiles):
-            # A unit that waits for TMDB is not work: the download task
-            # skips it without an attempt, so it is not counted either.
-            details = {(d.profile_id, d.season): d for d in result.details}
-            to_act = [
-                u for u in result.units if not details[u.key].awaiting_tmdb
-            ]
-            if not to_act:
-                continue
-            pending_media_ids.add(media.id)
-            for unit in to_act:
-                profile = unit.profile
-                detail = details[unit.key]
-                attempt = attempts_by_key.get(
-                    (media.id, profile.id, unit.unit)  # type: ignore[arg-type]
+    for work in scan_library(enabled_profiles):
+        # A unit that waits for TMDB is not work: the download task skips
+        # it without an attempt, so it is not counted either.
+        if not work.to_act:
+            continue
+        media = work.media
+        pending_media_ids.add(media.id)
+        details = {(d.profile_id, d.season): d for d in work.result.details}
+        eligible_keys = {unit.key for unit in work.eligible}
+        for unit in work.to_act:
+            profile = unit.profile
+            detail = details[unit.key]
+            attempt = work.attempt(unit)
+            eligible = unit.key in eligible_keys
+            if eligible:
+                pending_pairs += 1
+            else:
+                backoff_pairs += 1
+            items.append(
+                PendingSummaryItem(
+                    media_id=media.id,
+                    title=media.title,
+                    is_movie=media.is_movie,
+                    profile_id=profile.id,
+                    profile_name=_profile_name(profile),
+                    season=unit.season,
+                    reason="pending" if eligible else "backoff",
+                    upgrade=detail.upgrade,
+                    upgrade_state=detail.upgrade_state,
+                    next_eligible_at=(
+                        next_eligible_at(attempt) if attempt else None
+                    ),
                 )
-                eligible = is_eligible(attempt)
-                if eligible:
-                    pending_pairs += 1
-                else:
-                    backoff_pairs += 1
-                items.append(
-                    PendingSummaryItem(
-                        media_id=media.id,
-                        title=media.title,
-                        is_movie=media.is_movie,
-                        profile_id=profile.id,
-                        profile_name=_profile_name(profile),
-                        season=unit.season,
-                        reason="pending" if eligible else "backoff",
-                        upgrade=detail.upgrade,
-                        upgrade_state=detail.upgrade_state,
-                        next_eligible_at=(
-                            next_eligible_at(attempt) if attempt else None
-                        ),
-                    )
-                )
+            )
 
     return PendingSummary(
         total_media=len(pending_media_ids),
@@ -372,9 +365,9 @@ def media_awaiting_tmdb() -> list[int]:
     if not needs_videos(enabled_profiles):
         return []
     return [
-        media.id
-        for media, result in _evaluate_library(enabled_profiles)
-        if any(d.awaiting_tmdb for d in result.details)
+        work.media.id
+        for work in scan_library(enabled_profiles)
+        if any(d.awaiting_tmdb for d in work.result.details)
     ]
 
 
@@ -446,11 +439,12 @@ def compute_failing_downloads() -> list[FailingDownload]:
             videos = video_manager.read_candidates(
                 media.id, video_type=None, any_season=True
             )
-        result = evaluate_satisfaction(media, matching, videos)
-        units = {(u.profile.id, u.unit): u for u in result.units}
+        # Backoff does not matter here: a failing unit is backing off.
+        work = evaluate_media_work(media, matching, videos, {})
+        units = {(u.profile.id, u.unit): u for u in work.to_act}
         upgrades = {
             (d.profile_id, unit_key(d.season))
-            for d in result.details
+            for d in work.result.details
             if d.upgrade
         }
         for attempt in media_attempts:
@@ -544,18 +538,130 @@ def compute_unmonitored_upgrades() -> UnmonitoredUpgrades:
     )
 
 
-def _evaluate_library(
-    enabled_profiles: list[TrailerProfileRead],
-) -> Iterator[tuple[MediaRead, SatisfactionResult]]:
-    """Run the satisfaction rule over every monitored media item.
+@dataclass(frozen=True)
+class MediaWork:
+    """What the download task would do for one media item.
 
-    The same rule, with the same inputs, as the download task. A media
-    item that no enabled profile matches is left out.
+    The library preview, the scan of the download task, and the check
+    before each download all read this, so they cannot disagree (hygiene
+    H21). Before, each had its own copy of the rule, and the scan kept
+    the units that wait for TMDB while the other two dropped them.
     """
-    yield from _evaluate_media(
-        media_manager.read_all_generator(monitored_only=True),
-        enabled_profiles,
+
+    media: MediaRead
+    result: SatisfactionResult
+    # The unsatisfied units that do not wait for TMDB: the work.
+    to_act: list[ProfileUnit]
+    # The units of `to_act` that are not backing off after failures.
+    eligible: list[ProfileUnit]
+    # The unsatisfied units that wait for TMDB to list a video. Not work:
+    # the refresh task asks TMDB about them (`media_awaiting_tmdb`).
+    waiting: list[ProfileUnit]
+    # The attempt rows of the item, by (profile id, unit).
+    attempts: dict[tuple[int, str], DownloadAttemptRead]
+
+    def attempt(self, unit: ProfileUnit) -> DownloadAttemptRead | None:
+        """The attempt row of a unit, if a download of it failed."""
+        return self.attempts.get((unit.profile.id, unit.unit))  # type: ignore[arg-type]
+
+
+def eligible_units(
+    units: list[ProfileUnit],
+    attempts: dict[tuple[int, str], DownloadAttemptRead],
+) -> list[ProfileUnit]:
+    """The units that are not backing off. Each unit (a season, or the
+    whole item) backs off on its own."""
+    return [
+        unit
+        for unit in units
+        if is_eligible(attempts.get((unit.profile.id, unit.unit)))  # type: ignore[arg-type]
+    ]
+
+
+def evaluate_media_work(
+    media: MediaRead,
+    matching: list[TrailerProfileRead],
+    videos: list[MediaVideoRead] | None,
+    attempts: dict[tuple[int, str], DownloadAttemptRead],
+) -> MediaWork:
+    """Run the satisfaction rule for one media item and split its units.
+
+    Args:
+        media (MediaRead): The media item.
+        matching (list[TrailerProfileRead]): The enabled profiles that
+            match it.
+        videos (list[MediaVideoRead] | None): Its known videos, or None
+            when no profile needs them.
+        attempts (dict): Its attempt rows, by (profile id, unit).
+
+    Returns:
+        MediaWork: The units to act on, the eligible ones, and the ones
+            that wait for TMDB.
+    """
+    result = evaluate_satisfaction(media, matching, videos)
+    awaiting = {
+        (d.profile_id, d.season) for d in result.details if d.awaiting_tmdb
+    }
+    to_act = [unit for unit in result.units if unit.key not in awaiting]
+    waiting = [unit for unit in result.units if unit.key in awaiting]
+    return MediaWork(
+        media=media,
+        result=result,
+        to_act=to_act,
+        eligible=eligible_units(to_act, attempts),
+        waiting=waiting,
+        attempts=attempts,
     )
+
+
+def scan_library(
+    enabled_profiles: list[TrailerProfileRead],
+    stop_event: threading.Event | None = None,
+) -> Iterator[MediaWork]:
+    """Evaluate every monitored media item that an enabled profile matches.
+
+    Reads the attempt rows and the known videos once for the library, not
+    once for each item. Writes nothing: the download task applies the
+    claims of each result itself.
+
+    Args:
+        enabled_profiles (list[TrailerProfileRead]): The enabled profiles.
+        stop_event (threading.Event | None): Ends the scan early when set.
+
+    Yields:
+        MediaWork: One for each media item that a profile matches.
+    """
+    if not enabled_profiles:
+        return
+    attempts_by_media: dict[int, dict[tuple[int, str], DownloadAttemptRead]] = {}
+    for attempt in attempt_manager.read_all():
+        attempts_by_media.setdefault(attempt.media_id, {})[
+            (attempt.profile_id, attempt.unit)
+        ] = attempt
+    videos_needed = needs_videos(enabled_profiles)
+    videos_by_media = read_known_videos(enabled_profiles)
+    rows = media_manager.read_all_generator(monitored_only=True)
+    try:
+        for media in rows:
+            if stop_event is not None and stop_event.is_set():
+                return
+            matching = find_matching_profiles(media, enabled_profiles)
+            if not matching:
+                continue
+            # An item with no rows gets an empty list, not None: an empty
+            # list is an answer ("TMDB lists nothing"), and None would
+            # leave the item undecided.
+            videos = (
+                videos_by_media.get(media.id, []) if videos_needed else None
+            )
+            yield evaluate_media_work(
+                media, matching, videos, attempts_by_media.get(media.id, {})
+            )
+    finally:
+        # The generator holds a database session until it is closed.
+        close = getattr(rows, "close", None)
+        if close is not None:
+            close()
 
 
 def _evaluate_media(

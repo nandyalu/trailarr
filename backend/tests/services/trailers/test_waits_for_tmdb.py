@@ -50,36 +50,42 @@ class TestDownloadTask:
                 missing.video_manager, "read_candidates", return_value=[]
             ) as read,
             patch.object(
-                missing, "_filter_backoff_eligible", side_effect=lambda m, u: u
+                missing.attempt_manager, "read_for_media", return_value=[]
             ),
         ):
             _, to_download = await missing._read_current_eligible_profiles(1)
         read.assert_called_once_with(1, video_type=None, any_season=True)
         assert [u.profile.id for u in to_download] == [2]
 
-    @pytest.mark.asyncio
-    async def test_the_run_collects_the_waiting_units_for_one_summary(self):
-        """H21: each waiting unit is logged once per run, in one INFO line,
-        not as an INFO line of its own."""
+    def test_the_scan_leaves_out_a_waiting_unit_like_the_preview(self):
+        """H21: the scan of the download task and the library preview are
+        one function, so a unit that waits for TMDB is work for neither.
+        The scan collects it for the summary line at the end of the run."""
         waiting, searching = _profile(1, False), _profile(2, True)
         collected: set = set()
         with (
-            patch.object(missing.media_manager, "read", return_value=_media()),
             patch.object(
-                missing.trailerprofile,
-                "get_trailerprofiles",
-                return_value=[waiting, searching],
+                pending.media_manager,
+                "read_all_generator",
+                return_value=iter([_media()]),
+            ),
+            patch.object(pending.attempt_manager, "read_all", return_value=[]),
+            patch.object(
+                pending.video_manager, "read_candidates_by_media", return_value={}
             ),
             patch.object(
-                missing, "find_matching_profiles", return_value=[waiting, searching]
-            ),
-            patch.object(missing.video_manager, "read_candidates", return_value=[]),
-            patch.object(
-                missing, "_filter_backoff_eligible", side_effect=lambda m, u: u
+                pending, "find_matching_profiles", return_value=[waiting, searching]
             ),
             patch.object(missing.logger, "info") as info,
         ):
-            await missing._read_current_eligible_profiles(1, None, collected)
+            work_items, matched = missing._build_work_list(
+                set(),
+                [waiting, searching],
+                {1: waiting, 2: searching},
+                waiting_units=collected,
+            )
+        assert matched == 1
+        assert [sorted(w.unit_keys) for w in work_items] == [[(2, None)]]
         assert collected == {(1, 1, None)}
         info.assert_not_called()
 
@@ -138,7 +144,7 @@ class TestTheStaleListIsRefreshedFirst:
                 side_effect=read_candidates,
             ),
             patch.object(
-                missing, "_filter_backoff_eligible", side_effect=lambda m, u: u
+                missing.attempt_manager, "read_for_media", return_value=[]
             ),
         ):
             _, to_download = await missing._read_current_eligible_profiles(
@@ -162,7 +168,7 @@ class TestTheStaleListIsRefreshedFirst:
             ),
             patch.object(missing, "refresh_videos_if_stale") as refresh,
             patch.object(
-                missing, "_filter_backoff_eligible", side_effect=lambda m, u: u
+                missing.attempt_manager, "read_for_media", return_value=[]
             ),
         ):
             await missing._read_current_eligible_profiles(

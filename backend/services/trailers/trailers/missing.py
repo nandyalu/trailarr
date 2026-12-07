@@ -12,7 +12,6 @@ problem that is not its own.
 import os
 import threading
 from datetime import datetime, timedelta, timezone
-from contextlib import closing
 from dataclasses import dataclass
 
 from quiv import JobCancelledError
@@ -26,21 +25,17 @@ import database.manager.event as event_manager
 import database.manager.media as media_manager
 import database.manager.mediavideo as video_manager
 from database.models.download import DownloadRead, is_unknown_video
-from database.models.downloadattempt import (
-    DownloadAttemptRead,
-    is_eligible,
-    next_eligible_at,
-)
+from database.models.downloadattempt import next_eligible_at
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import video_type_label
 from services.profiles import find_matching_profiles
-from services.satisfaction import (
-    ProfileUnit,
-    evaluate_satisfaction,
-    needs_videos,
+from services.satisfaction import ProfileUnit, needs_videos
+from services.trailers.trailers.pending import (
+    MediaWork,
+    evaluate_media_work,
+    scan_library,
 )
-from services.trailers.trailers.pending import read_known_videos
 from services.trailers import trailer as trailer_downloader
 from services.tmdb.refresh import TMDBRefresher
 from services.trailers.trailers import utils
@@ -206,36 +201,60 @@ def _apply_claims(
         )
 
 
-def _filter_backoff_eligible(
-    media: MediaRead,
-    units: list[ProfileUnit],
-    attempts: dict[tuple[int, str], DownloadAttemptRead] | None = None,
-) -> list[ProfileUnit]:
-    """Drop the units whose (media, profile, unit) key is still backing off
-    after previous failed download attempts. `attempts` is keyed by
-    (profile id, unit)."""
-    if not units:
-        return []
-    if attempts is None:
-        attempts = {
-            (a.profile_id, a.unit): a
-            for a in attempt_manager.read_for_media(media.id)
-        }
-    eligible: list[ProfileUnit] = []
-    for unit in units:
-        attempt = attempts.get((unit.profile.id, unit.unit))  # type: ignore[arg-type]
-        if is_eligible(attempt):
-            eligible.append(unit)
-        else:
-            assert attempt is not None
-            logger.debug(
-                f"Trailarr waits before it tries '{media.title}' again with the"
-                f" profile {unit.profile.id} ({unit.unit})."
-                f" {attempt.attempt_count} attempts have failed. The next"
-                f" attempt is at {next_eligible_at(attempt)}.",
-                **logger.media(media.id),
-            )
-    return eligible
+def _log_backoff(work: MediaWork) -> None:
+    """Log, at DEBUG, each unit that waits for its backoff to end."""
+    eligible = {unit.key for unit in work.eligible}
+    for unit in work.to_act:
+        if unit.key in eligible:
+            continue
+        attempt = work.attempt(unit)
+        if attempt is None:
+            continue
+        logger.debug(
+            f"Trailarr waits before it tries '{work.media.title}' again with"
+            f" the profile {unit.profile.id} ({unit.unit})."
+            f" {attempt.attempt_count} attempts have failed. The next"
+            f" attempt is at {next_eligible_at(attempt)}.",
+            **logger.media(work.media.id),
+        )
+
+
+def _log_waiting(work: MediaWork) -> None:
+    """Log, at DEBUG, each unit that waits for TMDB to list a video.
+
+    DEBUG, not INFO: a per-season profile can have many waiting seasons,
+    and this runs on every run. The run logs one INFO line with the total
+    (H21).
+    """
+    for unit in work.waiting:
+        logger.debug(
+            f"The profile '{unit.profile.customfilter.filter_name}' waits"
+            f" for TMDB to list a video for '{work.media.title}'. Trailarr"
+            " does not search YouTube for it.",
+            **logger.media(work.media.id),
+        )
+
+
+def _apply_claims_safely(
+    work: MediaWork, profiles_by_id: dict[int, TrailerProfileRead]
+) -> None:
+    """Apply the claims of one media item.
+
+    Claims write to the database. A row deleted by a concurrent Arr
+    refresh must cost this media item, not the whole run, and an
+    ItemNotFoundError from a claim write must never be taken for "this
+    media item is gone".
+    """
+    if not work.result.claims:
+        return
+    try:
+        _apply_claims(work.media, work.result.claims, profiles_by_id)
+    except Exception:
+        logger.exception(
+            "Trailarr could not attribute the existing downloads of"
+            f" '{work.media.title}'.",
+            **logger.media(work.media.id),
+        )
 
 
 def _build_work_list(
@@ -243,77 +262,55 @@ def _build_work_list(
     enabled_profiles: list[TrailerProfileRead],
     profiles_by_id: dict[int, TrailerProfileRead],
     stop_event: threading.Event | None = None,
+    waiting_units: set[tuple[int, int, int | None]] | None = None,
 ) -> tuple[list[_WorkItem], int]:
     """Build one sweep without holding a database session during downloads.
 
-    The scan walks every monitored row, so it checks the stop event as it
-    goes — a run cancelled here must not wait for a whole library."""
-    attempts_by_key = {
-        (attempt.media_id, attempt.profile_id, attempt.unit): attempt
-        for attempt in attempt_manager.read_all()
-    }
-    videos_needed = needs_videos(enabled_profiles)
-    videos_by_media = read_known_videos(enabled_profiles)
+    The scan is `scan_library`, the same one that the library preview
+    reads, so the two cannot disagree (H21). It checks the stop event as it
+    goes: a run cancelled here must not wait for a whole library.
+
+    Args:
+        attempted_units (set): The units that this run proposed already.
+        enabled_profiles (list[TrailerProfileRead]): The enabled profiles.
+        profiles_by_id (dict): Every profile, for the claim log lines.
+        stop_event (threading.Event | None): Ends the scan early when set.
+        waiting_units (set | None): Collects the units that wait for TMDB,
+            for one summary line at the end of the run.
+
+    Returns:
+        tuple[list[_WorkItem], int]: The work items, and how many media
+            items a profile matched.
+    """
     work_items: list[_WorkItem] = []
-    scanned_media = 0
-
-    with closing(
-        media_manager.read_all_generator(monitored_only=True)
-    ) as media_rows:
-        for media in media_rows:
-            if stop_event and stop_event.is_set():
-                break
-            scanned_media += 1
-            matching_profiles = find_matching_profiles(media, enabled_profiles)
-            if not matching_profiles:
-                continue
-            # An item with no rows gets an empty list, not None: an empty
-            # list is an answer, and None would leave the item undecided.
-            videos = (
-                videos_by_media.get(media.id, []) if videos_needed else None
+    matched_media = 0
+    for work in scan_library(enabled_profiles, stop_event):
+        matched_media += 1
+        _apply_claims_safely(work, profiles_by_id)
+        _log_waiting(work)
+        _log_backoff(work)
+        if waiting_units is not None:
+            waiting_units.update(
+                (work.media.id, *unit.key) for unit in work.waiting
             )
-            result = evaluate_satisfaction(media, matching_profiles, videos)
-            if result.claims:
-                # Claims write to the database. A row deleted by a
-                # concurrent Arr refresh must cost this media item, not
-                # the whole run.
-                try:
-                    _apply_claims(media, result.claims, profiles_by_id)
-                except Exception:
-                    logger.exception(
-                        "Trailarr could not attribute the existing downloads"
-                        f" of '{media.title}'.",
-                        **logger.media(media.id),
-                    )
-            attempts = {
-                (unit.profile.id, unit.unit): attempts_by_key[
-                    (media.id, unit.profile.id, unit.unit)
-                ]
-                for unit in result.units
-                if unit.profile.id is not None
-                and (media.id, unit.profile.id, unit.unit) in attempts_by_key
-            }
-            eligible_units = _filter_backoff_eligible(
-                media, result.units, attempts  # type: ignore[arg-type]
-            )
-            unit_keys = frozenset(
-                unit.key
-                for unit in eligible_units
-                if unit.profile.id is not None
-                and (media.id, *unit.key) not in attempted_units
-            )
-            if unit_keys:
-                work_items.append(_WorkItem(media.id, unit_keys))
-
-    return work_items, scanned_media
+        unit_keys = frozenset(
+            unit.key
+            for unit in work.eligible
+            if unit.profile.id is not None
+            and (work.media.id, *unit.key) not in attempted_units
+        )
+        if unit_keys:
+            work_items.append(_WorkItem(work.media.id, unit_keys))
+    return work_items, matched_media
 
 
 async def _read_current_eligible_profiles(
     media_id: int,
     refresher: TMDBRefresher | None = None,
-    waiting: set[tuple[int, int, int | None]] | None = None,
 ) -> tuple[MediaRead, list[ProfileUnit]]:
     """Re-read media and profiles before deciding what to download.
+
+    The same rule as the scan (`evaluate_media_work`), on fresh data.
 
     Returns the media item and its units that are unsatisfied, not waiting
     for TMDB, and not backing off.
@@ -343,7 +340,11 @@ async def _read_current_eligible_profiles(
         videos = video_manager.read_candidates(
             media.id, video_type=None, any_season=True
         )
-    result = evaluate_satisfaction(media, matching_profiles, videos)
+    attempts = {
+        (attempt.profile_id, attempt.unit): attempt
+        for attempt in attempt_manager.read_for_media(media.id)
+    }
+    work = evaluate_media_work(media, matching_profiles, videos, attempts)
     # The last check before a download: a deleted download whose file is
     # on disk again counts again, so the profile may need no download. A
     # network share can come back between two runs of the Cleanup Task
@@ -351,50 +352,21 @@ async def _read_current_eligible_profiles(
     # Cleanup Task or the disk scan can restore the same row in the
     # meantime, and this item is then out of date. A restore cannot change
     # the matching profiles: a profile filter cannot use download fields.
-    if result.unsatisfied and restore_candidates(media):
+    if work.result.unsatisfied and restore_candidates(media):
         await restore_returned_files(
             media, "DownloadMissingTrailers", search_folder=True
         )
         media = media_manager.read(media_id)
-        result = evaluate_satisfaction(media, matching_profiles, videos)
-    if result.claims:
-        profiles_by_id = {
-            profile.id: profile
-            for profile in all_profiles
-            if profile.id is not None
-        }
-        # Guarded separately so that an ItemNotFoundError raised by a claim
-        # write is never mistaken for "this media item is gone".
-        try:
-            _apply_claims(media, result.claims, profiles_by_id)
-        except Exception:
-            logger.exception(
-                "Trailarr could not attribute the existing downloads of"
-                f" '{media.title}'.",
-                **logger.media(media.id),
-            )
-    # W3: a profile that cannot search and has no known video of its type
-    # waits for TMDB. It is not attempted, so it never fails or backs off.
-    awaiting = {
-        (d.profile_id, d.season) for d in result.details if d.awaiting_tmdb
+        work = evaluate_media_work(media, matching_profiles, videos, attempts)
+    profiles_by_id = {
+        profile.id: profile for profile in all_profiles if profile.id is not None
     }
-    unsatisfied = []
-    for unit in result.units:
-        if unit.key in awaiting:
-            # DEBUG, not INFO: a per-season profile can have many waiting
-            # seasons, and this runs for each of them on every run (H21).
-            # The run logs one INFO line with the total.
-            logger.debug(
-                f"The profile '{unit.profile.customfilter.filter_name}' waits"
-                f" for TMDB to list a video for '{media.title}'. Trailarr"
-                " does not search YouTube for it.",
-                **logger.media(media.id),
-            )
-            if waiting is not None:
-                waiting.add((media.id, *unit.key))
-            continue
-        unsatisfied.append(unit)
-    return media, _filter_backoff_eligible(media, unsatisfied)
+    _apply_claims_safely(work, profiles_by_id)
+    # W3: a unit that waits for TMDB is not attempted, so it never fails or
+    # backs off.
+    _log_waiting(work)
+    _log_backoff(work)
+    return media, work.eligible
 
 
 _PREVIEW_LOG_LIMIT = 25
@@ -546,6 +518,7 @@ async def download_missing_trailers(
             enabled_profiles,
             profiles_by_id,
             stop_event=stop_event,
+            waiting_units=waiting_units,
         )
         scanned_media += sweep_scanned
         if stop_event and stop_event.is_set():
@@ -572,7 +545,7 @@ async def download_missing_trailers(
             try:
                 media, current_units = (
                     await _read_current_eligible_profiles(
-                        work_item.media_id, refresher, waiting_units
+                        work_item.media_id, refresher
                     )
                 )
             except ItemNotFoundError:
@@ -646,8 +619,8 @@ async def download_missing_trailers(
             " each one when TMDB lists a video for it."
         )
     logger.info(
-        "Trailarr finished the missing-trailer task. It scanned"
-        f" {scanned_media} media rows, attempted {attempted_downloads}"
+        "Trailarr finished the missing-trailer task. It checked"
+        f" {scanned_media} media items, attempted {attempted_downloads}"
         f" downloads, downloaded {successful_downloads} videos, and"
         f" skipped {skipped_items} profile items."
     )

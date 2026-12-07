@@ -21,6 +21,7 @@ from services.trailers.trailers import missing
 from services.trailers.trailers.pending import (
     compute_failing_downloads,
     compute_library_pending,
+    eligible_units,
     compute_media_pending,
 )
 
@@ -232,14 +233,14 @@ class TestBackoffPerUnit:
         media = _series([])
         units = [ProfileUnit(_profile(1), n) for n in (1, 2, 3)]
         attempts = {(1, "s02"): _attempt("s02")}
-        eligible = missing._filter_backoff_eligible(media, units, attempts)
+        eligible = eligible_units(units, attempts)
         assert [u.season for u in eligible] == [1, 3]
 
     def test_the_default_attempt_does_not_hold_back_a_season(self):
         media = _series([])
         units = [ProfileUnit(_profile(1), 1)]
         attempts = {(1, "default"): _attempt("default")}
-        assert missing._filter_backoff_eligible(media, units, attempts) == units
+        assert eligible_units(units, attempts) == units
 
 
 class TestDownloadsToReplace:
