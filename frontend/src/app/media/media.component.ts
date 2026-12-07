@@ -40,6 +40,14 @@ export class MediaComponent implements OnInit {
   // Signals in this component
   protected readonly isLoading = signal<boolean>(true);
 
+  /** True on Home when the library has media but none of it has a trailer
+   * yet, as right after the setup guide. Home lists only media that has a
+   * trailer, so its usual empty text ("no match for the filter") is wrong
+   * there. */
+  protected readonly waitingForTrailers = computed(
+    () => this.moviesOnly() === null && this.selectedFilter() === 'all' && this.mediaService.mediaResource.value().length > 0,
+  );
+
   /** Preview mode (Phase 3): automatic downloads are disabled — show the
    * banner with the would-download list. */
   protected readonly previewMode = computed(() => this.settingsService.settings()?.downloads_enabled === false);

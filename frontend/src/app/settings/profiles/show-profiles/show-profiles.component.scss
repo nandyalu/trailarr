@@ -245,7 +245,10 @@
 
 // ── Create dialog ─────────────────────────────────────────────────────────────
 
+// A fixed width: the preset description changes with the choice, and a
+// width that follows the text made the dialog grow and shrink.
 dialog {
+  width: 36rem;
   max-width: calc(100% - 2rem);
 }
 

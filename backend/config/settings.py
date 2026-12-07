@@ -447,6 +447,13 @@ class _Config:
 
     downloads_enabled = bool_property("DOWNLOADS_ENABLED", default=True)
 
+    setup_guide_open = bool_property("SETUP_GUIDE_OPEN", default=False)
+    """Whether this installation was empty when Trailarr first looked.
+        - True keeps the setup guide open until the user finishes or skips
+          it, also after the guide adds the first connection.
+        - Trailarr sets it once, on an installation with no connection and
+          no media. An upgrade never gets it."""
+
     setup_completed = bool_property("SETUP_COMPLETED", default=False)
     """Whether the first-run setup is behind this installation.
         - False shows the setup guide on a fresh install.

@@ -1,7 +1,7 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, Router} from '@angular/router';
 import {catchError, map, of, switchMap} from 'rxjs';
-import {RouteHome, RouteSetup} from 'src/routing';
+import {RouteSetup} from 'src/routing';
 import {AuthService} from '../services/auth.service';
 import {SetupService} from '../services/setup.service';
 
@@ -41,14 +41,5 @@ export const setupRedirectGuard: CanActivateFn = () => {
   return setupStatus().pipe(
     map((status) => (status?.needed ? router.createUrlTree([RouteSetup]) : true)),
     catchError(() => of(true)),
-  );
-};
-
-/** Keeps the guide itself out of reach once setup is behind you. */
-export const setupOnlyWhenNeededGuard: CanActivateFn = () => {
-  const router = inject(Router);
-  return setupStatus().pipe(
-    map((status) => (status?.needed ? true : router.createUrlTree([RouteHome]))),
-    catchError(() => of(router.createUrlTree([RouteHome]))),
   );
 };

@@ -24,6 +24,10 @@ export class DownloadsComponent {
   downloads = input.required<Download[]>();
   hasDownloads = computed(() => this.downloads().length > 0);
 
+  /** The downloads in season order, so the video of each season of a series
+   * reads in sequence. The sort is stable, so other downloads keep their order. */
+  sortedDownloads = computed(() => [...this.downloads()].sort((a, b) => (a.season_number ?? -1) - (b.season_number ?? -1)));
+
   allProfiles = computed(() => this.profileService.allProfiles.value());
 
   // Map of profile IDs to profile names, used for displaying download profile names in template

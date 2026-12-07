@@ -13,7 +13,7 @@
 
   @if (hasDownloads()) {
     <div class="downloads-list">
-      @for (download of downloads(); track download.id) {
+      @for (download of sortedDownloads(); track download.id) {
         <div class="download-card">
           <div class="download-main">
             <div class="download-icon">
@@ -39,6 +39,9 @@
               }
               <div class="download-meta">
                 <span class="meta-item type-badge" [title]="'This download is a ' + typeLabel(download).toLowerCase()">{{ typeLabel(download) }}</span>
+                @if (download.season_number !== null) {
+                  <span class="meta-item type-badge" title="This download is for this season">{{ download.season_number === 0 ? 'Specials' : 'Season ' + download.season_number }}</span>
+                }
                 @if (download.tmdb_video) {
                   <span class="meta-item type-badge tmdb-badge" title="TMDB lists this video for this item">TMDB</span>
                 }

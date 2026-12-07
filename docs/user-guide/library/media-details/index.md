@@ -153,6 +153,7 @@ It shows the following details:
 - Link to the YouTube video (clickable, opens in new tab)
 - {{ version_badge("add", "0.14.0") }} The type of the video: trailer, teaser, clip, featurette, behind the scenes, bloopers or other. A download takes the type of its profile. A file that Trailarr found on disk takes the type that its name and folder say, following the names that Plex and Jellyfin use (`-featurette`, `Featurettes/`, ...).
 - {{ version_badge("add", "0.14.3") }} A **TMDB** badge when TMDB lists the video of the download for this item. See [TMDB badge](../index.md#tmdb-badge).
+- {{ version_badge("add", "0.15.0") }} A `Season N` badge when the download is for one season (`Specials` for season 0). The list shows these downloads in season order. See [Season Trailers](../../settings/profiles/seasons.md).
 
 !!! tip ""
     If the trailer was downloaded using an older version of Trailarr ( `< 0.6.0-beta`), some of the above details may not be available.

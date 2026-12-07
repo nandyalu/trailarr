@@ -24,6 +24,7 @@ def settings():
     """
     with patch(f"{PKG}.app_settings") as fake:
         fake.setup_completed = False
+        fake.setup_guide_open = False
         fake.downloads_enabled = True
         fake.tmdb_api_key = ""
         yield fake
@@ -107,6 +108,7 @@ class TestExistingInstallations:
         with patch(f"{PKG}.counts", return_value=(0, 0)):
             assert setup_service.mark_existing_installation() is False
         assert settings.setup_completed is False
+        assert settings.setup_guide_open is True
 
     def test_it_does_nothing_once_the_guide_is_behind_you(self, settings):
         settings.setup_completed = True
@@ -155,3 +157,28 @@ class TestTheUpgradeWindow:
 
         assert status.needed is True
         assert settings.setup_completed is False
+
+
+class TestAGuideInProgress:
+    """A page reload partway through the guide must not skip the rest.
+
+    Step 2 adds a connection. Before this, the next status read saw the
+    connection, took the installation for an upgrade, and closed the guide.
+    """
+
+    def test_the_first_connection_does_not_close_an_open_guide(
+        self, settings
+    ):
+        with patch(f"{PKG}.counts", return_value=(0, 0)):
+            assert setup_service.status().needed is True
+        with patch(f"{PKG}.counts", return_value=(1, 24)):
+            status = setup_service.status()
+
+        assert status.needed is True
+        assert settings.setup_completed is False
+
+    def test_finishing_still_closes_it(self, settings):
+        settings.setup_guide_open = True
+        with patch(f"{PKG}.counts", return_value=(1, 24)):
+            setup_service.complete()
+            assert setup_service.status().needed is False

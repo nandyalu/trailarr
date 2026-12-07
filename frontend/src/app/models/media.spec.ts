@@ -30,6 +30,7 @@ function download(overrides: Partial<Download> = {}): Download {
     profile_id: 1,
     video_type: 'trailer',
     tmdb_video: false,
+    season_number: null,
     added_at: new Date(),
     updated_at: new Date(),
     ...overrides,

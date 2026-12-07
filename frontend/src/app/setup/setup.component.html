@@ -17,7 +17,7 @@
         <li><strong>Profiles decide what to download</strong> — quality, format, and which media each one covers. Two are ready to use.</li>
         <li><strong>Nothing downloads until you say so.</strong> This guide ends by showing you what the first run would do.</li>
       </ul>
-      <p class="setup-note">This takes about two minutes. You can leave at any point and finish later — anything you set up is kept.</p>
+      <p class="setup-note">This takes about two minutes. You can leave at any point and finish later — anything you set up is kept. To open this guide again, go to <strong>/setup</strong> or use the link in Settings &gt; About.</p>
     </section>
   }
 
@@ -38,7 +38,7 @@
         </div>
       } @else {
         <p>Add one now. Trailarr checks it straight away and, if it cannot see your media folders, suggests the path mapping that fixes it.</p>
-        <a class="btn primary" [routerLink]="['/', RouteSettings, RouteConnections, 'add']">Add a connection</a>
+        <a class="btn primary" [routerLink]="['/', RouteSettings, RouteConnections, 'add']" [queryParams]="{from: 'setup'}">Add a connection</a>
         <p class="setup-note">You will come back here when you are done.</p>
       }
       <button class="btn tertiary setup-refresh" type="button" (click)="refreshCounts()">Check again</button>
