@@ -237,7 +237,6 @@ export const parts = {
     await s.open(`${APP}/movies`);
     await resetTrailarrStorage(s);
     await preparePlex(s);
-    await fixVersionCheck(s);
     await s.goto(`${APP}/movies`, 1500);
     await s.overlay('black', true);
     await s.card(sectionCard(2, 'Your library', ['Trailers next to your media', 'See what is missing', 'Download with one click']));
@@ -443,28 +442,6 @@ async function mediaId(title) {
   const key = env.match(/^API_KEY=['"]?([^'"\n]+)/m)[1];
   const media = await (await fetch(`${APP}/api/v1/media/all_raw`, { headers: { 'X-API-KEY': key } })).json();
   return media.find((m) => m.title === title).id;
-}
-
-/**
- * The demo runs a v0.15.0 build before that release exists, so the version
- * check finds v0.14.5 on GitHub and reports an update. Once v0.15.0 is out,
- * the check reports what we show here.
- */
-async function fixVersionCheck(s) {
-  await s.page.route('**/api/v1/health/checks**', async (route) => {
-    const response = await route.fetch();
-    const report = await response.json();
-    for (const check of report.checks ?? []) {
-      if (check.key === 'app_version') {
-        check.status = 'ok';
-        check.detail = check.detail.replace(' — a newer version is available.', '.');
-        check.remediation = '';
-      }
-    }
-    const bad = (report.checks ?? []).some((c) => c.status === 'warning' || c.status === 'error');
-    if (!bad) report.status = 'healthy';
-    await route.fulfill({ response, json: report });
-  });
 }
 
 // A short test of the stage: title card, caption, cursor, callout and a cut.
