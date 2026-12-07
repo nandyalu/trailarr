@@ -1,0 +1,8 @@
+*
+!backend/.python-version
+!backend/pyproject.toml
+!backend/uv.lock
+!assets
+!scripts
+scripts/showcase
+**/__pycache__

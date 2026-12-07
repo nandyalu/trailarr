@@ -1,0 +1,4 @@
+.data/
+out/
+node_modules/
+!lib/
