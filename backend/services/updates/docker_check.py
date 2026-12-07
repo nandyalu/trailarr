@@ -1,5 +1,7 @@
 """Check whether a newer Trailarr image is published."""
 
+import re
+
 import aiohttp
 
 from app_logger import ModuleLogger
@@ -39,6 +41,34 @@ def get_current_image_version(check_app: bool = True) -> str:
     return app_settings.ytdlp_version
 
 
+def _version_tuple(version: str) -> tuple[int, ...] | None:
+    """The numbers of a version such as "v0.14.5" or "2026.12.06".
+
+    Returns:
+        tuple[int, ...] | None: The numbers, or None when the version has
+            other text, such as "0.6.0-beta" or a nightly build name.
+    """
+    match = re.fullmatch(r"v?(\d+(?:\.\d+)*)", version.strip())
+    if not match:
+        return None
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def is_newer(latest: str, current: str) -> bool:
+    """Whether the latest release is newer than the running version.
+
+    A build that is newer than the latest release (a dev build before its
+    release) must not report an update. When a version has text that is
+    not a number, Trailarr cannot order the two, and any difference counts
+    as an update, as before.
+    """
+    latest_parts = _version_tuple(latest)
+    current_parts = _version_tuple(current)
+    if latest_parts is None or current_parts is None:
+        return latest != current
+    return latest_parts > current_parts
+
+
 async def check_for_update(check_app: bool = True) -> None:
     """Check for updates to the Docker image and yt-dlp version.
     Args:
@@ -63,7 +93,7 @@ async def check_for_update(check_app: bool = True) -> None:
     if not latest_version:
         return
 
-    if current_version != latest_version:
+    if is_newer(latest_version, current_version):
         logger.info(
             f"A newer version of {_app} is available: {latest_version}."
             " Update when you can."
@@ -73,7 +103,7 @@ async def check_for_update(check_app: bool = True) -> None:
         else:
             app_settings.update_available_ytdlp = True
     else:
-        logger.info(f"{_app} is up to date at version {latest_version}.")
+        logger.info(f"{_app} is up to date at version {current_version}.")
 
 
 async def check_for_updates():

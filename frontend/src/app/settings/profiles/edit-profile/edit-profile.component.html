@@ -208,7 +208,7 @@
       <app-text-setting
         name="File Name"
         description="File name to use for downloaded videos."
-        descriptionExtra="Default is '{title} ({year})-{video_type}.{ext}'. The {video_type} token writes the name that Plex and Jellyfin read for the profile's Video Type, for example '-trailer' or '-featurette'."
+        descriptionExtra="Default is '{title} ({year})-{video_type}.{ext}'. The {video_type} token writes the name that Plex and Jellyfin read for the profile's Video Type, for example '-trailer' or '-featurette'. For a profile with Video For Each Season on, the {season_number} token writes the season of the video, and {season_number:02} writes '02'."
         [isNumberType]="false"
         [isLongInput]="true"
         [placeholder]="'File Name'"

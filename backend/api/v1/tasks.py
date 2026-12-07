@@ -1,9 +1,11 @@
 """The background tasks: what is scheduled, and running one now."""
 
 from fastapi import APIRouter, HTTPException, status
-
 from pydantic import BaseModel
 from quiv import Task, Job
+from quiv.exceptions import JobNotFoundError, TaskNotFoundError
+
+from api.v1.models import ErrorResponse
 from database.manager.task_config import get_all_task_configs
 from database.models.task_config import (
     ScheduledTaskConfigRead,
@@ -86,9 +88,23 @@ async def get_all_tasks() -> list[Task]:
     return scheduler.get_all_tasks()
 
 
-@tasks_router.get("/tasks/{task_id}")
+@tasks_router.get(
+    "/tasks/{task_id}",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "No task has this id",
+        },
+    },
+)
 async def get_task(task_id: str) -> Task:
-    return scheduler.get_task(task_id)
+    try:
+        return scheduler.get_task(task_id)
+    except TaskNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No task has the id '{task_id}'.",
+        ) from exc
 
 
 @tasks_router.post("/tasks/{task_id}/pause")
@@ -120,9 +136,23 @@ async def get_all_jobs() -> list[Job]:
     return scheduler.get_all_jobs()
 
 
-@tasks_router.get("/jobs/{job_id}")
+@tasks_router.get(
+    "/jobs/{job_id}",
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "No job has this id",
+        },
+    },
+)
 async def get_job(job_id: str) -> Job:
-    return scheduler.get_job(job_id)
+    try:
+        return scheduler.get_job(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No job has the id '{job_id}'.",
+        ) from exc
 
 
 @tasks_router.post("/jobs/{job_id}/cancel")
