@@ -14,7 +14,7 @@ dependencies = [
     "pillow==13.0.0",
     "quiv==1.5.0",
     "sqlmodel==0.0.50",
-    "yt-dlp[curl-cffi,default]==2026.11.23",
+    "yt-dlp[curl-cffi,default]==2026.12.6",
     "rich>=15.0.0",
     "apprise==2.3.0",
     "greenlet==3.5.6",
