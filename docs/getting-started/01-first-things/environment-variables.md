@@ -60,6 +60,30 @@ Useful if you have permission issues with the application writing to the volume.
 ```
 
 
+### `UMASK`
+
+{{ version_badge("add", "0.15.0") }}
+
+- Default is empty.
+
+This environment variable sets the permissions of the files and folders that Trailarr creates. It works like the `UMASK` of Radarr, Sonarr and other media apps. Use an octal number from `000` to `777`.
+
+| `UMASK` | Folders | Files |
+| ------- | ------- | ----- |
+| `000`   | `777`   | `666` |
+| `002`   | `775`   | `664` |
+| `022`   | `755`   | `644` |
+| `027`   | `750`   | `640` |
+| `077`   | `700`   | `600` |
+
+When `UMASK` is empty, a new folder gets the permissions of its parent folder. A trailer file gets the same permissions, without the execute bits. For example, a `775` folder gives `664` files. A parent folder with the set-group-ID bit keeps that bit on new folders.
+
+```yaml
+    environment:
+        - UMASK=002
+```
+
+
 ### `TMDB_API_KEY`
 
 {{ version_badge("add", "0.13.0") }}

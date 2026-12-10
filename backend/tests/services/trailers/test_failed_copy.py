@@ -27,6 +27,7 @@ import pytest
 
 from exceptions import FileMoveFailedError
 from services.trailers.trailer_file import (
+    file_permissions,
     get_folder_permissions,
     move_trailer_to_folder,
 )
@@ -102,8 +103,10 @@ class TestTheMoveChecksTheCopy:
         assert not src.exists()
         assert _files(media) == [Path(result)]
         # The second copy gets the permissions of the folder too.
-        expected = get_folder_permissions(Path(result).parent)
-        assert Path(result).stat().st_mode & 0o777 == expected & 0o777
+        expected = file_permissions(
+            get_folder_permissions(Path(result).parent)
+        )
+        assert Path(result).stat().st_mode & 0o7777 == expected
 
     def test_a_second_failed_copy_raises_the_error(
         self, tmp_path, media, profile

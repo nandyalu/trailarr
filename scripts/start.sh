@@ -24,6 +24,18 @@ else
     box_echo "--------------------------------------------------------------------------";
 fi
 
+# Apply UMASK to every file and folder that the app creates (#781).
+# The backend reads UMASK too, for the permissions that it sets itself.
+if [ -n "${UMASK:-}" ]; then
+    if [[ "$UMASK" =~ ^[0-7]{3,4}$ ]] && (( 8#$UMASK <= 8#777 )); then
+        umask "$UMASK"
+        box_echo "Using UMASK $UMASK."
+    else
+        box_echo "WARNING: UMASK '$UMASK' is not an octal number from 000 to 777. Trailarr ignores it."
+    fi
+    box_echo "--------------------------------------------------------------------------";
+fi
+
 # Run Alembic migrations
 box_echo "Backing up database before running migrations..."
 BACKUPS_DIR="${APP_DATA_DIR}/backups"

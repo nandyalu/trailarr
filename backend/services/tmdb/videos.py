@@ -9,8 +9,11 @@ The order of the TMDB list is not the order Trailarr wants. The first four
 videos of The Matrix (TMDB 603) are featurettes, and the first trailer of
 Inception (TMDB 27205) in TMDB order is `35mm Theatrical Trailer #3`,
 which is not official, while two official trailers come after it. So an
-official trailer goes before a trailer that is not official, and inside
-each group the order of TMDB stays.
+official trailer goes before a trailer that is not official.
+
+TMDB also marks most studio uploads as official, so `Trailer 4` can come
+before `Official Trailer` (#780). Inside each group, a video with
+"official" in its name goes first. After that, the order of TMDB stays.
 """
 
 from app_logger import ModuleLogger
@@ -48,9 +51,17 @@ def to_candidates(
         for index, video in enumerate(videos)
     ]
     # Group by type, then official first: False sorts before True, so
-    # `not official` puts an official video first. The index of TMDB
-    # breaks the tie and keeps its order.
-    typed.sort(key=lambda item: (item[1], not item[2].official, item[0]))
+    # `not official` puts an official video first. Then a name with
+    # "official" in it goes first. The index of TMDB breaks the tie and
+    # keeps its order.
+    typed.sort(
+        key=lambda item: (
+            item[1],
+            not item[2].official,
+            "official" not in item[2].name.lower(),
+            item[0],
+        )
+    )
 
     candidates: list[MediaVideoCreate] = []
     sequence = 0

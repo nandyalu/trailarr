@@ -30,6 +30,7 @@ display_startup_banner() {
     box_echo "APP_PORT: ${APP_PORT}"
     box_echo "PUID: ${PUID}"
     box_echo "PGID: ${PGID}"
+    box_echo "UMASK: ${UMASK:-not set}"
     box_echo "TZ: ${TZ}"
     box_echo "URL_BASE: ${URL_BASE}"
     box_echo "--------------------------------------------------------------------------";
