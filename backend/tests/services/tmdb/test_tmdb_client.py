@@ -247,6 +247,25 @@ class TestToCandidates:
             of_type = [r for r in rows if r.video_type == video_type]
             assert [r.sequence for r in of_type] == list(range(len(of_type)))
 
+    def test_an_official_name_comes_first_among_official_trailers(self):
+        """#780: TMDB marks `Trailer 4` official too. Among official
+        trailers, the one named "Official ..." goes first. A name does not
+        lift a trailer that is not official."""
+        videos = [
+            TMDBVideo(key="t4", name="Trailer 4", type="Trailer", official=True),
+            TMDBVideo(
+                key="fan", name="Official fan trailer", type="Trailer"
+            ),
+            TMDBVideo(
+                key="ot",
+                name="Official Trailer",
+                type="Trailer",
+                official=True,
+            ),
+        ]
+        rows = to_candidates(videos, media_id=7)
+        assert [r.video_id for r in rows] == ["ot", "t4", "fan"]
+
     def test_the_language_and_the_title_are_kept(self):
         rows = {
             r.video_id: r for r in to_candidates(self._videos(), media_id=7)

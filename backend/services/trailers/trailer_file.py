@@ -5,9 +5,12 @@ to a temporary folder first and moved when it is complete, so a partial
 download is never seen as a trailer.
 """
 
+import functools
+import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import sys
 import unicodedata
 from app_logger import ModuleLogger
@@ -29,24 +32,65 @@ logger = ModuleLogger("TrailersDownloader")
 _IS_WINDOWS = sys.platform == "win32"
 
 
-def get_folder_permissions(path: str | Path) -> int | None:
-    """Get the permissions of the directory (if exists) \n
-    Otherwise get it's parent directory permissions (that exists, recursively). \n
-    On Windows, returns None since Unix permissions don't apply. \n
-    Args:
-        path (str | Path): Path of the directory. \n
+@functools.cache
+def configured_umask() -> int | None:
+    """The `UMASK` environment variable as a number (#781).
+
     Returns:
-        int | None: Permissions of the directory, or None on Windows."""
+        int | None: The mask, such as 0o002 for `002`. None when `UMASK`
+            is not set or is not an octal number from 000 to 777.
+    """
+    value = os.environ.get("UMASK", "").strip()
+    if not value:
+        return None
+    if re.fullmatch(r"[0-7]{3,4}", value) and int(value, 8) <= 0o777:
+        return int(value, 8)
+    logger.warning(
+        f"Trailarr ignores the UMASK value '{value}'. Use an octal number"
+        " from 000 to 777, such as 002."
+    )
+    return None
+
+
+def get_folder_permissions(path: str | Path) -> int | None:
+    """Get the permissions for a new folder at `path`.
+
+    When `UMASK` is set, the permissions are 777 minus the mask. The
+    set-group-ID bit of the parent folder stays, so new files keep the
+    group of the parent. When `UMASK` is not set, Trailarr copies the
+    permissions of the parent of the nearest folder that exists.
+
+    For a file, use `file_permissions` on the result.
+
+    Args:
+        path (str | Path): Path of the directory.
+
+    Returns:
+        int | None: The permission bits, or None on Windows, where Unix
+            permissions do not apply.
+    """
     if _IS_WINDOWS:
         return None
     path = Path(path)
-    logger.debug(f"Getting permissions for folder: {path}")
     while not path.exists():
         path = path.parent
-    parent_dir = path.parent
-    _permissions = parent_dir.stat().st_mode
-    logger.debug(f"Folder permissions: {oct(_permissions)}")
-    return _permissions
+    parent_mode = stat.S_IMODE(path.parent.stat().st_mode)
+    umask = configured_umask()
+    if umask is None:
+        permissions = parent_mode
+    else:
+        permissions = (parent_mode & stat.S_ISGID) | (0o777 & ~umask)
+    logger.debug(f"Permissions for folder '{path}': {oct(permissions)}")
+    return permissions
+
+
+def file_permissions(folder_permissions: int) -> int:
+    """The permissions for a file, from the permissions of its folder.
+
+    A trailer is not a program, so the file gets no execute bit and no
+    special bit (#781). A 775 folder gives a 664 file.
+    """
+    return folder_permissions & 0o666
 
 
 def _create_media_folder(folder_path: str) -> bool:
@@ -511,16 +555,17 @@ def move_trailer_to_folder(
     # folder. The copy is complete, so Trailarr removes it.
     src_path.unlink(missing_ok=True)
 
-    # Give the file the permissions of the destination folder. Some
-    # folders let the app write a file but not change it (#285). The file
-    # is complete, so the move is a success.
+    # Give the file the permissions of the destination folder, without the
+    # execute bits (#781). Some folders let the app write a file but not
+    # change it (#285). The file is complete, so the move is a success.
     if dst_permissions is not None:
+        file_mode = file_permissions(dst_permissions)
         logger.debug(
             f"Setting permissions for file: '{dst_file_path}' to"
-            f" '{oct(dst_permissions)}'"
+            f" '{oct(file_mode)}'"
         )
         try:
-            dst_file_path.chmod(dst_permissions)
+            dst_file_path.chmod(file_mode)
         except OSError as e:
             logger.debug(
                 f"Trailarr could not set the permissions of"

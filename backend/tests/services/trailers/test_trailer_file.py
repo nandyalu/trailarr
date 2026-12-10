@@ -2,10 +2,13 @@
 
 import pytest
 from pathlib import Path
+import stat
+import sys
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timezone
 
 from services.trailers.trailer_file import (
+    configured_umask,
     get_folder_permissions,
     normalize_filename,
     _extract_video_details,
@@ -126,6 +129,82 @@ class TestGetFolderPermissions:
 
         # Should be a valid permission mode (at least readable)
         assert result > 0
+
+
+@pytest.fixture
+def umask_env(monkeypatch):
+    """Set UMASK for one test. `configured_umask` keeps its first answer,
+    so the cache is cleared before and after."""
+
+    def _set(value: str | None):
+        if value is None:
+            monkeypatch.delenv("UMASK", raising=False)
+        else:
+            monkeypatch.setenv("UMASK", value)
+        configured_umask.cache_clear()
+
+    yield _set
+    configured_umask.cache_clear()
+
+
+class TestUmask:
+    """#781: files get no execute bit, and UMASK sets the permissions."""
+
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            (None, None),
+            ("", None),
+            ("002", 0o002),
+            ("0022", 0o022),
+            ("077", 0o077),
+            ("999", None),
+            ("abc", None),
+            ("1777", None),
+        ],
+    )
+    def test_umask_values(self, umask_env, value, expected):
+        umask_env(value)
+        assert configured_umask() == expected
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Unix permissions")
+    @pytest.mark.parametrize(
+        "umask, folder_mode, file_mode",
+        [
+            (None, 0o2775, 0o664),  # copy of the parent, no execute bit
+            ("002", 0o2775, 0o664),
+            ("027", 0o2750, 0o640),
+        ],
+    )
+    def test_moved_trailer_permissions(
+        self,
+        tmp_path,
+        mock_media,
+        mock_profile,
+        umask_env,
+        umask,
+        folder_mode,
+        file_mode,
+    ):
+        umask_env(umask)
+        library = tmp_path / "library"
+        library.mkdir()
+        library.chmod(0o2775)
+        media_folder = library / "Movie"
+        media_folder.mkdir()
+        src_file = tmp_path / "source" / "trailer.mp4"
+        src_file.parent.mkdir()
+        src_file.write_text("test content")
+        mock_media.folder_path = str(media_folder)
+        mock_profile.folder_enabled = True
+        mock_profile.folder_name = "Trailers"
+
+        result = Path(
+            move_trailer_to_folder(src_file, mock_media, mock_profile)
+        )
+
+        assert stat.S_IMODE(result.parent.stat().st_mode) == folder_mode
+        assert stat.S_IMODE(result.stat().st_mode) == file_mode
 
 
 class TestNormalizeFilename:

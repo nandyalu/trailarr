@@ -42,7 +42,7 @@ After it is stored, the field shows only the last four characters, such as `****
 
 ## What Trailarr does with it
 
-Trailarr asks TMDB which videos belong to a media item before it downloads a video for it. It keeps every video of every type, and it puts an official video before one that is not official inside each type. The videos show on the media details page under [Known videos](../library/media-details/index.md#known-videos), grouped by type.
+Trailarr asks TMDB which videos belong to a media item before it downloads a video for it. It keeps every video of every type, and it puts an official video before one that is not official inside each type. Among the official videos, a video with "Official" in its name comes first, so `Official Trailer` comes before `Trailer 4`. The videos show on the media details page under [Known videos](../library/media-details/index.md#known-videos), grouped by type.
 
 {{ version_badge("upd", "0.14.0") }} Until `v0.14.0` Trailarr kept the trailers only. The update marks every list as stale, so the next `Refresh Video Lists` run fetches the other types. A large library takes a few days to refresh in full, at 200 items every 12 hours, and the download task refreshes an item it needs before that.
 
