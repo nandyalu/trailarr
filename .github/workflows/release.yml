@@ -39,6 +39,8 @@ jobs:
           cp -r backend          "${ARCHIVE_DIR}/"
           cp -r frontend-build   "${ARCHIVE_DIR}/"
           cp -r assets           "${ARCHIVE_DIR}/"
+          # The showcase video is for the README and the docs, not the app.
+          rm -rf "${ARCHIVE_DIR}/assets/videos"
           cp -r scripts          "${ARCHIVE_DIR}/"
           cp install.sh          "${ARCHIVE_DIR}/"
           cp install.ps1         "${ARCHIVE_DIR}/"

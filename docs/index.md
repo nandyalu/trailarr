@@ -33,6 +33,10 @@ Reddit: [https://www.reddit.com/r/trailarr](https://www.reddit.com/r/trailarr/)
 
 Discord: [https://discord.gg/KKPr5kQEzQ](https://discord.gg/KKPr5kQEzQ){:target="_blank"}
 
+## Showcase
+
+<video src="https://github.com/nandyalu/trailarr/raw/dev/assets/videos/trailarr-showcase.mp4" controls width="100%" preload="metadata"></video>
+
 ## Features
 
 - Connect multiple Radarr, Sonarr, and Plex instances.
