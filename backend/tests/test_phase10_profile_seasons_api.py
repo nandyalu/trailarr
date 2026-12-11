@@ -177,7 +177,9 @@ def _profile(per_season: bool):
 
 
 class TestCheckProfileSeason:
-    MEDIA = SimpleNamespace(title="Game of Thrones", season_count=8)
+    MEDIA = SimpleNamespace(
+        title="Game of Thrones", season_count=8, is_movie=False
+    )
 
     def test_a_per_season_profile_needs_a_season(self):
         with pytest.raises(ProfileSeasonError, match="from 1 to 8"):
@@ -194,6 +196,17 @@ class TestCheckProfileSeason:
         with pytest.raises(ProfileSeasonError, match="whole show"):
             check_profile_season(_profile(False), self.MEDIA, 2)
         check_profile_season(_profile(False), self.MEDIA, None)
+
+    def test_a_show_with_no_seasons_says_so(self):
+        """Low #25: not "from 1 to 0"."""
+        media = SimpleNamespace(title="New Show", season_count=0, is_movie=False)
+        with pytest.raises(ProfileSeasonError, match="has no seasons yet"):
+            check_profile_season(_profile(True), media, 1)
+
+    def test_a_movie_says_movie(self):
+        media = SimpleNamespace(title="Inception", season_count=0, is_movie=True)
+        with pytest.raises(ProfileSeasonError, match="for the movie"):
+            check_profile_season(_profile(False), media, 1)
 
 
 class TestTheEndpoints:

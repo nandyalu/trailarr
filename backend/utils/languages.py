@@ -123,6 +123,41 @@ _ISO_639_2: dict[str, str] = {
     "ukr": "uk",
     "urd": "ur",
     "vie": "vi",
+    # #787 review: the languages of `_NAMES` that had no 3-letter code.
+    # Where ISO 639-2 has two codes (bibliographic and terminologic),
+    # both are here.
+    "afr": "af",
+    "alb": "sq",
+    "sqi": "sq",
+    "aze": "az",
+    "bos": "bs",
+    "bul": "bg",
+    "cat": "ca",
+    "hrv": "hr",
+    "est": "et",
+    "geo": "ka",
+    "kat": "ka",
+    "ice": "is",
+    "isl": "is",
+    "lav": "lv",
+    "lit": "lt",
+    "mac": "mk",
+    "mkd": "mk",
+    "may": "ms",
+    "msa": "ms",
+    "mon": "mn",
+    # TMDB uses 'no' for Norwegian, also for Bokmål and Nynorsk.
+    "nob": "no",
+    "nno": "no",
+    "pan": "pa",
+    "roh": "rm",
+    "srp": "sr",
+    "slo": "sk",
+    "slk": "sk",
+    "slv": "sl",
+    "tgl": "tl",
+    "fil": "tl",
+    "uzb": "uz",
 }
 
 
@@ -143,7 +178,8 @@ def language_code(value: str | None) -> str:
     if text in _NAMES:
         return _NAMES[text]
     primary = text.replace("_", "-").split("-")[0]
-    if len(primary) == 2 and primary.isalpha():
+    # ASCII only: "中文" is two letters, but not a code.
+    if len(primary) == 2 and primary.isascii() and primary.isalpha():
         return primary
     return _ISO_639_2.get(primary, "")
 

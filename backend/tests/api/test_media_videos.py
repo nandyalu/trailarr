@@ -162,7 +162,7 @@ class TestMediaVideosEndpoints:
                 raw_query=angular_query,
             )
         assert status_code == 200
-        mock_remove.assert_called_once_with(42, YTDLP_COMMAND)
+        mock_remove.assert_called_once_with(42, YTDLP_COMMAND, None)
 
     @pytest.mark.asyncio
     async def test_delete_by_query_returns_404_when_missing(self):
@@ -178,7 +178,7 @@ class TestMediaVideosEndpoints:
                 query={"video_id": "gCBDaA3eo18"},
             )
         assert status_code == 404
-        mock_remove.assert_called_once_with(42, "gCBDaA3eo18")
+        mock_remove.assert_called_once_with(42, "gCBDaA3eo18", None)
 
     @pytest.mark.asyncio
     async def test_delete_by_path_remains_supported_for_valid_ids(self):
@@ -200,4 +200,29 @@ class TestMediaVideosEndpoints:
                 "/api/v1/media/42/videos/gCBDaA3eo18",
             )
         assert status_code == 200
-        mock_remove.assert_called_once_with(42, "gCBDaA3eo18")
+        mock_remove.assert_called_once_with(42, "gCBDaA3eo18", None)
+
+
+class TestDeleteASeasonVideo:
+    @pytest.mark.asyncio
+    async def test_the_season_reaches_the_service(self):
+        """#787 review: a video of one season can be removed."""
+        app = _app_with_spa_fallback()
+        with (
+            patch(
+                "api.v1.media.media_service.remove_video",
+                return_value=True,
+            ) as mock_remove,
+            patch(
+                "api.v1.media.websockets.ws_manager.broadcast",
+                new=AsyncMock(),
+            ),
+        ):
+            status_code = await _asgi_request(
+                app,
+                "DELETE",
+                "/api/v1/media/42/videos",
+                query={"video_id": "gCBDaA3eo18", "season": "2"},
+            )
+        assert status_code == 200
+        mock_remove.assert_called_once_with(42, "gCBDaA3eo18", 2)

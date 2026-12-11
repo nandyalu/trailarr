@@ -24,6 +24,7 @@ def make_mock_media(
     monitor: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
+        season_number=None,
         id=media_id,
         title=title,
         folder_path=folder_path,
@@ -393,7 +394,7 @@ class TestScanMediaFolder:
     async def test_already_recorded_trailer_not_recorded_again(self):
         """A disk trailer whose path already has a download row is left
         alone — no new download entry is created."""
-        existing_dl = SimpleNamespace(path="/media/Test Movie (2025)/Test Movie-trailer.mkv", file_exists=True)
+        existing_dl = SimpleNamespace(path="/media/Test Movie (2025)/Test Movie-trailer.mkv", file_exists=True, season_number=None)
         media = make_mock_media(monitor=False, downloads=[existing_dl])
         trailer_path = existing_dl.path
         mock_scanner = MagicMock()
@@ -447,6 +448,7 @@ class TestScanMediaFolder:
         match) is marked deleted with reason='file_not_found'."""
         path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=3,
             path=path,
             file_exists=True,
@@ -495,6 +497,7 @@ class TestRenameAndHashDetection:
         old_path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         new_path = "/media/Test Movie (2025)/Trailers/Test Movie-trailer.mkv"
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=7,
             path=old_path,
             file_exists=True,
@@ -546,6 +549,7 @@ class TestRenameAndHashDetection:
         old_path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         new_path = "/media/Test Movie (2025)/Trailers/Test Movie-trailer.mkv"
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=7,
             path=old_path,
             file_exists=True,
@@ -592,6 +596,64 @@ class TestRenameAndHashDetection:
         assert (new, missing, renamed) == (0, 0, 1)
 
     @pytest.mark.asyncio
+    async def test_a_file_in_another_season_folder_is_a_new_download(self):
+        """#787 review: the same file name in `Season 02` took back the
+        `Season 01` row and kept season 1. A file matches only a download
+        of its own season, by name and by hash."""
+        old_path = "/tv/Show/Season 01/Trailers/Show-trailer.mkv"
+        new_path = "/tv/Show/Season 02/Trailers/Show-trailer.mkv"
+        existing_dl = SimpleNamespace(
+            season_number=1,
+            id=7,
+            path=old_path,
+            file_exists=True,
+            file_hash="abc123",
+            profile_id=1,
+            youtube_id="dQw4w9WgXcQ",
+            video_type="trailer",
+            updated_at=datetime.now(tz=timezone.utc),
+        )
+        media = make_mock_media(downloads=[existing_dl])
+        media.folder_path = "/tv/Show"
+        media.is_movie = False
+        mock_scanner = MagicMock()
+        mock_scanner.get_folder_files = AsyncMock(return_value=MagicMock())
+        mock_scanner.check_media_exists = AsyncMock(return_value=True)
+        mock_scanner.get_trailer_paths = MagicMock(return_value={new_path})
+
+        with (
+            patch("tasks.files_scan.files_manager.update"),
+            patch("tasks.files_scan.media_manager.update_media_exists"),
+            patch("tasks.files_scan._is_disk_available", return_value=True),
+            patch(
+                "tasks.files_scan.compute_file_hash", return_value="abc123"
+            ),
+            patch(
+                "tasks.files_scan.rename_trailer_download", AsyncMock()
+            ) as mock_rename,
+            patch(
+                "tasks.files_scan.reanalyze_trailer_download", AsyncMock()
+            ) as mock_reanalyze,
+            patch(
+                "tasks.files_scan.record_new_trailer_download"
+            ) as mock_record,
+            patch("tasks.files_scan.download_manager.mark_as_deleted"),
+            patch("tasks.files_scan.event_manager"),
+            patch(
+                "tasks.files_scan.trailerprofile.get_trailerprofiles",
+                return_value=[],
+            ),
+        ):
+            await scan_media_folder(media, scanner=mock_scanner)
+
+        mock_rename.assert_not_called()
+        mock_reanalyze.assert_not_called()
+        # A new row: `record_new_trailer_download` reads season 2 from the
+        # path (see test_video_type for `season_from_path`).
+        mock_record.assert_called_once()
+        assert mock_record.call_args.args[2] == new_path
+
+    @pytest.mark.asyncio
     async def test_an_unrelated_file_falls_through_to_new_and_missing(self):
         """Another name, another hash and no YouTube id: a new disk path and
         a missing download are NOT reconciled — normal new+missing handling
@@ -599,6 +661,7 @@ class TestRenameAndHashDetection:
         old_path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         new_path = "/media/Test Movie (2025)/Trailers/Other-trailer.mkv"
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=7,
             path=old_path,
             file_exists=True,
@@ -651,6 +714,7 @@ class TestRenameAndHashDetection:
         path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         old_updated_at = datetime.fromtimestamp(1_700_000_000.0, tz=timezone.utc)
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=9,
             path=path,
             file_exists=True,
@@ -701,6 +765,7 @@ class TestRenameAndHashDetection:
         path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         stored_updated_at = datetime.fromtimestamp(1_700_000_000.0, tz=timezone.utc)
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=9,
             path=path,
             file_exists=True,
@@ -741,6 +806,7 @@ class TestDiskUnavailable:
         download records — if the storage looks unreachable, skip entirely
         rather than marking everything missing."""
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=1,
             path="/mnt/network-share/Movie (2025)/Movie-trailer.mkv",
             file_exists=True,
@@ -782,6 +848,7 @@ class TestDiskUnavailable:
         genuine deletion, so normal missing-trailer handling should apply."""
         path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=1,
             path=path,
             file_exists=True,
@@ -814,6 +881,7 @@ class TestDiskUnavailable:
         """get_folder_files returns None (folder appears gone) — if the
         storage looks unreachable, don't reset media_exists."""
         existing_dl = SimpleNamespace(
+            season_number=None,
             id=1,
             path="/mnt/network-share/Movie (2025)/Movie-trailer.mkv",
             file_exists=True,
@@ -872,6 +940,7 @@ class TestNewTrailerAttribution:
     @staticmethod
     def _make_profile(profile_id: int, priority: int = 100) -> SimpleNamespace:
         return SimpleNamespace(
+            season_number=None,
             id=profile_id,
             video_type="trailer",
             priority=priority,
@@ -967,6 +1036,7 @@ class TestNewTrailerAttribution:
         old_path = "/media/Test Movie (2025)/Test Movie-trailer.mkv"
         new_path = "/media/Test Movie (2025)/Test Movie [new]-trailer.mkv"
         stale_dl = SimpleNamespace(
+            season_number=None,
             id=3,
             path=old_path,
             file_exists=True,
@@ -1117,6 +1187,7 @@ class TestAScannedExtraCostsLess:
         featurette = "/media/Test Movie (2025)/Featurettes/Making Of.mkv"
         trailer = "/media/Test Movie (2025)/Trailers/new-trailer.mkv"
         gone = SimpleNamespace(
+            season_number=None,
             id=3,
             path="/media/Test Movie (2025)/Test Movie-trailer.mkv",
             file_exists=True,

@@ -5,7 +5,9 @@ each match is a trailer the profile expects to exist.
 """
 
 from app_logger import ModuleLogger
+import database.manager.tag as tag_manager
 import database.manager.trailerprofile as trailerprofile_manager
+from database.models.filter import TAG_COLS
 from database.models.media import MediaRead
 from database.models.trailerprofile import TrailerProfileRead
 from database.models.video_type import DEFAULT_VIDEO_TYPE
@@ -30,10 +32,29 @@ REVIEW_DOCS = (
 STATE_FILTER_FIELDS = {"monitor", "has_downloads"}
 
 
+def uses_tags(profiles: list[TrailerProfileRead]) -> bool:
+    """True when a filter of a profile reads the tags of a media item."""
+    return any(
+        f.filter_by in TAG_COLS
+        for profile in profiles
+        for f in profile.customfilter.filters
+    )
+
+
+def read_tags_if_needed(
+    profiles: list[TrailerProfileRead],
+) -> dict[int, set[int]] | None:
+    """The tag ids of every media item, for a library-wide pass. None when
+    no profile filters on tags, so the pass reads nothing (#787 review)."""
+    return tag_manager.read_ids_by_media() if uses_tags(profiles) else None
+
+
 def find_matching_profiles(
     media: MediaRead,
     profiles: list[TrailerProfileRead],
     ignore_state_filters: bool = False,
+    *,
+    tags_by_media: dict[int, set[int]] | None = None,
 ) -> list[TrailerProfileRead]:
     """Find all profiles of the kind of a media item (movie or series)
     whose filters match it.\n
@@ -42,10 +63,20 @@ def find_matching_profiles(
         profiles (list[TrailerProfileRead]): Profiles to consider.
         ignore_state_filters (bool): Skip filter conditions on download-state
             fields (see STATE_FILTER_FIELDS). Use when attributing existing
-            downloads to profiles, where those conditions are meaningless.\n
+            downloads to profiles, where those conditions are meaningless.
+        tags_by_media (dict[int, set[int]] | None): The tag ids of every
+            media item, from `read_tags_if_needed`. None reads the tags of
+            this item once, when a profile needs them.\n
     Returns:
         list[TrailerProfileRead]: Matching profiles sorted by priority
             (lower number = higher priority)."""
+    # The tags of the item are read once for all profiles, not once for
+    # each profile (#787 review).
+    tag_ids: set[int] | None = None
+    if tags_by_media is not None:
+        tag_ids = tags_by_media.get(media.id, set())
+    elif uses_tags(profiles):
+        tag_ids = tag_manager.read_ids_for_media(media.id)
     matching_profiles = []
     for profile in profiles:
         # Phase 10: a profile is for movies or for series. This gate is
@@ -57,7 +88,7 @@ def find_matching_profiles(
             filters = [
                 f for f in filters if f.filter_by not in STATE_FILTER_FIELDS
             ]
-        if matches_filters(media, filters):
+        if matches_filters(media, filters, tag_ids=tag_ids):
             matching_profiles.append(profile)
 
     matching_profiles.sort(key=lambda p: p.priority)
@@ -183,12 +214,18 @@ def check_profile_season(
     name = profile.customfilter.filter_name
     if not profile.per_season:
         if season is not None:
+            whole = "movie" if media.is_movie else "whole show"
             raise ProfileSeasonError(
-                f"The profile '{name}' downloads one video for the whole"
-                " show. Do not pick a season."
+                f"The profile '{name}' downloads one video for the {whole}."
+                " Do not pick a season."
             )
         return
     count = media.season_count or 0
+    if count < 1:
+        raise ProfileSeasonError(
+            f"The profile '{name}' downloads a video for each season, and"
+            f" '{media.title}' has no seasons yet."
+        )
     if season is None or not 1 <= season <= count:
         raise ProfileSeasonError(
             f"The profile '{name}' downloads a video for each season. Pick"

@@ -88,6 +88,7 @@ class TestRefresh:
 
         assert await refresher.refresh_media(_media()) == 0
         assert refresher.enabled is False
+        assert refresher.last_refresh_failed is True
 
         # The next media item makes no call at all.
         api.get_videos.reset_mock()
@@ -103,6 +104,8 @@ class TestRefresh:
         assert await refresher.refresh_media(_media()) == 0
         # One bad response is not a bad key: TMDB stays on for the others.
         assert refresher.enabled is True
+        # The caller does not mark the item fresh (#787 review).
+        assert refresher.last_refresh_failed is True
 
     @pytest.mark.asyncio
     async def test_a_title_with_no_trailer_clears_its_tmdb_rows(self):
@@ -110,9 +113,24 @@ class TestRefresh:
         the rows of the other sources stay."""
         api = MagicMock(configured=True)
         api.get_videos = AsyncMock(return_value=[])
+        refresher = TMDBRefresher(api)
         with patch(f"{PKG}.video_manager") as manager:
             manager.replace_source_rows.return_value = (0, 0, 3)
-            count = await TMDBRefresher(api).refresh_media(_media())
+            count = await refresher.refresh_media(_media())
 
         assert count == 0
         assert manager.replace_source_rows.call_args.args[2] == []
+        # An empty answer is an answer, not a failure.
+        assert refresher.last_refresh_failed is False
+
+
+class TestATmdbIdThatIsNotANumber:
+    @pytest.mark.asyncio
+    async def test_asks_nothing_and_is_not_a_failure(self):
+        api = MagicMock(configured=True)
+        api.get_videos = AsyncMock()
+        refresher = TMDBRefresher(api)
+
+        assert await refresher.refresh_media(_media(tmdb_id="tt123")) == 0
+        api.get_videos.assert_not_awaited()
+        assert refresher.last_refresh_failed is False

@@ -175,6 +175,15 @@ async def _process_trailer_changes(
     }
     for t_path in new_paths:
         match = None
+        # Phase 10: a file matches only a download of its own season. A
+        # file that moves to another season folder is the video of
+        # another unit, so it gets a new row with that season, and the
+        # old row is missing (#787 review). A movie has no season.
+        t_season = (
+            None
+            if media.is_movie
+            else season_from_path(t_path, media.folder_path)
+        )
         # Only hash when there is something to compare against, and only a
         # trailer: the hash exists to recognize a renamed trailer that
         # Trailarr made. An extra that a person placed has no hash (see
@@ -187,6 +196,7 @@ async def _process_trailer_changes(
                     d
                     for d in missing_downloads
                     if d.id not in claimed_ids
+                    and d.season_number == t_season
                     and d.file_hash
                     and d.file_hash == t_hash
                 ),
@@ -217,8 +227,14 @@ async def _process_trailer_changes(
         # No hash match: the file name or the YouTube id. The ffprobe is
         # the one that `record_new_trailer_download` needs anyway.
         candidates = [
-            d for d in missing_downloads if d.id not in claimed_ids
-        ] + [d for d in deleted_downloads if d.id not in restored_ids]
+            d
+            for d in missing_downloads
+            if d.id not in claimed_ids and d.season_number == t_season
+        ] + [
+            d
+            for d in deleted_downloads
+            if d.id not in restored_ids and d.season_number == t_season
+        ]
         if candidates:
             video_info = await probe(t_path)
             infos_by_path[t_path] = video_info

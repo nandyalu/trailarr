@@ -223,11 +223,18 @@ def _matches_tags(tag_ids: set[int], filter: FilterRead) -> bool:
     return False
 
 
-def matches_filters(media: MediaRead, filters: list[FilterRead]) -> bool:
+def matches_filters(
+    media: MediaRead,
+    filters: list[FilterRead],
+    *,
+    tag_ids: set[int] | None = None,
+) -> bool:
     """Check if a media item matches the given filters.
     Args:
         media (MediaRead): The media item to check.
         filters (list[FilterRead]): The list of filters to apply.
+        tag_ids (set[int] | None): The tag ids of the media item, when the
+            caller has them. None reads them when a filter needs them.
     Returns:
         bool: True if the media item matches all filters, False otherwise.
     """
@@ -236,7 +243,7 @@ def matches_filters(media: MediaRead, filters: list[FilterRead]) -> bool:
     # Cache the known videos if fetched
     _has_videos: bool | None = None
     # Cache the tag ids if fetched
-    _tag_ids: set[int] | None = None
+    _tag_ids: set[int] | None = tag_ids
 
     for filter in filters:
         # Virtual download fields, ANY semantics over the download rows

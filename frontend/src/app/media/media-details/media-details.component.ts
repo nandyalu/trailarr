@@ -464,9 +464,9 @@ export class MediaDetailsComponent {
 
   /** Removes one known video. A video you chose comes back only if you add
    * it again; a video from TMDB comes back with the next refresh. */
-  removeKnownVideo(videoId: string) {
+  removeKnownVideo(videoId: string, season: number | null = null) {
     this.mediaService
-      .deleteMediaVideo(this.mediaId(), videoId)
+      .deleteMediaVideo(this.mediaId(), videoId, season)
       .pipe(
         catchError((error) => {
           this.webSocketService.showToast(error.error?.detail || 'Could not remove the video.', 'Error');

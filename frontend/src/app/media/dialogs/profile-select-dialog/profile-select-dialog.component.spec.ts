@@ -6,7 +6,7 @@
  * first, and the others say that they do not match.
  */
 import {TrailerProfileRead} from 'src/app/models/trailerprofile';
-import {orderProfiles, seasonChoices} from './profile-select-dialog.component';
+import {noSeasonToPick, orderProfiles, seasonChoices} from './profile-select-dialog.component';
 
 function profile(id: number, name: string): TrailerProfileRead {
   return {id, customfilter: {id, filter_name: name, filters: []}} as unknown as TrailerProfileRead;
@@ -58,5 +58,19 @@ describe('seasonChoices (Phase 10)', () => {
   it('offers no season for a movie or a show with no seasons, and none for no profile', () => {
     expect(seasonChoices({...SERIES, per_season: true}, 0)).toEqual([]);
     expect(seasonChoices(undefined, 3)).toEqual([]);
+  });
+});
+
+describe('noSeasonToPick (#787 review)', () => {
+  const perSeason = {...SERIES, per_season: true} as TrailerProfileRead;
+
+  it('is true for a per-season profile and a series with no seasons', () => {
+    expect(noSeasonToPick(perSeason, 0)).toBe(true);
+  });
+
+  it('is false when the series has seasons, or the profile takes none', () => {
+    expect(noSeasonToPick(perSeason, 3)).toBe(false);
+    expect(noSeasonToPick(SERIES, 0)).toBe(false);
+    expect(noSeasonToPick(undefined, 0)).toBe(false);
   });
 });

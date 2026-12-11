@@ -237,7 +237,7 @@
                           type="button"
                           [attr.aria-label]="'Remove ' + (video.name || video.video_id)"
                           title="Remove this video"
-                          (click)="removeKnownVideo(video.video_id)"
+                          (click)="removeKnownVideo(video.video_id, video.season)"
                         >
                           <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
                             <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
@@ -404,7 +404,7 @@
   </div>
   <!-- Show Media Downloads -->
   <div class="media-details-container">
-    <media-downloads [downloads]="selectedMedia_.downloads"></media-downloads>
+    <media-downloads [downloads]="selectedMedia_.downloads" [isMovie]="selectedMedia_.is_movie"></media-downloads>
   </div>
   <!-- Show Media Files -->
   <div class="media-details-container">

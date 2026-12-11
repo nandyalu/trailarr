@@ -48,6 +48,8 @@ from tasks.download_trailers import (
     download_trailer_by_id,
 )
 from exceptions import (
+    FolderNotFoundError,
+    FolderPathEmptyError,
     ItemNotFoundError,
     ProfileKindError,
     ProfileSeasonError,
@@ -385,6 +387,10 @@ async def get_media_pending(media_id: int) -> MediaPendingView:
             "model": ErrorResponse,
             "description": "Media, Download or Profile Not Found",
         },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "The profile does not suit the media item or the season",
+        },
         status.HTTP_500_INTERNAL_SERVER_ERROR: {
             "model": ErrorResponse,
             "description": "Unexpected error updating the download",
@@ -421,7 +427,11 @@ async def update_download_profile(
                 ),
             )
         profile = trailerprofile.get_trailerprofile(profile_id)
-        check_profile_kind(profile, media_manager.read(media_id))
+        media = media_manager.read(media_id)
+        check_profile_kind(profile, media)
+        # A per-season profile owns season videos only, and another profile
+        # owns no season video (#787 review).
+        check_profile_season(profile, media, download.season_number)
         # The person says what the file is: the download takes the type
         # of the profile (Phase 9). The assignment is user-owned state.
         download_manager.update_profile_id(
@@ -444,7 +454,7 @@ async def update_download_profile(
         return msg
     except HTTPException:
         raise
-    except ProfileKindError as e:
+    except (ProfileKindError, ProfileSeasonError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ItemNotFoundError as e:
         raise HTTPException(
@@ -547,8 +557,12 @@ async def rescan_media_files(media_id: int) -> str:
     responses={
         status.HTTP_404_NOT_FOUND: {
             "model": ErrorResponse,
-            "description": "Media Not Found",
-        }
+            "description": "Media, Profile or Folder Not Found",
+        },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "The profile does not suit the media item or the season",
+        },
     },
 )
 async def download_media_trailer(
@@ -579,6 +593,12 @@ async def download_media_trailer(
         return download_trailer_by_id(media_id, profile_id, yt_id, season)
     except (ProfileKindError, ProfileSeasonError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except (
+        ItemNotFoundError,
+        FolderPathEmptyError,
+        FolderNotFoundError,
+    ) as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @media_router.post(
@@ -785,9 +805,11 @@ async def add_media_video(
     return row
 
 
-async def _delete_media_video(media_id: int, video_id: str) -> str:
+async def _delete_media_video(
+    media_id: int, video_id: str, season: int | None = None
+) -> str:
     try:
-        removed = media_service.remove_video(media_id, video_id)
+        removed = media_service.remove_video(media_id, video_id, season)
     except Exception as e:
         raise errors.as_http_error(
             e,
@@ -820,17 +842,21 @@ async def _delete_media_video(media_id: int, video_id: str) -> str:
         },
     },
 )
-async def delete_media_video_by_query(media_id: int, video_id: str) -> str:
+async def delete_media_video_by_query(
+    media_id: int, video_id: str, season: int | None = None
+) -> str:
     """Remove one known video from a media item. \n
     Takes `video_id` as a query parameter so any stored value — even one with
     slashes or query characters from an older version — can be removed safely. \n
     Args:
         media_id (int): ID of the media item.
-        video_id (str): The video ID to remove. \n
+        video_id (str): The video ID to remove.
+        season (int | None): The season of the video. Leave it out for
+            the video of the movie or of the whole show. \n
     Returns:
         str: A line that says what changed.
     """
-    return await _delete_media_video(media_id, video_id)
+    return await _delete_media_video(media_id, video_id, season)
 
 
 @media_router.delete(
@@ -847,15 +873,19 @@ async def delete_media_video_by_query(media_id: int, video_id: str) -> str:
         },
     },
 )
-async def delete_media_video(media_id: int, video_id: str) -> str:
+async def delete_media_video(
+    media_id: int, video_id: str, season: int | None = None
+) -> str:
     """Remove one known video from a media item. \n
     Args:
         media_id (int): ID of the media item.
-        video_id (str): The YouTube ID to remove. \n
+        video_id (str): The YouTube ID to remove.
+        season (int | None): The season of the video. Leave it out for
+            the video of the movie or of the whole show. \n
     Returns:
         str: A line that says what changed.
     """
-    return await _delete_media_video(media_id, video_id)
+    return await _delete_media_video(media_id, video_id, season)
 
 
 # The add box takes one video. A pasted command or a list of links was
@@ -910,8 +940,12 @@ def _read_youtube_id(yt_id: str) -> str:
     responses={
         status.HTTP_404_NOT_FOUND: {
             "model": ErrorResponse,
-            "description": "Media Not Found",
-        }
+            "description": "Media or Profile Not Found",
+        },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "The profile does not suit the media item or the season",
+        },
     },
 )
 async def search_for_trailer(
@@ -926,8 +960,11 @@ async def search_for_trailer(
     Returns:
         str: Youtube ID of the trailer if found, else empty string. \n
     """
-    media = media_manager.read(media_id)
-    profile = trailerprofile.get_trailerprofile(profile_id)
+    try:
+        media = media_manager.read(media_id)
+        profile = trailerprofile.get_trailerprofile(profile_id)
+    except ItemNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     kind = video_type_label(profile.video_type).lower()
     try:
         check_profile_kind(profile, media)
@@ -972,7 +1009,9 @@ async def search_for_trailer(
         # The result takes the type of the profile that searched, and the
         # old id is the first video of that type (a featurette search
         # changes which featurette comes first, not which trailer).
-        old_yt_id = media_service.first_video_id(media_id, profile.video_type)
+        old_yt_id = media_service.first_video_id(
+            media_id, profile.video_type, season=season
+        )
         trailer_search._remember_search_result(
             media, yt_id, video_type=profile.video_type, season=season
         )
@@ -1074,6 +1113,10 @@ def _items(count: int) -> str:
             "model": ErrorResponse,
             "description": "Media Not Found",
         },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "The profile does not suit the media item or the season",
+        },
     },
 )
 async def batch_update_media(update: BatchUpdate) -> None:
@@ -1123,6 +1166,11 @@ async def batch_update_media(update: BatchUpdate) -> None:
                 msg, "Success", reload="media"
             )
             return
+    except (ProfileKindError, ProfileSeasonError) as e:
+        # The profile does not suit the selection: a conflict, not a
+        # missing item (#787 review).
+        await websockets.ws_manager.broadcast(str(e), "Error", reload="media")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         await websockets.ws_manager.broadcast(
             f"Error updating Media! {e}", "Error", reload="media"

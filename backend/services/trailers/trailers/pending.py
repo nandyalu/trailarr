@@ -29,7 +29,7 @@ from database.models.media import MediaRead
 from database.models.mediavideo import MediaVideoRead
 from database.models.trailerprofile import TrailerProfileRead
 from exceptions import ItemNotFoundError
-from services.profiles import find_matching_profiles
+from services.profiles import find_matching_profiles, read_tags_if_needed
 from services.trailers.resolver import upgrade_enabled
 from services.satisfaction import (
     ProfileSatisfaction,
@@ -640,12 +640,15 @@ def scan_library(
         ] = attempt
     videos_needed = needs_videos(enabled_profiles)
     videos_by_media = read_known_videos(enabled_profiles)
+    tags_by_media = read_tags_if_needed(enabled_profiles)
     rows = media_manager.read_all_generator(monitored_only=True)
     try:
         for media in rows:
             if stop_event is not None and stop_event.is_set():
                 return
-            matching = find_matching_profiles(media, enabled_profiles)
+            matching = find_matching_profiles(
+                media, enabled_profiles, tags_by_media=tags_by_media
+            )
             if not matching:
                 continue
             # An item with no rows gets an empty list, not None: an empty
@@ -678,8 +681,11 @@ def _evaluate_media(
     """
     videos_needed = needs_videos(enabled_profiles)
     videos_by_media = read_known_videos(enabled_profiles)
+    tags_by_media = read_tags_if_needed(enabled_profiles)
     for media in media_items:
-        matching = find_matching_profiles(media, enabled_profiles)
+        matching = find_matching_profiles(
+            media, enabled_profiles, tags_by_media=tags_by_media
+        )
         if not matching:
             continue
         videos = videos_by_media.get(media.id, []) if videos_needed else None

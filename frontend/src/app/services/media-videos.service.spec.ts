@@ -75,6 +75,22 @@ describe('MediaService known videos', () => {
     request.flush({});
   });
 
+  it('sends the season when removing a video of one season', () => {
+    service.deleteMediaVideo(7, 'abc12345678', 2).subscribe();
+
+    const request = http.expectOne((r) => r.url === 'api/v1/media/7/videos' && r.method === 'DELETE');
+    expect(request.request.params.get('season')).toBe('2');
+    request.flush({});
+  });
+
+  it('sends no season for the video of the whole show', () => {
+    service.deleteMediaVideo(7, 'abc12345678').subscribe();
+
+    const request = http.expectOne((r) => r.url === 'api/v1/media/7/videos' && r.method === 'DELETE');
+    expect(request.request.params.has('season')).toBe(false);
+    request.flush({});
+  });
+
   it('safely encodes malformed legacy video ids containing slashes, pluses, and query chars when removing', () => {
     const legacy = 'yt-dlp -f "bestvideo+bestaudio/best" -o "input.%(ext)s" --no-warnings https://www.youtube.com/watch?v=gCBDaA3eo18';
     service.deleteMediaVideo(7, legacy).subscribe();

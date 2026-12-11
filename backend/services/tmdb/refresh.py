@@ -58,6 +58,10 @@ class TMDBRefresher:
             if season_profiles is not None
             else per_season_profiles()
         )
+        # True when a list of the last `refresh_media` call failed. Then
+        # the caller does not mark the item fresh, and the next run asks
+        # TMDB again instead of in 7 days.
+        self.last_refresh_failed = False
 
     @property
     def enabled(self) -> bool:
@@ -79,7 +83,9 @@ class TMDBRefresher:
                 every type and season. Zero when TMDB is off, the item
                 has no TMDB id, or TMDB lists no video for it.
         """
+        self.last_refresh_failed = False
         if self._disabled:
+            self.last_refresh_failed = True
             return 0
         if not media.tmdb_id:
             # Decision 6: without a TMDB id there is nothing to ask for.
@@ -89,11 +95,27 @@ class TMDBRefresher:
                 " TMDB about it."
             )
             return 0
-        count = await self._refresh_list(media, None)
-        for season in self.seasons_to_refresh(media):
+        try:
+            tmdb_id = int(media.tmdb_id)
+        except (TypeError, ValueError):
+            # An id that is not a number stays wrong, so the item is
+            # marked fresh like an item with no id.
+            logger.warning(
+                f"Trailarr does not ask TMDB about '{media.title}', because"
+                f" its TMDB id '{media.tmdb_id}' is not a number.",
+                **logger.media(media.id),
+            )
+            return 0
+        count = 0
+        for season in [None, *self.seasons_to_refresh(media)]:
             if self._disabled:
+                self.last_refresh_failed = True
                 break
-            count += await self._refresh_list(media, season)
+            listed = await self._refresh_list(media, tmdb_id, season)
+            if listed is None:
+                self.last_refresh_failed = True
+            else:
+                count += listed
         return count
 
     def seasons_to_refresh(self, media: MediaRead) -> list[int]:
@@ -111,16 +133,19 @@ class TMDBRefresher:
             return []
         return list(range(1, media.season_count + 1))
 
-    async def _refresh_list(self, media: MediaRead, season: int | None) -> int:
+    async def _refresh_list(
+        self, media: MediaRead, tmdb_id: int, season: int | None
+    ) -> int | None:
         """Ask TMDB for one list, the show or one season, and store it.
 
         Returns:
-            int: How many candidates the list has. Zero on a failure.
+            int | None: How many candidates the list has. None when TMDB
+                did not answer.
         """
         of_what = "" if season is None else f" of season {season}"
         try:
             videos = await self.api.get_videos(
-                int(media.tmdb_id),  # type: ignore[arg-type]
+                tmdb_id,
                 is_movie=media.is_movie,
                 languages=[
                     resolve_language(code, media.language)
@@ -134,7 +159,7 @@ class TMDBRefresher:
                 f"TMDB refused the API key, so Trailarr stops asking TMDB"
                 f" in this run and uses the other sources: {e}"
             )
-            return 0
+            return None
         except Exception as e:
             # A failure at TMDB must never stop a download task.
             logger.warning(
@@ -142,7 +167,7 @@ class TMDBRefresher:
                 f" '{media.title}': {e}",
                 **logger.media(media.id),
             )
-            return 0
+            return None
 
         candidates = to_candidates(videos, media.id, season=season)
         # One call for every type: a video that TMDB moves from `Teaser`

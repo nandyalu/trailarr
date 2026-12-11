@@ -607,10 +607,15 @@ export class MediaService {
    *
    * @param {number} mediaID - The ID of the media item.
    * @param {string} videoID - The YouTube ID to remove.
+   * @param {number | null} season - The season of the video; null for the
+   *   video of the movie or of the whole show.
    * @returns {Observable<any>} The response from the server.
    */
-  deleteMediaVideo(mediaID: number, videoID: string): Observable<any> {
-    const params = new HttpParams().set('video_id', videoID);
+  deleteMediaVideo(mediaID: number, videoID: string, season: number | null = null): Observable<any> {
+    let params = new HttpParams().set('video_id', videoID);
+    if (season != null) {
+      params = params.set('season', season);
+    }
     return this.httpClient.delete(`${this.mediaUrl}${mediaID}/videos`, {params});
   }
 }

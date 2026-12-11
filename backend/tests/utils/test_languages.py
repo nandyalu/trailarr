@@ -42,6 +42,27 @@ class TestLanguageCode:
         assert language_code(value) == ""
 
 
+class TestEveryLanguageHasA3LetterCode:
+    """#787 review: Plex can give a 3-letter code for any language that
+    the Arr names. Each language of the name table needs one."""
+
+    def test_every_named_language_has_a_3_letter_code(self):
+        from utils.languages import _ISO_639_2, _NAMES
+
+        missing = set(_NAMES.values()) - set(_ISO_639_2.values())
+        assert missing == set()
+
+    @pytest.mark.parametrize(
+        "code, expected",
+        [("hrv", "hr"), ("ice", "is"), ("isl", "is"), ("nob", "no")],
+    )
+    def test_new_codes(self, code, expected):
+        assert language_code(code) == expected
+
+    def test_two_letters_that_are_not_ascii_are_no_code(self):
+        assert language_code("中文") == ""
+
+
 class TestResolveLanguage:
     def test_original_follows_the_media_item(self):
         assert resolve_language("original", "Telugu") == "te"

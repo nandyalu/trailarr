@@ -5,6 +5,7 @@ from sqlmodel import Session, col, select
 from app_logger import ModuleLogger
 from database.manager.customfilter.update import __update_filters
 from database.manager.trailerprofile.base import (
+    forget_series_tmdb_refresh,
     convert_to_read_item,
 )
 from database.models.trailerprofile import (
@@ -50,6 +51,7 @@ def update_trailerprofile(
     # Update the fields of the existing trailer profile
     old_video_type = trailerprofile_db.video_type
     old_per_season = trailerprofile_db.per_season
+    was_active = trailerprofile_db.enabled and old_per_season
     _update_data = trailerprofile_create.model_dump(exclude_unset=True)
     trailerprofile_db.sqlmodel_update(_update_data)
     # The person saved the whole profile, with its kind (movies or
@@ -77,6 +79,9 @@ def update_trailerprofile(
     # The downloads change type in the same transaction as the profile,
     # so the two can never disagree (wargame W1).
     _relabel_downloads(trailerprofile_db, old_video_type, _session=_session)
+    forget_series_tmdb_refresh(
+        trailerprofile_db, was_active=was_active, _session=_session
+    )
     # Commit the changes to the database
     # _session.add(trailerprofile_db)
     _session.commit()
@@ -224,6 +229,7 @@ def update_trailerprofile_setting(
         raise ValueError(f"Invalid setting '{setting}' for trailer profile.")
     old_video_type = trailerprofile_db.video_type
     old_per_season = trailerprofile_db.per_season
+    was_active = trailerprofile_db.enabled and old_per_season
     if TrailerProfile.is_bool_field(setting):
         # Convert the value to a boolean if the setting is a boolean field
         value = trailerprofile_db.validate_bool(value)
@@ -258,6 +264,9 @@ def update_trailerprofile_setting(
     # The downloads change type in the same transaction as the profile
     # (wargame W1).
     _relabel_downloads(trailerprofile_db, old_video_type, _session=_session)
+    forget_series_tmdb_refresh(
+        trailerprofile_db, was_active=was_active, _session=_session
+    )
     # Commit the changes to the database
     # _session.add(new_profile)
     _session.commit()
