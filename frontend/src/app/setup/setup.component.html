@@ -92,8 +92,11 @@
           </p>
           @if (shownItems().length > 0) {
             <ul class="setup-list setup-preview">
-              @for (item of shownItems(); track item.media_id + '-' + item.profile_id) {
-                <li>{{ item.title }} <span class="setup-muted">{{ item.profile_name }}</span></li>
+              @for (item of shownItems(); track item.media_id + '-' + item.profile_id + '-' + (item.season ?? 'all')) {
+                <li>
+                  {{ item.title }}@if (item.season != null) { · Season {{ item.season }}}
+                  <span class="setup-muted">{{ item.profile_name }}</span>
+                </li>
               }
             </ul>
             @if (hasMoreToShow()) {

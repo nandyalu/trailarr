@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from services.trailers.trailer_file import (
     configured_umask,
     get_folder_permissions,
+    make_folder,
     normalize_filename,
     _extract_video_details,
     get_trailer_filename,
@@ -192,6 +193,7 @@ class TestUmask:
         library.chmod(0o2775)
         media_folder = library / "Movie"
         media_folder.mkdir()
+        media_folder.chmod(0o2775)
         src_file = tmp_path / "source" / "trailer.mp4"
         src_file.parent.mkdir()
         src_file.write_text("test content")
@@ -205,6 +207,29 @@ class TestUmask:
 
         assert stat.S_IMODE(result.parent.stat().st_mode) == folder_mode
         assert stat.S_IMODE(result.stat().st_mode) == file_mode
+
+
+class TestMakeFolder:
+    """Each new folder gets the permissions, also a folder in between."""
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Unix permissions")
+    def test_every_new_folder_gets_the_permissions(self, tmp_path):
+        target = tmp_path / "Show" / "Season 01" / "Trailers"
+        make_folder(target, 0o750)
+        for folder in (target, target.parent, target.parent.parent):
+            assert stat.S_IMODE(folder.stat().st_mode) == 0o750
+
+    def test_a_refused_chmod_still_creates_the_folder(self, tmp_path):
+        """#285: a network share can refuse a chmod."""
+        target = tmp_path / "Season 01" / "Trailers"
+        with patch.object(Path, "chmod", side_effect=PermissionError(1, "no")):
+            make_folder(target, 0o775)
+        assert target.is_dir()
+
+    def test_an_existing_folder_is_left_alone(self, tmp_path):
+        tmp_path.chmod(0o755)
+        make_folder(tmp_path, 0o700)
+        assert stat.S_IMODE(tmp_path.stat().st_mode) == 0o755
 
 
 class TestNormalizeFilename:

@@ -216,3 +216,19 @@ class TestSeasonFromPath:
     )
     def test_season(self, path, season):
         assert season_from_path(path) == season
+
+    @pytest.mark.parametrize(
+        "path, base, season",
+        [
+            ("/mnt/s1/tv/Show/Trailers/a.mkv", "/mnt/s1/tv/Show", None),
+            ("/mnt/s1/tv/Show/Season 02/Trailers/a.mkv", "/mnt/s1/tv/Show", 2),
+            ("/data/S2/Show/a-trailer.mkv", "/data/S2/Show", None),
+            ("D:\\S1\\Show\\Trailers\\a.mkv", "D:\\S1\\Show", None),
+            # A file outside the media folder reads every folder.
+            ("/other/Season 03/a.mkv", "/tv/Show", 3),
+        ],
+    )
+    def test_only_folders_below_the_media_folder_count(
+        self, path, base, season
+    ):
+        assert season_from_path(path, base) == season

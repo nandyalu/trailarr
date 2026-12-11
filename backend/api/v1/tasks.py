@@ -125,9 +125,18 @@ async def resume_task(task_id: str) -> bool:
         return False
 
 
-@tasks_router.post("/tasks/{task_id}/run")
+@tasks_router.post(
+    "/tasks/{task_id}/run",
+    responses={404: {"description": "No task has the id."}},
+)
 async def run_task(task_id: str) -> str:
-    return schedules.run_task_now(task_id)
+    try:
+        return schedules.run_task_now(task_id)
+    except TaskNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No task has the id '{task_id}'.",
+        ) from exc
 
 
 # Jobs routes defined separately to avoid any path-param conflicts

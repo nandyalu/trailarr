@@ -22,7 +22,10 @@ from app_logger import ModuleLogger
 from database.manager import trailerprofile
 from database.models.video_type import DEFAULT_VIDEO_TYPE
 from services.trailers import video_analysis
-from services.trailers.trailer_file import get_folder_permissions
+from services.trailers.trailer_file import (
+    get_folder_permissions,
+    make_folder,
+)
 
 logger = ModuleLogger("FilesHandler")
 
@@ -229,13 +232,7 @@ class FilesHandler:
             )
             return False
         try:
-            permissions = get_folder_permissions(path)
-            if permissions is not None:
-                os.makedirs(path, mode=permissions, exist_ok=True)
-                # makedirs applies the umask to the mode, so set it again
-                os.chmod(path, permissions)
-            else:
-                os.makedirs(path, exist_ok=True)
+            make_folder(path, get_folder_permissions(path))
             logger.info(f"Trailarr created the missing folder '{path}'.")
             return True
         except OSError as e:

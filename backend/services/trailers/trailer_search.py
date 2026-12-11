@@ -132,6 +132,7 @@ def _yt_search_filter(
     media: MediaRead,
     profile: TrailerProfileRead,
     exclude: list[str] | None,
+    season: int | None = None,
 ):
     """Filter for videos shorter than 10 minutes and not a review."""
     id = info.get("id")
@@ -175,12 +176,16 @@ def _yt_search_filter(
         logger.debug(f"Skipping review video: {id}")
         return "The video is a review"
     # Check if the title contains all of the included words
-    _include_words = __replace_media_options(profile.include_words, media)
+    _include_words = __replace_media_options(
+        profile.include_words, media, season
+    )
     if not __has_included_words(_include_words, title):
         logger.debug(f"Skipping video missing included words: {id}")
         return "The video does not contain all of the included words"
     # Filter out videos with excluded words
-    _exclude_words = __replace_media_options(profile.exclude_words, media)
+    _exclude_words = __replace_media_options(
+        profile.exclude_words, media, season
+    )
     if __has_excluded_words(_exclude_words, title):
         logger.debug(f"Skipping video containing excluded words: {id}")
         return "The video contains an excluded word"
@@ -253,8 +258,13 @@ def search_yt_for_trailer(
         f"Trailarr searches YouTube for the {kind} for '{media.title}'."
     )
     # Set options
+    # The include and exclude words can name {season_number} too.
     filter_func = partial(
-        _yt_search_filter, media=media, profile=profile, exclude=exclude
+        _yt_search_filter,
+        media=media,
+        profile=profile,
+        exclude=exclude,
+        season=season,
     )
     options = {
         "format": "bv*+ba/b",

@@ -55,6 +55,11 @@ class TestResolveLanguage:
         assert resolve_language("it", "Telugu") == "it"
         assert resolve_language("", "Telugu") == ""
 
+    def test_a_code_in_capitals_asks_for_the_lower_case_code(self):
+        """TMDB records `en`, and the resolver compares exactly."""
+        assert resolve_language(" EN ", "Telugu") == "en"
+        assert resolve_language("Original", "Telugu") == "te"
+
 
 def _video(video_id: str, language: str | None) -> MediaVideoRead:
     now = datetime.now(timezone.utc)

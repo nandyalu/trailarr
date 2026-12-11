@@ -72,6 +72,52 @@ class TestTheKindRules:
         assert updated.search_youtube is False
         assert updated.always_search is False
 
+    def test_a_new_per_season_profile_starts_without_the_search(self):
+        """#787 review: the create path follows the update path."""
+        profile = profile_manager.create_trailerprofile(
+            _create(for_movies=False, per_season=True)
+        )
+        assert profile.search_youtube is False
+        assert profile.always_search is False
+
+    def test_a_new_per_season_profile_keeps_a_search_it_asks_for(self):
+        profile = profile_manager.create_trailerprofile(
+            _create(for_movies=False, per_season=True, search_youtube=True)
+        )
+        assert profile.search_youtube is True
+
+    def test_a_new_profile_never_needs_a_review(self):
+        """A copy of a marked profile must not carry the mark."""
+        profile = profile_manager.create_trailerprofile(
+            _create(needs_review=True)
+        )
+        assert profile.needs_review is False
+
+    def test_turning_the_profile_on_ends_the_review(self):
+        """#787 review: the upgrade sets Movies, and a click on the
+        selected Movies radio sends nothing. Turning it on is the review."""
+        profile = profile_manager.create_trailerprofile(
+            _create(enabled=False)
+        )
+        profile_manager.update_trailerprofile_setting(
+            profile.id, "needs_review", True
+        )
+        updated = profile_manager.update_trailerprofile_setting(
+            profile.id, "enabled", True
+        )
+        assert updated.enabled is True
+        assert updated.needs_review is False
+
+    def test_turning_the_profile_off_keeps_the_review(self):
+        profile = profile_manager.create_trailerprofile(_create())
+        profile_manager.update_trailerprofile_setting(
+            profile.id, "needs_review", True
+        )
+        updated = profile_manager.update_trailerprofile_setting(
+            profile.id, "enabled", False
+        )
+        assert updated.needs_review is True
+
     def test_the_search_can_be_turned_on_again(self):
         profile = profile_manager.create_trailerprofile(
             _create(for_movies=False)

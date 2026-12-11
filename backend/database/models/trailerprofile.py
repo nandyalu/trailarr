@@ -16,7 +16,6 @@ from database.models.video_type import (
     DEFAULT_VIDEO_TYPE,
     normalize_video_type,
 )
-from utils.languages import ORIGINAL_LANGUAGE
 
 VALID_AUDIO_FORMATS = ["aac", "ac3", "eac3", "flac", "opus", "copy"]
 VALID_FILE_FORMATS = ["mkv", "mp4", "webm"]
@@ -348,12 +347,10 @@ class TrailerProfile(_TrailerProfileBase, table=True):
     @field_validator("language", mode="before")
     @classmethod
     def validate_language(cls, v: str | None) -> str:
-        """Trim the language. `original` in any case is stored in lower
-        case, because the code compares it in lower case (Phase 10)."""
-        text = (v or "").strip()
-        if text.lower() == ORIGINAL_LANGUAGE:
-            return ORIGINAL_LANGUAGE
-        return text
+        """Trim the language and store it in lower case. TMDB records
+        codes in lower case, and `original` is compared in lower case
+        (Phase 10)."""
+        return (v or "").strip().lower()
 
     @field_validator("priority", mode="after")
     @classmethod

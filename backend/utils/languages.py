@@ -164,7 +164,9 @@ def resolve_language(
             `original` gives an empty string when the language of the item
             is not known, so the profile then takes any language.
     """
-    wanted = (profile_language or "").strip()
-    if wanted.lower() == ORIGINAL_LANGUAGE:
+    # TMDB records codes in lower case, and the resolver compares them
+    # exactly, so `EN` must ask for `en`.
+    wanted = (profile_language or "").strip().lower()
+    if wanted == ORIGINAL_LANGUAGE:
         return language_code(media_language)
     return wanted

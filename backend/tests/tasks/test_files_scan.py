@@ -99,6 +99,51 @@ class TestHasFolderChanged:
         ):
             assert _has_folder_changed(str(folder), 1, self.TZ) is True
 
+    def test_a_change_two_folders_down_triggers_scan(self, tmp_path):
+        """Phase 10: a season trailer is in `Show/Season 01/Trailers`."""
+        folder = tmp_path / "Show"
+        trailers = folder / "Season 01" / "Trailers"
+        trailers.mkdir(parents=True)
+
+        def _at(path, offset=0.0):
+            return datetime.fromtimestamp(
+                path.stat().st_ctime + offset, tz=timezone.utc
+            )
+
+        stored = {
+            str(folder): _at(folder),
+            str(folder / "Season 01"): _at(folder / "Season 01"),
+            str(trailers): _at(trailers, -120),  # changed since the scan
+        }
+        with patch(
+            "tasks.files_scan.files_manager.get_folder_modified_times",
+            return_value=stored,
+        ):
+            assert _has_folder_changed(str(folder), 1, self.TZ) is True
+        stored[str(trailers)] = _at(trailers)
+        with patch(
+            "tasks.files_scan.files_manager.get_folder_modified_times",
+            return_value=stored,
+        ):
+            assert _has_folder_changed(str(folder), 1, self.TZ) is False
+
+    def test_a_stored_folder_that_is_gone_triggers_scan(self, tmp_path):
+        folder = tmp_path / "Show"
+        folder.mkdir()
+        stored = {
+            str(folder): datetime.fromtimestamp(
+                folder.stat().st_ctime, tz=timezone.utc
+            ),
+            str(folder / "Season 01" / "Trailers"): datetime.now(
+                tz=timezone.utc
+            ),
+        }
+        with patch(
+            "tasks.files_scan.files_manager.get_folder_modified_times",
+            return_value=stored,
+        ):
+            assert _has_folder_changed(str(folder), 1, self.TZ) is True
+
     def test_root_not_in_stored_triggers_scan(self, tmp_path):
         folder = tmp_path / "Movie (2025)"
         folder.mkdir()

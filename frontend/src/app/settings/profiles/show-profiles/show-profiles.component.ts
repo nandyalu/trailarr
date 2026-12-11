@@ -79,7 +79,12 @@ export class ShowProfilesComponent {
         this.websocketService.showToast(importSummary(result), 'success');
         this.router.navigate(['/settings/profiles', result.profile.id]);
       },
-      error: (error) => this.websocketService.showToast(`Trailarr could not import the profile. ${error.error?.detail ?? ''}`, 'error'),
+      error: (error) => {
+        // A 422 has a list of problems as its detail, not a sentence.
+        const detail = error.error?.detail;
+        const reason = typeof detail === 'string' ? detail : '';
+        this.websocketService.showToast(`Trailarr could not import the profile. ${reason}`, 'error');
+      },
     });
   }
 }

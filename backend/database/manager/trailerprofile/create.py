@@ -42,23 +42,33 @@ def create_trailerprofile(
     trailerprofile_create.customfilter.filter_type = FilterType.TRAILER
     # Create a db TrailerProfile object
     db_trailerprofile = TrailerProfile.model_validate(trailerprofile_create)
+    # Only the v0.15.0 upgrade marks a profile for review. A copy of a
+    # marked profile is a new profile that the person set up.
+    db_trailerprofile.needs_review = False
     # Search YouTube starts off for a profile of another type than Trailer
     # (Phase 9, decision 5 as amended): a search finds trailers, and
-    # nothing in a result says that a video is a featurette. A create
-    # that sets the flag itself keeps its value. Always Search goes off
-    # with the search, because it needs it.
+    # nothing in a result says that a video is a featurette. It starts off
+    # also for a profile with a video for each season: the search query of
+    # the show finds the show trailer (Phase 10). A create that sets the
+    # flag itself keeps its value. Always Search goes off with the search,
+    # because it needs it.
     if (
-        not is_trailer_type(db_trailerprofile.video_type)
-        and "search_youtube" not in trailerprofile_create.model_fields_set
+        "search_youtube" not in trailerprofile_create.model_fields_set
         and db_trailerprofile.search_youtube
     ):
-        db_trailerprofile.search_youtube = False
-        db_trailerprofile.always_search = False
-        logger.info(
-            "Trailarr turned Search YouTube off for the new profile"
-            f" '{trailerprofile_create.customfilter.filter_name}', because"
-            " its Video Type is not Trailer. Turn it on to search."
-        )
+        reason = None
+        if not is_trailer_type(db_trailerprofile.video_type):
+            reason = "its Video Type is not Trailer"
+        elif db_trailerprofile.per_season:
+            reason = "it downloads a video for each season"
+        if reason:
+            db_trailerprofile.search_youtube = False
+            db_trailerprofile.always_search = False
+            logger.info(
+                "Trailarr turned Search YouTube off for the new profile"
+                f" '{trailerprofile_create.customfilter.filter_name}',"
+                f" because {reason}. Turn it on to search."
+            )
     # Save to database
     _session.add(db_trailerprofile)
     _session.commit()

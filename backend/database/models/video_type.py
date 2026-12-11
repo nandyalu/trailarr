@@ -285,22 +285,37 @@ def season_of_folder(name: str) -> int | None:
     return int(match.group(1) or match.group(2))
 
 
-def season_from_path(file_path: str | Path) -> int | None:
+def season_from_path(
+    file_path: str | Path, base_folder: str | Path | None = None
+) -> int | None:
     """The season of a file from its folders, or None.
 
     The last season folder in the path counts: `Show/Season 02/Trailers/
     x.mkv` is season 2. Season 0 (specials) is not a unit, so it gives
     None, as a file of the whole show does.
 
+    Only the folders below `base_folder` count. A library at `/mnt/s1/tv`
+    has a folder `s1`, and that folder does not make every trailer a
+    season 1 trailer.
+
     Args:
         file_path (str | Path): The path of the file.
+        base_folder (str | Path | None): The folder of the media item.
+            None, or a path that does not hold the file, reads every
+            folder of the path.
 
     Returns:
         int | None: The season number, or None.
     """
     text = str(file_path)
-    pure = PureWindowsPath(text) if "\\" in text else PurePosixPath(text)
-    for part in reversed(pure.parent.parts):
+    flavor = PureWindowsPath if "\\" in text else PurePosixPath
+    folder = flavor(text).parent
+    if base_folder:
+        try:
+            folder = folder.relative_to(flavor(str(base_folder)))
+        except ValueError:
+            pass
+    for part in reversed(folder.parts):
         season = season_of_folder(part)
         if season is not None:
             return season or None

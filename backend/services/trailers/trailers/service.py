@@ -257,7 +257,9 @@ async def record_new_trailer_download(
             season_number=(
                 season_number
                 if season_number is not None
-                else None if media.is_movie else season_from_path(file_path)
+                else None
+                if media.is_movie
+                else season_from_path(file_path, media.folder_path)
             ),
             media_id=media.id,
             added_at=file_created_at,

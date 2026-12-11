@@ -247,6 +247,10 @@ def update_trailerprofile_setting(
             trailerprofile_db.per_season = False
     if setting == "per_season":
         _search_off_for_seasons(trailerprofile_db, old_per_season)
+    if setting == "enabled" and value:
+        # The person turned the profile on after the review. The kind can
+        # be right already: a click on the selected radio sends nothing.
+        trailerprofile_db.needs_review = False
 
     # Validate the updated trailer profile
     TrailerProfile.model_validate(trailerprofile_db)
