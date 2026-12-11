@@ -87,7 +87,7 @@ Standard checklist, in addition to each phase's listed pages:
 | v0.14.3 | — | Unplanned fixes: TMDB badge, a banner that reaches the unmonitored items of an older library for `Upgrade To TMDB`, monitor button and profile order on the media details page (#707), a TMDB video is not re-added as a user video, a failed copy no longer leaves an empty trailer (#705), a stop ends the pause between downloads (#753), Remove Silence skips the video decode (#761) + Apprise 2.2, FastAPI 0.165, Angular 22.3 | ✅ shipped Dec 1, 2026 | — |
 | v0.14.4 | — | Media tags, Stage 1 (#491), a `{video_name}` placeholder (#763), H.265 MP4 tagged as `hvc1` for Apple players (#760), a known video with a bad id can be removed + yt-dlp 2026.11.23, Apprise 2.3, SQLModel 0.0.50, bcrypt 5.1 | ✅ shipped Dec 3, 2026 | — |
 | v0.14.5 | — | Downloads run one at a time across jobs, and a waiting download shows as `Queued` (#762, H27) | ✅ shipped Dec 5, 2026 | — |
-| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets, tags in profile filters) | ~early January 2027 | ~3 weeks |
+| v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets, tags in profile filters, `UMASK` #781, official TMDB trailer first #780) | ✅ shipped Dec 10, 2026 | — |
 | v1.0.0 | 11 | Issues section + delight items + stabilization | ~late January 2027 | — |
 
 **Patch releases do not carry phases.** v0.11.1 and v0.11.2 are fix-only releases that
@@ -236,7 +236,7 @@ the release before it.
   retention, #681) DONE (v0.13.0, Sep 24 2026); D (diagnostics bundle) and E2 (Backups
   UI) not started.
 - `track-tags.md` — parallel track: media tags. Stage 1 (tags + view filters + bulk
-  tag/untag) built Dec 1, 2026, ✅ shipped in v0.14.4 (Dec 3, 2026); Stage 2 (tags in profile filters) ships with Phase 10.
+  tag/untag) built Dec 1, 2026, ✅ shipped in v0.14.4 (Dec 3, 2026); Stage 2 (tags in profile filters) ✅ shipped with Phase 10 in v0.15.0 (Dec 10, 2026).
 - `track-tmdb-upgrade.md` — parallel track: profile setting `Upgrade To TMDB Trailer`
   (+ `Delete Replaced Trailer`) to rebuild an existing library with TMDB trailers.
   DONE (v0.13.1, Oct 4 2026, PR #696). Phase 9 made its match type-aware
@@ -259,7 +259,7 @@ the release before it.
   `search_youtube` flag), W4 gate not built, W3 built as the `awaiting_tmdb` state,
   priority docs corrected (lowest number first). Amended Oct 1, 2026: decision 11 adds
   the trailer fields to the Expanded and Table views, from one field registry.
-- `phase-10-media-types-seasons.md` — not started. Refreshed Dec 6, 2026 against v0.14.5 (`8c3b5134`): read its "Refresh notes" (R0–R10) before execution. Carries Tags Stage 2.
+- `phase-10-media-types-seasons.md` — ✅ shipped in v0.15.0 (Dec 10, 2026, PR #787). Carried Tags Stage 2.
 - `phase-11-issues-v1.md`
 - `fix-missing-trailer-scan.md` — DONE (v0.11.5, PR #666, merged Sep 3 2026). Removes
   the per-download library rescan in `download_missing_trailers` and the N+1 lazy load in
