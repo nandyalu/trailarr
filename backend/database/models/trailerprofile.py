@@ -122,6 +122,16 @@ class _TrailerProfileBase(AppSQLModel):
     @classmethod
     def validate_video_type(cls, v: str | None) -> str:
         return normalize_video_type(v)
+
+    # On the base for the same reason as `validate_video_type`.
+    @field_validator("language", mode="before")
+    @classmethod
+    def validate_language(cls, v: str | None) -> str:
+        """Trim the language and store it in lower case. TMDB records
+        codes in lower case, and `original` is compared in lower case
+        (Phase 10)."""
+        return (v or "").strip().lower()
+
     retry_count: int = Field(
         default=2,
         ge=0,
@@ -343,14 +353,6 @@ class TrailerProfile(_TrailerProfileBase, table=True):
             f"Invalid boolean value: {v}. Valid values are: True/False, 1/0,"
             " 'yes'/'no'"
         )
-
-    @field_validator("language", mode="before")
-    @classmethod
-    def validate_language(cls, v: str | None) -> str:
-        """Trim the language and store it in lower case. TMDB records
-        codes in lower case, and `original` is compared in lower case
-        (Phase 10)."""
-        return (v or "").strip().lower()
 
     @field_validator("priority", mode="after")
     @classmethod

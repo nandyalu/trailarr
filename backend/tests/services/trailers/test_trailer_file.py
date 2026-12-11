@@ -226,6 +226,23 @@ class TestMakeFolder:
             make_folder(target, 0o775)
         assert target.is_dir()
 
+    def test_a_root_that_does_not_exist_raises(self):
+        """An unmounted drive is its own parent. The walk up stops there,
+        and mkdir raises, as `mkdir(parents=True)` did (#787 re-review)."""
+        with (
+            patch.object(Path, "exists", return_value=False),
+            patch.object(
+                Path, "mkdir", side_effect=FileNotFoundError(2, "no drive")
+            ),
+            pytest.raises(FileNotFoundError),
+        ):
+            make_folder(Path("/Show/Trailers"), 0o775)
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Unix permissions")
+    def test_permissions_for_a_root_that_does_not_exist(self):
+        with patch.object(Path, "exists", return_value=False):
+            assert get_folder_permissions(Path("/Show/Trailers")) is None
+
     def test_an_existing_folder_is_left_alone(self, tmp_path):
         tmp_path.chmod(0o755)
         make_folder(tmp_path, 0o700)

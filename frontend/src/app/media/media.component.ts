@@ -139,11 +139,11 @@ export class MediaComponent implements OnInit {
 
   // Effects for reacting to changes
   effect1 = effect(() => {
-    let mediaList = this.mediaService.mediaResource.value();
-    if (mediaList.length) {
-      this.isLoading.set(false);
-    }
-    if (!this.mediaService.mediaResource.isLoading()) {
+    const mediaList = this.mediaService.mediaResource.value();
+    // Home lists only media with a download. Until the downloads arrive
+    // the first time, Home would show "No trailers yet." for a moment.
+    const downloadsArriving = this.mediaService.mediaDownloadsResource.status() === 'loading';
+    if ((mediaList.length || !this.mediaService.mediaResource.isLoading()) && !downloadsArriving) {
       this.isLoading.set(false);
     }
     this.customfilterService.moviesOnly.set(this.moviesOnly());

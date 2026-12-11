@@ -400,7 +400,7 @@ async def download_trailer(
     # The download is queued until it gets the download slot (H27). Each
     # message shows as a toast, so tell the UI only when the download
     # must wait.
-    inflight_registry.queue(media.id, profile.id)
+    inflight_registry.queue(media.id, profile.id, season)
     if download_slot.is_busy():
         await websockets.ws_manager.broadcast(
             f"Trailarr queued the {kind} download for '{media.title}'."
@@ -420,7 +420,7 @@ async def download_trailer(
                     **logger.media(media.id),
                 )
                 return False
-            inflight_registry.start(media.id, profile.id)
+            inflight_registry.start(media.id, profile.id, season)
             await websockets.ws_manager.broadcast(
                 f"Trailarr downloads the {kind} for '{media.title}'.",
                 "Info",
@@ -516,7 +516,7 @@ async def download_trailer(
         # Finish BEFORE broadcasting so clients refetching the downloading
         # overlay on this message no longer see this media in flight. The
         # downloads reload matters too: computed status derives from it.
-        inflight_registry.finish(media.id, profile.id)
+        inflight_registry.finish(media.id, profile.id, season)
         await websockets.ws_manager.broadcast(
             msg, "Success", reload="media,downloads,downloading"
         )
@@ -587,7 +587,7 @@ async def download_trailer(
         # their own frame; the pop is idempotent). Stale entries are also
         # cleared by task-lifecycle broadcasts and cost at most a lingering
         # spinner until the next 'downloading' reload.
-        inflight_registry.finish(media.id, profile.id)
+        inflight_registry.finish(media.id, profile.id, season)
 
 
 def _upgrade_still_needed(

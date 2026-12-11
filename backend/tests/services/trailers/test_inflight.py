@@ -59,6 +59,21 @@ class TestInflightRegistry:
         assert registry.is_downloading(1)
         assert not registry.is_downloading(2)
 
+    def test_one_season_does_not_clear_another(self):
+        """#787 re-review: two seasons of one show with the same profile.
+        Season 2 queues while season 1 downloads, and the end of season 1
+        must not clear the queued season 2."""
+        registry = InflightRegistry()
+        registry.start(1, 10, 1)
+        registry.queue(1, 10, 2)
+        assert registry.snapshot() == {1: 10}
+        registry.finish(1, 10, 1)
+        assert registry.queued_snapshot() == {1: 10}
+        registry.start(1, 10, 2)
+        assert registry.snapshot() == {1: 10}
+        registry.finish(1, 10, 2)
+        assert registry.snapshot_all() == ({}, {})
+
     def test_snapshot_is_a_copy(self):
         registry = InflightRegistry()
         registry.start(1, 10)

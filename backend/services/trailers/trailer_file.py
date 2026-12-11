@@ -73,8 +73,11 @@ def get_folder_permissions(path: str | Path) -> int | None:
     if _IS_WINDOWS:
         return None
     path = Path(path)
-    while not path.exists():
+    # A root that does not exist (an unmounted drive) is its own parent.
+    while not path.exists() and path != path.parent:
         path = path.parent
+    if not path.exists():
+        return None
     parent_mode = stat.S_IMODE(path.stat().st_mode)
     umask = configured_umask()
     if umask is None:
@@ -100,7 +103,9 @@ def make_folder(path: str | Path, permissions: int | None) -> None:
     """
     path = Path(path)
     missing: list[Path] = []
-    while not path.exists():
+    # Stop at a root that does not exist. mkdir then raises
+    # FileNotFoundError for it, as `mkdir(parents=True)` did.
+    while not path.exists() and path != path.parent:
         missing.append(path)
         path = path.parent
     for folder in reversed(missing):

@@ -188,7 +188,11 @@ def _season_from_path(path: str, base_folder: str | None) -> int | None:
     below the folder of the media item count: a library at `/mnt/s1/tv`
     does not make every trailer a season 1 trailer.
     """
-    flavor = PureWindowsPath if "\\" in path else PurePosixPath
+    flavor = (
+        PureWindowsPath
+        if "\\" in path or "\\" in (base_folder or "")
+        else PurePosixPath
+    )
     folder = flavor(path).parent
     if base_folder:
         try:

@@ -668,7 +668,7 @@ async def _process_single_media_item(
             logger.info(
                 "Trailarr stopped work on this media item. A stop was requested."
             )
-            return successful_downloads, skipped_items, download_attempts
+            break
 
         check_folder = profile.custom_folder == "{media_folder}"
         if check_folder not in valid_for:

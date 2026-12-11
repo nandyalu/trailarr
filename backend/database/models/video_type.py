@@ -308,7 +308,11 @@ def season_from_path(
         int | None: The season number, or None.
     """
     text = str(file_path)
-    flavor = PureWindowsPath if "\\" in text else PurePosixPath
+    flavor = (
+        PureWindowsPath
+        if "\\" in text or "\\" in str(base_folder or "")
+        else PurePosixPath
+    )
     folder = flavor(text).parent
     if base_folder:
         try:

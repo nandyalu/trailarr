@@ -5,8 +5,9 @@ from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException
 
-from api.v1.models import UpdateSetting
+from api.v1.models import ErrorResponse, UpdateSetting
 from app_logger import ModuleLogger
+from exceptions import ItemNotFoundError
 from database.manager import trailerprofile
 from database.models.trailerprofile import (
     TrailerProfileCreate,
@@ -43,6 +44,13 @@ async def get_trailer_profiles() -> list[TrailerProfileRead]:
     return trailerprofile.get_trailerprofiles()
 
 
+# The errors that `handle_exceptions` gives, for the API docs.
+_ERRORS: dict[int | str, dict[str, Any]] = {
+    400: {"model": ErrorResponse, "description": "Invalid request"},
+    404: {"model": ErrorResponse, "description": "Profile not found"},
+}
+
+
 def handle_exceptions(func):
     """
     Decorator to handle exceptions for trailer profile endpoints.
@@ -53,6 +61,11 @@ def handle_exceptions(func):
     async def wrapper(*args, **kwargs):
         try:
             return await func(*args, **kwargs)
+        except HTTPException:
+            raise
+        except ItemNotFoundError as e:
+            logger.error(e)
+            raise HTTPException(status_code=404, detail=str(e))
         except Exception as e:
             logger.error(e)
             # Try to extract a user-friendly message, fallback to str(e)
@@ -70,6 +83,7 @@ def handle_exceptions(func):
     response_model=TrailerProfileRead,
     summary="Create a new trailer profile",
     description="Create a new trailer profile",
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def create_trailer_profile(
@@ -104,6 +118,7 @@ async def get_profile_presets() -> list[ProfilePreset]:
         "Create a profile from a profile export. The response says which"
         " tags the import created and which fields it did not know."
     ),
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def import_trailer_profile(
@@ -130,6 +145,7 @@ async def import_trailer_profile(
         "Get a profile as an export: its settings and its filter, with no"
         " ids and with tag names."
     ),
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def export_trailer_profile(trailerprofile_id: int) -> dict[str, Any]:
@@ -150,6 +166,7 @@ async def export_trailer_profile(trailerprofile_id: int) -> dict[str, Any]:
     response_model=TrailerProfileRead,
     summary="Get a trailer profile by ID",
     description="Get a trailer profile by ID",
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def get_trailer_profile(
@@ -172,6 +189,7 @@ async def get_trailer_profile(
     response_model=TrailerProfileRead,
     summary="Update a trailer profile",
     description="Update a trailer profile",
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def update_trailer_profile(
@@ -196,6 +214,7 @@ async def update_trailer_profile(
     response_model=TrailerProfileRead,
     summary="Update a trailer profile setting",
     description="Update a trailer profile setting",
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def update_trailer_profile_setting(
@@ -219,6 +238,7 @@ async def update_trailer_profile_setting(
     response_model=bool,
     summary="Delete a trailer profile",
     description="Delete a trailer profile",
+    responses=_ERRORS,
 )
 @handle_exceptions
 async def delete_trailer_profile(

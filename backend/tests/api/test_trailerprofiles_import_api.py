@@ -18,3 +18,11 @@ def test_json_that_is_not_an_export_is_a_400_with_a_sentence(body):
     response = client.post("/trailerprofiles/import", json=body)
     assert response.status_code == 400
     assert isinstance(response.json()["detail"], str)
+
+
+def test_an_unknown_profile_is_a_404():
+    """#787 re-review: a missing profile was a 400."""
+    response = client.get("/trailerprofiles/987654321/export")
+    assert response.status_code == 404
+    response = client.get("/trailerprofiles/987654321")
+    assert response.status_code == 404

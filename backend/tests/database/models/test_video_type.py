@@ -226,6 +226,8 @@ class TestSeasonFromPath:
             ("D:\\S1\\Show\\Trailers\\a.mkv", "D:\\S1\\Show", None),
             # A file outside the media folder reads every folder.
             ("/other/Season 03/a.mkv", "/tv/Show", 3),
+            # A file path with '/' in a media folder with '\\'.
+            ("C:/mnt/s1/Show/Trailers/a.mkv", "C:\\mnt\\s1\\Show", None),
         ],
     )
     def test_only_folders_below_the_media_folder_count(

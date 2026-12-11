@@ -35,7 +35,7 @@ def compose(*args: str) -> None:
 def wait_ready() -> None:
     for _ in range(90):
         try:
-            urllib.request.urlopen("http://localhost:7891/", timeout=2)  # nosec B310: fixed localhost URL
+            urllib.request.urlopen("http://localhost:7891/", timeout=2)  # nosec B310  # fixed localhost URL
             return
         except OSError:
             time.sleep(1)
@@ -72,7 +72,7 @@ def load(name: str) -> None:
     shutil.copytree(source / "trailarr", DATA / "trailarr", symlinks=True)
     compose("start", "trailarr")
     for section in (1, 2):
-        urllib.request.urlopen(f"http://localhost:32400/library/sections/{section}/refresh?force=1")  # nosec B310: fixed localhost URL
+        urllib.request.urlopen(f"http://localhost:32400/library/sections/{section}/refresh?force=1")  # nosec B310  # fixed localhost URL
     wait_ready()
     print(f"Loaded the state '{name}' ({len(extras())} media extras).")
 

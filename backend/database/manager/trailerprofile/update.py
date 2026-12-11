@@ -240,6 +240,8 @@ def update_trailerprofile_setting(
         # The row and its downloads take the stored form, 'featurette',
         # never 'Featurette': the resolver reads rows by this exact value.
         value = normalize_video_type(value)
+    if setting == "language":
+        value = TrailerProfile.validate_language(value)
     setattr(trailerprofile_db, setting, value)
     if setting == "video_type":
         _search_off_for_extras(trailerprofile_db, old_video_type)
