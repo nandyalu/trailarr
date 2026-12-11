@@ -25,8 +25,13 @@ jobs:
     
     - name: Copy and Clean Index.md
       run: |
-        # Use sed to replace the string and redirect to README.md
-        sed 's/{:target="_blank"}//g' docs/index.md > README.md
+        # Use sed to replace the string and redirect to README.md.
+        # A <video> tag keeps its github.com/user-attachments URL, and the
+        # page policy of GitHub can block that URL. GitHub changes a bare
+        # user-attachments URL on its own line to an allowed URL.
+        sed -e 's/{:target="_blank"}//g' \
+            -e 's#^<video src="\([^"]*\)".*</video>$#\1#' \
+            docs/index.md > README.md
 
     - name: Commit and Push changes
       run: |
