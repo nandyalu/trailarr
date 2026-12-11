@@ -1811,6 +1811,8 @@
       
         
       
+        
+      
     
     
     
@@ -2126,6 +2128,33 @@
           </nav>
         
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./seasons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Season Trailers
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2785,6 +2814,40 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#movie-or-series" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Movie or Series
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Movie or Series">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-upgrade-to-v0150-did" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What the upgrade to v0.15.0 did
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#review-a-disabled-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Review a disabled profile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#view-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2794,8 +2857,8 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
+        
+          <li class="md-nav__item">
   <a href="#create-profile" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2805,8 +2868,30 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
+        
+          <li class="md-nav__item">
+  <a href="#presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Presets
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-and-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Export and Import
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#edit-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2816,8 +2901,8 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
+        
+          <li class="md-nav__item">
   <a href="#delete-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2825,6 +2910,11 @@
       </span>
     </span>
   </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2977,6 +3067,8 @@
       
         
       
+        
+      
     
     
     
@@ -3010,8 +3102,9 @@
 
 <h1 id="profiles">Profiles</h1>
 <p>Profiles allow you to define how and when trailers should be downloaded and processed in Trailarr.</p>
-<p>Profiles are made up of two things:</p>
+<p>Profiles are made up of three things:</p>
 <ul>
+<li>Media Type: <span aria-hidden="true" class="twemoji golden" title="Added in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a> each profile is for movies or for series. See <a href="#movie-or-series">Movie or Series</a>.</li>
 <li>Settings: Audio, Video, File and Search settings</li>
 <li>Filters: Conditions that determine when the profile should be applied to a media item.</li>
 </ul>
@@ -3019,30 +3112,87 @@
 <p>This might probably be too much information, you can skip to the <a href="#usage">Usage</a> section to understand how profiles are used in Trailarr or directly to the <a href="examples/">Examples</a> page.</p>
 </div>
 <p>You can create different profiles for different types of media or situations. </p>
-<p>For example, you can create a profile for <code>movies</code> with high-quality trailers, another for <code>series</code> with specific audio settings, or a profile that only applies to <code>media</code> in a certain <code>language</code>.</p>
+<p>For example, you can create a movie profile with high-quality trailers, a series profile with specific audio settings, or a profile that only applies to media in a certain <code>language</code>. A series profile can also download a <a href="seasons/">trailer for each season</a>.</p>
 <p>Profiles are located in the <code>Settings &gt; Profiles</code> page of the Trailarr app <a href="http://localhost:8000/settings/profiles" target="_blank">http://localhost:7889/settings/profiles</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>The next sections will explain what each of the settings and filters do, how to create a profile, and how to use profiles in Trailarr.</p>
 </div>
+<h2 id="movie-or-series">Movie or Series</h2>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a></p>
+<p>Each profile is for movies or for series, never both. A movie profile matches only movies, and a series profile matches only series. Trailarr checks this before it reads the filters of the profile, so a profile filter does not use <code>Is Movie</code> anymore. You set it with the <a href="settings/general/#media-type">Media Type</a> setting.</p>
+<h3 id="what-the-upgrade-to-v0150-did">What the upgrade to v0.15.0 did</h3>
+<p>The upgrade gave each existing profile a media type. For each profile, it used the first of these that applies:</p>
+<ol>
+<li><strong>An <code>Is Movie</code> filter.</strong> The profile takes the media type from its value, and the upgrade removes the filter, because the media type does its work now. The two profiles that Trailarr creates on a new install, <code>Movie Trailers</code> and <code>Series Trailers</code>, have this filter.</li>
+<li><strong>A <code>Connection</code> filter.</strong> A <code>Connection</code> condition with <code>Equals</code> that names a Radarr connection makes a movie profile. One that names a Sonarr connection makes a series profile. When the conditions name a Radarr and a Sonarr, they do not decide.</li>
+<li><strong>The name of the profile.</strong> A name with <code>movie</code>, <code>movies</code>, <code>film</code> or <code>films</code> makes a movie profile. A name with <code>series</code>, <code>tv</code>, <code>show</code>, <code>shows</code>, <code>season</code> or <code>seasons</code> makes a series profile. Only whole words count, and a name with words of both kinds does not decide.</li>
+<li><strong>Nothing says which.</strong> The upgrade sets the profile to <code>Movies</code> and <strong>disables it</strong>, so that it does not download trailers for the wrong media. The profile gets a <code>Needs review</code> mark on the <code>Profiles</code> page.</li>
+</ol>
+<p>The log of the upgrade names each profile and says why it got its media type.</p>
+<h3 id="review-a-disabled-profile">Review a disabled profile</h3>
+<p>While a profile has the <code>Needs review</code> mark, Trailarr names it in the log each time it starts. To review it:</p>
+<ol>
+<li>Open the profile from the <code>Profiles</code> page. A note at the top says that the profile needs a review.</li>
+<li>Set the <a href="settings/general/#media-type">Media Type</a> to <code>Movies</code> or <code>Series</code>. The mark goes away.</li>
+<li>Turn on <a href="settings/general/#profile-enabled">Profile Enabled</a>.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">A profile for movies and series</p>
+<p>A profile that downloaded trailers for both movies and series must become two profiles. Set the media type of the profile to the kind that has more of its downloads. Then click <code>Duplicate Profile</code> and set the copy to the other kind. Each download stays with the profile that made it, and the copy owns no downloads yet. So the copy downloads a trailer for each item that it matches, also for an item that has a trailer from the old profile. Trailarr cannot move a download to another profile. To get no second trailer for these items, give the copy a filter that leaves them out, or keep it disabled.</p>
+</div>
 <h3 id="view-profiles">View Profiles</h3>
 <p>A list of existing profiles can be viewed in the <code>Profiles</code> page.</p>
 <p>Click on any of the profiles to view its details.</p>
 <h3 id="create-profile">Create Profile</h3>
-<p>Clicking on the <code>Add New</code> button on the <code>Profiles</code> page will allow you to create a new profile.</p>
+<p><span aria-hidden="true" class="twemoji orange" title="Updated in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a></p>
+<p>Click <code>Add New</code> on the <code>Profiles</code> page. A dialog opens:</p>
+<ol>
+<li>Pick <code>Movies</code> or <code>Series</code>. This is the <a href="settings/general/#media-type">Media Type</a> of the profile.</li>
+<li>Pick a preset in <code>Start From</code>, or keep <code>Default settings</code>. See <a href="#presets">Presets</a>.</li>
+<li>Type a name for the profile.</li>
+<li>Click <code>Create</code>. Trailarr opens the new profile.</li>
+</ol>
+<p>The new profile starts <strong>disabled</strong>. It has no filters yet, so it matches every movie or every series. Add its <a href="filters/">filters</a>, check its settings, and then turn on <a href="settings/general/#profile-enabled">Profile Enabled</a>.</p>
+<h3 id="presets">Presets</h3>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a></p>
+<p>A preset changes some settings of a new profile. Every other setting keeps its default value, and you can change each setting later.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Preset</th>
+<th style="text-align: left;">What it sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Compact 1080p</code></td>
+<td style="text-align: left;">1080p <code>H.264</code> video and <code>AAC</code> audio in an <code>MP4</code> file. The files are small, and almost every player plays them with no conversion.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Original language</code></td>
+<td style="text-align: left;">The <a href="settings/general/#original-language">Trailer Language</a> <code>original</code>, so each trailer is in the language that its movie or series was made in. The <a href="settings/search/#search-query">Search Query</a> gets <code>{language}</code>. Needs a <a href="../tmdb/">TMDB API key</a>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Extras pack</code></td>
+<td style="text-align: left;">A <code>Featurette</code> profile. The featurettes come from TMDB only (<a href="settings/search/#search-youtube">Search YouTube</a> off), go into a <code>Featurettes</code> folder, and can be up to 20 minutes long.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="export-and-import">Export and Import</h3>
+<p><span aria-hidden="true" class="twemoji golden" title="Added in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a></p>
+<p>To copy a profile to another Trailarr, or to keep a copy of it:</p>
 <ul>
-<li>A dialog will open where you can set the profile name, filters, and settings for the profile. <em>Don't worry, you can change these settings later.</em></li>
-<li>Once you are done, click on the <code>Create</code> button to create the profile.</li>
-<li>This will take you to the profile settings page where you can edit the settings for the profile.</li>
+<li><strong>Export:</strong> open the profile and click <code>Export Profile</code> at the end of the page. Trailarr saves a JSON file, for example <code>trailarr-profile-movie-trailers.json</code>.</li>
+<li><strong>Import:</strong> click <code>Import</code> on the <code>Profiles</code> page and pick the file. Trailarr creates a new profile from it and opens it. A message says which tags the import created, and which settings it did not know.</li>
 </ul>
-<div class="admonition info">
-<p class="admonition-title">Not saved until you click Create</p>
-<p>The profile is not saved until you click the <code>Create</code> button. </p>
+<p>What the file holds:</p>
 <ul>
-<li>If you are trying to figure out what Filters to use, just add a Filter like <code>ID &gt; 999999</code> and then click <code>Create</code>. </li>
-<li>This will create a profile with just one filter which you know will never match any media, which you can then edit later.</li>
+<li>Every setting of the profile, and its filters. It holds no ids, so the import always creates a new profile, with the same name.</li>
+<li>The <strong>name</strong> of each tag in a <a href="filters/#tag-filters">tag filter</a>, not its id. The import uses the tag with that name, or creates it.</li>
+<li>A format number and the version of Trailarr that wrote it. A Trailarr that does not know the format refuses the file and tells you to update. A setting from a later version that this version does not know is left out, and the message names it.</li>
 </ul>
-</div>
+<p>The import checks the whole file before it saves anything, so a file that is not valid creates no profile and no tag. A tag filter on a tag that was deleted before the export has no name, so the import refuses it: remove that filter from the file, or type a tag name in it.</p>
 <h3 id="edit-profiles">Edit Profiles</h3>
 <p>To edit an existing profile, click on the relevant profile in the <code>Profiles</code> page.</p>
 <div class="admonition info">
@@ -3051,11 +3201,11 @@
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Edit the JSON directly</p>
-<p>You can also edit the profile JSON directly by clicking on the <code>Edit JSON</code> button at the very end of the profile details page. This is useful for advanced users who want to edit the profile settings directly.</p>
+<p>You can also edit the profile JSON directly with the <code>Advanced Editor</code> button at the very end of the profile details page. This is useful for advanced users who want to edit the profile settings directly.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Duplicate Profile</p>
-<p>You can duplicate a profile by clicking on the <code>Duplicate</code> button at the top right corner of the profile details page. This will open the <a href="#create-profile">Create Profile</a> dialog, edit the name and click <code>Create</code> to create a new profile with the same settings as the original profile, which you can then edit as needed.</p>
+<p>Click <code>Duplicate Profile</code> at the end of the profile details page, type a name, and click <code>Duplicate</code>. Trailarr creates a new profile with the same media type, settings and filters, and opens it.</p>
 </div>
 <h3 id="delete-profiles">Delete Profiles</h3>
 <p>To delete a profile, open the Profile edit page and click on the <code>Delete</code> button at the top right corner.</p>
@@ -3067,10 +3217,11 @@ Deleting a profile does not delete its downloaded trailers, but the ownership li
 <h2 id="usage">Usage</h2>
 <p>Trailarr uses profiles as follows:</p>
 <ul>
-<li>When downloading a trailer from the UI. A dialog will appear allowing you to select a profile from existing profiles. Filters will not be applied in this case.</li>
+<li>When downloading a trailer from the UI. A dialog will appear allowing you to select a profile from existing profiles. Filters will not be applied in this case, but a movie needs a movie profile and a series needs a series profile.</li>
 <li>When running the <code>Download Missing Trailers</code> task (which runs periodically). <span aria-hidden="true" class="twemoji orange" title="Updated in v0.10.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1a6.887 6.887 0 0 0 0 9.8c2.73 2.7 7.15 2.7 9.88 0 1.36-1.35 2.04-2.92 2.04-4.9h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58a8.987 8.987 0 0 1 12.65 0L21 3zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8z"/></svg></span> <a href="/trailarr/release-notes/2026/#v0100-july-19-2026">v0.10.0</a><ul>
 <li>If no profiles are available, the task will not run.</li>
-<li>The task finds all profiles that match all the filters for each monitored media item, in order of <a href="settings/general/#priority">priority</a> (lowest number first).</li>
+<li>The task finds all profiles of the media type of each monitored media item that match all their filters, in order of <a href="settings/general/#priority">priority</a> (lowest number first).</li>
+<li><span aria-hidden="true" class="twemoji golden" title="Added in v0.15.0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m19 1-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25M9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5M19 15l-1.26 2.74L15 19l2.74 1.25L19 23l1.25-2.75L23 19l-2.75-1.26"/></svg></span> <a href="/trailarr/release-notes/2026/#v0150-december-10-2026">v0.15.0</a> A series profile with <a href="settings/general/#video-for-each-season">Video For Each Season</a> wants one video for each season. See <a href="seasons/">Season Trailers</a>.</li>
 <li>A matching profile only downloads if it does not already <strong>own a downloaded video</strong> for that media item. Downloads are tracked per profile — a profile that already has its video never downloads again, so media can stay monitored forever without being re-downloaded.</li>
 <li>If a trailer already exists on disk that Trailarr is not tracking, the matching profile with the lowest priority number claims it instead of downloading a duplicate.</li>
 <li>Failed downloads back off before retrying: 1 day after the first failure, then 2 days, then 4, capped at weekly per media + profile. A successful download (including a manual one) resets the backoff.</li>
@@ -3088,10 +3239,7 @@ Deleting a profile does not delete its downloaded trailers, but the ownership li
 <div class="admonition help">
 <p class="admonition-title">Trailarr is evolving</p>
 <p>Trailarr is still evolving and the profiles feature is still being developed. If you have any suggestions or feedback, please join our <a href="https://discord.gg/KKPr5kQEzQ" target="_blank">Discord server</a> and join the discussion.</p>
-<p>Things that are planned for the future:</p>
-<ul>
-<li>Improve Profiles to make downloading Season specific trailers easier.</li>
-</ul>
+<p>Since <code>v0.15.0</code> a series profile can download a <a href="seasons/">trailer for each season</a>.</p>
 <p>Since <code>v0.14.0</code> a profile has a <a href="settings/general/#video-type">Video Type</a>, so it can download Featurettes, Clips, Teasers and other extras from TMDB. See <a href="examples/#example-5-featurettes-profile">Example 5</a>.</p>
 </div>
 
@@ -3118,7 +3266,7 @@ Deleting a profile does not delete its downloaded trailers, but the ownership li
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="October 8, 2026 04:30:29 UTC">October 8, 2026 04:30:29</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 11, 2026 01:47:47 UTC">December 11, 2026 01:47:47</span>
   </span>
 
     

@@ -1800,6 +1800,8 @@
       
         
       
+        
+      
     
     
     
@@ -2117,6 +2119,33 @@
           </nav>
         
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/settings/profiles/seasons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Season Trailers
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2530,6 +2559,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#v0150-december-10-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.15.0</strong> - <em>December 10, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#v0145-december-5-2026" class="md-nav__link">
@@ -3247,6 +3287,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v0150-december-10-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.15.0</strong> - <em>December 10, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v0145-december-5-2026" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3758,6 +3809,68 @@
 
   <h1>2026</h1>
 
+<h2 id="v0150-december-10-2026"><strong>v0.15.0</strong> - <em>December 10, 2026</em></h2>
+<blockquote>
+<p>⚠️ <strong>The upgrade can disable a profile.</strong> Each profile is now for movies or for series, and the upgrade disables a profile when nothing in its <code>Is Movie</code> filter, its <code>Connection</code> filter or its name says which, so open each profile with a <code>Needs review</code> mark, set its media type, and enable it again; a profile for both movies and series must become two profiles — see <a href="../../user-guide/settings/profiles/#review-a-disabled-profile">Review a disabled profile</a>.</p>
+</blockquote>
+<p><strong>What's New:</strong> ✨</p>
+<ul>
+<li>
+<p><strong>Each profile is for movies or for series</strong> — a movie profile never downloads for a series, and a series profile never downloads for a movie, so a profile filter does not need <code>Is Movie</code> anymore, and the upgrade sets the media type of each profile from that filter or from its name — see <a href="../../user-guide/settings/profiles/#movie-or-series">Movie or Series</a>.</p>
+</li>
+<li>
+<p><strong>A trailer for each season of a series</strong> — turn on <code>Video For Each Season</code> in a series profile, and Trailarr downloads one trailer from TMDB for each season, from season 1 to the last season, into the folder of that season, where Plex and Jellyfin show it — see <a href="../../user-guide/settings/profiles/seasons/">Season Trailers</a>. Thanks <a href="https://github.com/quadcom">@quadcom</a> for the request! (<a href="https://github.com/nandyalu/trailarr/issues/684">#684</a>)</p>
+</li>
+<li>
+<p><strong>A profile can filter on tags</strong> — a profile with a <code>Tags</code> filter downloads trailers only for the media that you tagged — see <a href="../../user-guide/settings/profiles/examples/#example-6-trailers-for-tagged-media">Example 6</a>.</p>
+</li>
+<li>
+<p><strong>Trailers in the original language</strong> — set the <code>Trailer Language</code> of a profile to <code>original</code>, and each movie or series gets a trailer in the language that it was made in, such as a Telugu trailer for a Telugu movie — see <a href="../../user-guide/settings/profiles/settings/general/#original-language">Original language</a>.</p>
+</li>
+<li>
+<p><strong>Presets for a new profile</strong> — the <code>Add New</code> dialog asks for movies or series first, and a new profile can start from the <code>Compact 1080p</code>, <code>Original language</code> or <code>Extras pack</code> preset — see <a href="../../user-guide/settings/profiles/#presets">Presets</a>.</p>
+</li>
+<li>
+<p><strong>Export and import a profile</strong> — the <code>Export Profile</code> button saves a profile as a JSON file, and the <code>Import</code> button on the <code>Profiles</code> page creates a profile from such a file, also in another Trailarr — see <a href="../../user-guide/settings/profiles/#export-and-import">Export and Import</a>.</p>
+</li>
+<li>
+<p><strong>Open the setup guide again</strong> — go to <code>/setup</code>, or click <code>Setup Guide</code> in <strong>Settings &gt; About</strong>, to open the setup guide at any time, and the <code>Add a connection</code> button of the guide now comes back to the guide after you submit the connection — see <a href="../../getting-started/04-next-steps/#initial-sync-and-downloads">Next Steps</a>.</p>
+</li>
+<li>
+<p><strong>Set the permissions with <code>UMASK</code></strong> — set the <code>UMASK</code> environment variable, such as <code>UMASK=002</code>, and Trailarr creates folders and files with the same permissions as Radarr and Sonarr do — see <a href="../../getting-started/01-first-things/environment-variables/#umask">UMASK</a>. Thanks <a href="https://github.com/J0eK1ng">@J0eK1ng</a> for the request! (<a href="https://github.com/nandyalu/trailarr/issues/781">#781</a>)</p>
+</li>
+</ul>
+<p><strong>Bug Fixes:</strong> 🐛</p>
+<ul>
+<li>
+<p><strong>A trailer file is not executable</strong> — a trailer file got all the permissions of its folder, so a <code>775</code> folder gave a <code>775</code> file, and now the file gets no execute bit, so a <code>775</code> folder gives a <code>664</code> file — see <a href="../../getting-started/01-first-things/environment-variables/#umask">UMASK</a>. (<a href="https://github.com/nandyalu/trailarr/issues/781">#781</a>)</p>
+</li>
+<li>
+<p><strong><code>Official Trailer</code> comes before <code>Trailer 4</code></strong> — TMDB marks most videos of a studio as official, so Trailarr could take <code>Trailer 4</code> first, and now an official video with "Official" in its name comes first — see <a href="../../user-guide/settings/tmdb/#what-trailarr-does-with-it">TMDB</a>. Thanks <a href="https://github.com/Sam-Barendsma">@Sam-Barendsma</a> for the report! (<a href="https://github.com/nandyalu/trailarr/issues/780">#780</a>)</p>
+</li>
+<li>
+<p><strong>A page reload does not close the setup guide</strong> — after the guide added the first connection, a reload of the page took the installation for an upgrade and closed the guide, and now the guide stays open until you finish it or skip it — see <a href="../../getting-started/04-next-steps/#initial-sync-and-downloads">Next Steps</a>.</p>
+</li>
+<li>
+<p><strong>Home tells you why it is empty</strong> — right after setup, the <code>Home</code> page said that no media matched the selected filter, and now it says that no trailers are downloaded yet, that Trailarr downloads them in the background, and links to <code>Movies</code> and <code>Series</code> — see <a href="../../user-guide/library/">Library</a>.</p>
+</li>
+<li>
+<p><strong><code>Add New</code> on the Profiles page creates a profile</strong> — the button created only a filter and then opened the profile page with the id of that filter, and now it creates a disabled profile that you set up before you enable it — see <a href="../../user-guide/settings/profiles/#create-profile">Create Profile</a>.</p>
+</li>
+</ul>
+<p><strong>Other Changes:</strong> ⚙️</p>
+<ul>
+<li>
+<p><strong>The API answers 404 for an unknown task or job</strong> — <code>GET /api/v1/tasks/{task_id}</code> and <code>GET /api/v1/jobs/{job_id}</code> answered 500 when no task or job had the id, and now they answer 404 — see <a href="../../references/api-docs/api-docs.html">API Docs</a>.</p>
+</li>
+<li>
+<p><strong>The README shows the current features</strong> — the feature list on the GitHub page and on the docs home page now names TMDB, video types, season trailers, tags, notifications and the Health page, and the roadmap shows the next step to v1.0.0 — see <a href="../../#features">Home</a>.</p>
+</li>
+<li>
+<p><strong>Dependency updates</strong> — yt-dlp moves to 2026.12.6 (<a href="https://github.com/nandyalu/trailarr/pull/786">#786</a>). Apprise moves to 2.4.0 (<a href="https://github.com/nandyalu/trailarr/pull/785">#785</a>), FastAPI moves to 0.165.2 (<a href="https://github.com/nandyalu/trailarr/pull/784">#784</a>), and Angular moves to 22.3.3.</p>
+</li>
+</ul>
+<hr />
 <h2 id="v0145-december-5-2026"><strong>v0.14.5</strong> - <em>December 5, 2026</em></h2>
 <p><strong>Bug Fixes:</strong> 🐛</p>
 <ul>
@@ -4978,7 +5091,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 4, 2026 00:50:09 UTC">December 4, 2026 00:50:09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 11, 2026 01:47:47 UTC">December 11, 2026 01:47:47</span>
   </span>
 
     
