@@ -1,6 +1,6 @@
 # Phase 10 — Movie/Series Profiles + Season Trailers
 
-**Status:** implemented on `feat/phase10-media-types-seasons` (steps 1–9 done Dec 6, 2026); waits for the end-to-end season check and the v0.15.0 release · **Release:** v0.15.0, target ~early January 2027 (moved from ~December 2026 on Dec 6, 2026; R0) · **Depends on:** Phases 8, 9; Tags track Stage 1 (v0.14.4).
+**Status:** ✅ shipped in v0.15.0 (Dec 10, 2026, PR #787) · **Release:** v0.15.0 (target was ~early January 2027; R0) · **Depends on:** Phases 8, 9; Tags track Stage 1 (v0.14.4).
 This is the release with the accepted breaking change.
 
 Refreshed against the v0.14.5 code on Dec 6, 2026. Paths, names and claims below match the `dev` branch at commit `8c3b5134`. Items marked **Refresh note** record a conflict between the code and a settled decision, or a gap the old plan did not see. Each note carries a recommendation that execution follows unless the maintainer says otherwise. Answered on Dec 6, 2026: R0 (re-dated), R1 (measured: no lookup), R2 (option a), W2 (disable). R8 done: `config-dev` is a copy of production from Dec 6, 2026.
