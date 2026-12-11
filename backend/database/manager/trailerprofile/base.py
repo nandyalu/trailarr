@@ -2,6 +2,9 @@
 
 from typing import Sequence
 
+from sqlmodel import Session, update
+
+from database.models.media import Media
 from database.models.trailerprofile import (
     TrailerProfile,
     TrailerProfileRead,
@@ -41,3 +44,31 @@ def convert_to_read_list(
         trailerprofile_read = TrailerProfileRead.model_validate(db_profile)
         trailerprofile_read_list.append(trailerprofile_read)
     return trailerprofile_read_list
+
+
+def forget_series_tmdb_refresh(
+    db_profile: TrailerProfile,
+    *,
+    was_active: bool,
+    _session: Session,
+) -> None:
+    """Make the next run ask TMDB about every series again.
+
+    A per-season profile needs the TMDB list of each season. A series
+    asked about in the last 7 days has only the list of the show, so a
+    profile that starts to want seasons would wait up to 7 days. The
+    change runs in the transaction of the profile.
+
+    Args:
+        db_profile (TrailerProfile): The profile after the change.
+        was_active (bool): True when the profile was an enabled
+            per-season profile before the change.
+        _session (Session): The session of the profile change.
+    """
+    if was_active or not (db_profile.enabled and db_profile.per_season):
+        return
+    _session.exec(  # type: ignore[call-overload]
+        update(Media)
+        .where(Media.is_movie == False)  # noqa: E712
+        .values(last_videos_refresh=None)
+    )

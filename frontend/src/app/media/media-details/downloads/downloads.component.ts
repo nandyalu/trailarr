@@ -30,6 +30,20 @@ export class DownloadsComponent {
 
   allProfiles = computed(() => this.profileService.allProfiles.value());
 
+  /** True for a movie, false for a series. Null shows every profile. */
+  isMovie = input<boolean | null>(null);
+
+  /** The profiles that can own a download: of the kind of the media item,
+   * per-season for a season video, and not per-season for a whole-show
+   * video. The server refuses the others (Phase 10). */
+  assignableProfiles(download: Download) {
+    const isMovie = this.isMovie();
+    const isSeasonVideo = download.season_number != null;
+    return this.allProfiles().filter(
+      (profile) => (isMovie == null || (profile.for_movies !== false) === isMovie) && !!profile.per_season === isSeasonVideo,
+    );
+  }
+
   // Map of profile IDs to profile names, used for displaying download profile names in template
   profilesMap = computed(() => {
     const profiles = this.profileService.allProfiles.value();

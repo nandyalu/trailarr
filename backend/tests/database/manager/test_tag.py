@@ -139,6 +139,22 @@ class TestTaggingMedia:
         ids = {int(i) for i in str(_tag_ids_by_media()[a]).split(",")}
         assert ids == {t1.id, t2.id}
 
+    def test_the_bulk_read_matches_the_read_of_one_item(self):
+        """#787 review: a library pass reads every tag link once."""
+        conn = _make_connection()
+        a = _media(conn.id)
+        b = _media(conn.id)
+        t1 = tag_manager.create(TagCreate(name=_name()))
+        t2 = tag_manager.create(TagCreate(name=_name()))
+        tag_manager.add_to_media(t1.id, [a, b])
+        tag_manager.add_to_media(t2.id, [a])
+        by_media = tag_manager.read_ids_by_media()
+        assert by_media[a] == tag_manager.read_ids_for_media(a) == {
+            t1.id,
+            t2.id,
+        }
+        assert by_media[b] == {t1.id}
+
     def test_an_id_that_is_not_a_media_item_is_left_out(self):
         conn = _make_connection()
         a = _media(conn.id)

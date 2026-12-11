@@ -699,3 +699,48 @@ async def test_job_cancel_is_not_a_failed_attempt_and_propagates():
 
     record_failure.assert_not_called()
     sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_missing_media_folder_still_lets_a_custom_folder_profile_run():
+    """#787 review: the first failed folder check returned at once, so a
+    profile with its own folder never got its download. Each check runs
+    once per media item, not once per season unit."""
+    media = _media(1)
+    in_media_folder = _profile(1)
+    own_folder = _profile(2)
+    own_folder.custom_folder = "/trailers/{title}"
+
+    def _valid(_media, check_folder):
+        return not check_folder
+
+    with (
+        patch(
+            "services.trailers.trailers.missing._is_valid_media",
+            side_effect=_valid,
+        ) as is_valid,
+        patch(
+            "services.trailers.trailers.missing.trailer_downloader"
+            ".download_trailer",
+            new_callable=AsyncMock,
+            return_value=True,
+        ) as download_trailer,
+        patch(
+            "services.trailers.trailers.missing.utils.sleep_between_downloads",
+            new_callable=AsyncMock,
+        ),
+    ):
+        result = await _process_single_media_item(
+            media,
+            [
+                ProfileUnit(in_media_folder, 1),
+                ProfileUnit(in_media_folder, 2),
+                ProfileUnit(in_media_folder, 3),
+                ProfileUnit(own_folder),
+            ],
+        )
+
+    # The skip counts once for the media item.
+    assert result == (1, 1, 1)
+    assert download_trailer.await_args.args[1] is own_folder
+    assert is_valid.call_count == 2

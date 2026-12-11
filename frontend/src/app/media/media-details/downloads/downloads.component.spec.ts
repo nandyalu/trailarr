@@ -76,4 +76,24 @@ describe('DownloadsComponent', () => {
     expect(styles).toMatch(/\.open-up[^{]*\{[^}]*position-area:\s*block-start span-inline-end/);
     expect(styles).not.toContain('anchor(');
   });
+
+  // #787 review: the dropdown offered profiles that the server always refuses.
+  describe('assignableProfiles', () => {
+    const profiles = [
+      {id: 1, for_movies: true, per_season: false},
+      {id: 2, for_movies: false, per_season: false},
+      {id: 3, for_movies: false, per_season: true},
+    ];
+
+    function assignable(isMovie: boolean | null, seasonNumber: number | null): number[] {
+      const component = fixture.componentInstance;
+      (component as any).allProfiles = () => profiles;
+      fixture.componentRef.setInput('isMovie', isMovie);
+      return component.assignableProfiles({...fakeDownload, season_number: seasonNumber}).map((p) => p.id);
+    }
+
+    it('lists movie profiles for a movie', () => expect(assignable(true, null)).toEqual([1]));
+    it('lists whole-show profiles for a show video', () => expect(assignable(false, null)).toEqual([2]));
+    it('lists per-season profiles for a season video', () => expect(assignable(false, 2)).toEqual([3]));
+  });
 });

@@ -43,6 +43,15 @@ export function seasonChoices(profile: TrailerProfileRead | undefined, seasonCou
   return Array.from({length: seasonCount}, (_, i) => i + 1);
 }
 
+/**
+ * True when a per-season profile has no season to pick: the series has no
+ * seasons yet. The server refuses such a request, so the dialog says why and
+ * keeps Confirm off (#787 review).
+ */
+export function noSeasonToPick(profile: TrailerProfileRead | undefined, seasonCount: number): boolean {
+  return !!profile?.per_season && seasonChoices(profile, seasonCount).length === 0;
+}
+
 @Component({
   selector: 'app-profile-select-dialog',
   imports: [FormsModule],
@@ -79,6 +88,15 @@ export class ProfileSelectDialogComponent {
    * downloads one video for the whole item. */
   protected readonly seasons = computed(() =>
     seasonChoices(
+      this.options().find((option) => option.profile.id === this.selectedProfileID())?.profile,
+      this.seasonCount(),
+    ),
+  );
+
+  /** True when the selected profile wants a season and the series has
+   * none yet. The server would refuse the request, so Confirm is off. */
+  protected readonly noSeasonToPick = computed(() =>
+    noSeasonToPick(
       this.options().find((option) => option.profile.id === this.selectedProfileID())?.profile,
       this.seasonCount(),
     ),

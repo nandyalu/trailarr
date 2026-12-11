@@ -90,6 +90,21 @@ def read(
 
 
 @read_session
+def read_ids_by_media(
+    *,
+    _session: Session = None,  # type: ignore
+) -> dict[int, set[int]]:
+    """Get the tag ids of every media item, in one query. A library-wide
+    pass reads these once, not once for each item and profile (#787
+    review). An item with no tags is not in the result."""
+    result: dict[int, set[int]] = {}
+    statement = select(MediaTag.media_id, MediaTag.tag_id)
+    for media_id, tag_id in _session.exec(statement).all():
+        result.setdefault(media_id, set()).add(tag_id)
+    return result
+
+
+@read_session
 def read_ids_for_media(
     media_id: int,
     *,

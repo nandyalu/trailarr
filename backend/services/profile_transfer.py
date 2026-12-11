@@ -67,8 +67,14 @@ def export_profile(profile_id: int) -> dict[str, Any]:
     filters = []
     for row in profile.customfilter.filters:
         value = row.filter_value
-        if row.filter_by in TAG_COLS and value:
-            value = _tag_name(value)
+        if row.filter_by in TAG_COLS:
+            # Only a tag that the filter names travels, by its name. An
+            # empty test ignores the value, so a stale id goes nowhere.
+            value = (
+                _tag_name(value)
+                if _names_a_tag(row.filter_condition.value, value)
+                else ""
+            )
         filters.append(
             {
                 "filter_by": row.filter_by,
@@ -87,6 +93,16 @@ def export_profile(profile_id: int) -> dict[str, Any]:
             },
         },
     }
+
+
+_TAG_CONDITIONS = ("CONTAINS", "NOT_CONTAINS")
+
+
+def _names_a_tag(condition: Any, value: Any) -> bool:
+    """True when a tags filter names one tag: `CONTAINS` or
+    `NOT_CONTAINS` with a value. `IS_EMPTY` and `IS_NOT_EMPTY` name none,
+    and their value means nothing (#787 review)."""
+    return condition in _TAG_CONDITIONS and bool(value)
 
 
 def _tag_name(tag_id: str) -> str:
@@ -172,15 +188,30 @@ def import_profile(data: Any) -> ProfileImportResult:
                 " file, or write a tag name in it, and import it again."
             )
 
-    def build(tag_ids: dict[str, int]) -> TrailerProfileCreate:
+    def build(
+        tag_ids: dict[str, int], *, dry_run: bool = False
+    ) -> TrailerProfileCreate:
         filters = []
         for row in rows:
             row = dict(row)
-            if row.get("filter_by") in TAG_COLS and row.get("filter_value"):
-                key = tag_name_key(normalize_tag_name(row["filter_value"]))
-                # Before the tags exist, any valid id lets the rest of
-                # the filter be checked.
-                row["filter_value"] = str(tag_ids.get(key, 1))
+            if row.get("filter_by") in TAG_COLS:
+                if not _names_a_tag(
+                    row.get("filter_condition"), row.get("filter_value")
+                ):
+                    row["filter_value"] = ""
+                elif dry_run:
+                    # Before the tags exist, any valid id lets the rest
+                    # of the filter be checked.
+                    row["filter_value"] = "1"
+                else:
+                    key = tag_name_key(normalize_tag_name(row["filter_value"]))
+                    if key not in tag_ids:
+                        # The tag was deleted while the import ran.
+                        raise ProfileImportError(
+                            f"The tag '{row['filter_value']}' is gone."
+                            " Import the profile again."
+                        )
+                    row["filter_value"] = str(tag_ids[key])
             filters.append(FilterCreate.model_validate(row))
         create = TrailerProfileCreate(
             customfilter=CustomFilterCreate(
@@ -198,9 +229,12 @@ def import_profile(data: Any) -> ProfileImportResult:
         tag_names = [
             normalize_tag_name(row["filter_value"])
             for row in rows
-            if row.get("filter_by") in TAG_COLS and row.get("filter_value")
+            if row.get("filter_by") in TAG_COLS
+            and _names_a_tag(
+                row.get("filter_condition"), row.get("filter_value")
+            )
         ]
-        build({})
+        build({}, dry_run=True)
     except (ValidationError, ValueError) as e:
         raise ProfileImportError(
             f"The export has a setting that is not valid: {e}"
@@ -209,7 +243,12 @@ def import_profile(data: Any) -> ProfileImportResult:
         raise ProfileImportError("The profile in the export has no name.")
 
     tag_ids, created_tags = _find_or_create_tags(tag_names)
-    profile = trailerprofile_manager.create_trailerprofile(build(tag_ids))
+    try:
+        profile = trailerprofile_manager.create_trailerprofile(build(tag_ids))
+    except Exception:
+        # No profile, so the tags that the import created have no use.
+        _remove_created_tags(created_tags, tag_ids)
+        raise
     logger.info(
         f"Trailarr imported the profile '{profile.customfilter.filter_name}'."
         + (
@@ -224,6 +263,21 @@ def import_profile(data: Any) -> ProfileImportResult:
         ignored_fields=ignored,
         app_version=str(data.get("app_version") or ""),
     )
+
+
+def _remove_created_tags(names: list[str], tag_ids: dict[str, int]) -> None:
+    """Delete the tags that a failed import created."""
+    for name in names:
+        tag_id = tag_ids.get(tag_name_key(name))
+        if tag_id is None:
+            continue
+        try:
+            tag_manager.delete_tag(tag_id)
+        except Exception as e:
+            logger.warning(
+                f"Trailarr could not remove the tag '{name}' after the"
+                f" import failed: {e}"
+            )
 
 
 def _find_or_create_tags(names: list[str]) -> tuple[dict[str, int], list[str]]:

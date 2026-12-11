@@ -21,6 +21,11 @@
           </option>
         }
       </select>
+      @if (noSeasonToPick()) {
+        <p class="profile-description" data-testid="no-season-note">
+          This profile downloads a video for each season, and this series has no seasons yet. Pick another profile.
+        </p>
+      }
       @if (seasons().length > 0) {
         <label class="profile-label" for="season-select">Season</label>
         <select name="season" id="season-select" [(ngModel)]="selectedSeason" data-testid="season-select">
@@ -32,7 +37,7 @@
     </div>
     <div class="app-dialog-footer">
       <button class="tertiary" (click)="onCancel()">Cancel</button>
-      <button class="primary" [disabled]="!selectedProfileID()" (click)="onConfirm()">Confirm</button>
+      <button class="primary" [disabled]="!selectedProfileID() || noSeasonToPick()" (click)="onConfirm()">Confirm</button>
     </div>
   </div>
 </dialog>

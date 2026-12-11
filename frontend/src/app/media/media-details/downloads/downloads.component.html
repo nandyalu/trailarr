@@ -90,7 +90,7 @@
               </button>
               <div [attr.id]="'assignProfilePopover' + download.id" popover="auto" class="popover" #assignPopover>
                 <div class="assign-dropdown" role="listbox" aria-label="Assign Profile">
-                  @for (profile of allProfiles(); track profile.id) {
+                  @for (profile of assignableProfiles(download); track profile.id) {
                     <button class="assign-dropdown-option" role="option" (click)="assignProfile(download, profile.id, assignPopover)">
                       {{ profile.customfilter.filter_name }}
                     </button>

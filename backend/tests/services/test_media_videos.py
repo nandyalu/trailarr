@@ -125,6 +125,17 @@ class TestRemoveVideo:
 
         assert media_service.remove_video(7, "gone") is False
 
+    def test_a_season_video_is_removed_from_its_season(self, managers):
+        """#787 review: the delete read only `season IS NULL`, so a video
+        of one season could not be removed."""
+        _, video_manager, _ = managers
+        video_manager.delete_video.return_value = True
+
+        assert media_service.remove_video(7, "s2video", 2) is True
+        video_manager.delete_video.assert_called_once_with(
+            7, "s2video", season=2
+        )
+
 
 class TestAddVideoWithALanguage:
 
@@ -149,7 +160,7 @@ class TestAddVideoWithALanguage:
             7, "feat_id", language=None, video_type="featurette"
         )
         video_manager.read_candidates.assert_called_once_with(
-            7, video_type="featurette"
+            7, video_type="featurette", season=None
         )
         event_manager.track_youtube_id_changed.assert_called_once()
 
@@ -165,7 +176,7 @@ class TestFirstVideoId:
 
         assert media_service.first_video_id(7, "teaser") == "a"
         video_manager.read_candidates.assert_called_once_with(
-            7, video_type="teaser"
+            7, video_type="teaser", season=None
         )
 
     def test_none_when_there_is_nothing(self, managers):

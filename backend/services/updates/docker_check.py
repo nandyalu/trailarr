@@ -41,32 +41,58 @@ def get_current_image_version(check_app: bool = True) -> str:
     return app_settings.ytdlp_version
 
 
-def _version_tuple(version: str) -> tuple[int, ...] | None:
-    """The numbers of a version such as "v0.14.5" or "2026.12.06".
+# The order of pre-release tags. A final release comes after all of them.
+_PRE_RELEASE_RANK = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2}
+_PRE_RELEASE_RANK.update({"rc": 3, "pre": 3})
+
+
+def _version_key(
+    version: str,
+) -> tuple[tuple[int, ...], tuple[int, int]] | None:
+    """The parts of a version such as "v0.14.5", "2026.12.06" or
+    "v0.15.0-rc1", for an order.
 
     Returns:
-        tuple[int, ...] | None: The numbers, or None when the version has
-            other text, such as "0.6.0-beta" or a nightly build name.
+        tuple | None: The numbers, and the pre-release rank and number. A
+            final release has the rank after every pre-release. None when
+            the version has other text, such as a nightly build name.
     """
-    match = re.fullmatch(r"v?(\d+(?:\.\d+)*)", version.strip())
+    match = re.fullmatch(
+        r"v?(\d+(?:\.\d+)*)(?:[-.]?([a-z]+)[.-]?(\d*))?",
+        version.strip().lower(),
+    )
     if not match:
         return None
-    return tuple(int(part) for part in match.group(1).split("."))
+    numbers = tuple(int(part) for part in match.group(1).split("."))
+    tag = match.group(2)
+    if tag is None:
+        return numbers, (len(_PRE_RELEASE_RANK), 0)
+    if tag not in _PRE_RELEASE_RANK:
+        return None
+    return numbers, (_PRE_RELEASE_RANK[tag], int(match.group(3) or 0))
 
 
 def is_newer(latest: str, current: str) -> bool:
     """Whether the latest release is newer than the running version.
 
-    A build that is newer than the latest release (a dev build before its
-    release) must not report an update. When a version has text that is
-    not a number, Trailarr cannot order the two, and any difference counts
-    as an update, as before.
+    A build that is newer than the latest release (a dev build or a
+    release candidate before its release) must not report an update.
+    `v0.15` and `v0.15.0` are the same version. When a version has text
+    that Trailarr cannot order, any difference counts as an update.
     """
-    latest_parts = _version_tuple(latest)
-    current_parts = _version_tuple(current)
-    if latest_parts is None or current_parts is None:
-        return latest != current
-    return latest_parts > current_parts
+    latest_key = _version_key(latest)
+    current_key = _version_key(current)
+    if latest_key is None or current_key is None:
+        return latest.strip().lstrip("vV") != current.strip().lstrip("vV")
+    (latest_numbers, latest_pre), (current_numbers, current_pre) = (
+        latest_key,
+        current_key,
+    )
+    # Pad with zeros, so that 0.15 and 0.15.0 compare equal.
+    width = max(len(latest_numbers), len(current_numbers))
+    latest_numbers += (0,) * (width - len(latest_numbers))
+    current_numbers += (0,) * (width - len(current_numbers))
+    return (latest_numbers, latest_pre) > (current_numbers, current_pre)
 
 
 async def check_for_update(check_app: bool = True) -> None:

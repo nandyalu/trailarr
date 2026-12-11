@@ -656,6 +656,12 @@ async def _process_single_media_item(
     if refresher is not None:
         await refresh_videos_if_stale(media, refresher)
 
+    # The folder checks depend only on `check_folder`, not on the unit, so
+    # each runs once per media item: a series with 10 season units walked
+    # its folder 10 times and logged 10 skip events (#787 review).
+    valid_for: dict[bool, bool] = {}
+    # A validation skip counts once for the media item, not per unit.
+    validation_skipped = False
     for unit in units:
         profile = unit.profile
         if stop_event and stop_event.is_set():
@@ -665,13 +671,14 @@ async def _process_single_media_item(
             return successful_downloads, skipped_items, download_attempts
 
         check_folder = profile.custom_folder == "{media_folder}"
-        if not _is_valid_media(media, check_folder):
-            # Validation skips are NOT failed attempts — no backoff recorded
-            return (
-                successful_downloads,
-                skipped_items + 1,
-                download_attempts,
-            )
+        if check_folder not in valid_for:
+            valid_for[check_folder] = _is_valid_media(media, check_folder)
+        if not valid_for[check_folder]:
+            # Validation skips are NOT failed attempts — no backoff
+            # recorded. A profile with its own folder can still download,
+            # so the loop goes on.
+            validation_skipped = True
+            continue
 
         _profile_name = profile.customfilter.filter_name
         _type_label = video_type_label(profile.video_type).lower()
@@ -736,6 +743,8 @@ async def _process_single_media_item(
                     total_processed, logger, stop_event=stop_event
                 )
 
+    if validation_skipped:
+        skipped_items += 1
     _profile_count = len(units)
     _msg = f"Trailarr finished the work on '{media.title}'."
     _msg += f" Downloads: {successful_downloads}/{_profile_count}"
@@ -806,8 +815,11 @@ async def refresh_videos_if_stale(
         if datetime.now(timezone.utc) - last < VIDEOS_TTL:
             return False
     await refresher.refresh_media(media)
-    media_manager.mark_videos_refreshed(media.id)
+    if not refresher.last_refresh_failed:
+        media_manager.mark_videos_refreshed(media.id)
     # The item in hand is fresh too, so a second call in the same run
     # (the re-check before a download, then the download) is a no-op.
+    # After a failure only the item in hand is marked: the next run asks
+    # TMDB again.
     media.last_videos_refresh = datetime.now(timezone.utc)
     return True

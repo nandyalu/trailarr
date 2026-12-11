@@ -8,6 +8,7 @@
 """
 
 import uuid
+from unittest.mock import patch
 
 import pytest
 
@@ -176,6 +177,41 @@ class TestImport:
         export["format"] = True
         with pytest.raises(ProfileImportError):
             import_profile(export)
+
+    def test_an_empty_tags_test_creates_no_tag(self):
+        """#787 review: IS_EMPTY ignores the value, so a stale value must
+        not create a tag."""
+        export = export_profile(_profile_with_tag(_unique("Empty")).id)
+        stale = _unique("Stale")
+        row = export["profile"]["customfilter"]["filters"][0]
+        row["filter_condition"] = "IS_EMPTY"
+        row["filter_value"] = stale
+
+        result = import_profile(export)
+
+        assert result.created_tags == []
+        assert stale not in {t.name for t in tag_manager.read_all()}
+        first = result.profile.customfilter.filters[0]
+        assert (first.filter_condition, first.filter_value) == (
+            FilterCondition.IS_EMPTY,
+            "",
+        )
+
+    def test_a_failed_import_removes_the_tags_it_created(self):
+        export = export_profile(_profile_with_tag(_unique("Orphan")).id)
+        new_name = _unique("Never Used")
+        export["profile"]["customfilter"]["filters"][0]["filter_value"] = (
+            new_name
+        )
+        with patch.object(
+            profile_manager,
+            "create_trailerprofile",
+            side_effect=RuntimeError("disk full"),
+        ):
+            with pytest.raises(RuntimeError):
+                import_profile(export)
+
+        assert new_name not in {t.name for t in tag_manager.read_all()}
 
     def test_an_unknown_field_is_reported_not_refused(self):
         export = export_profile(_profile_with_tag(_unique("Extra")).id)

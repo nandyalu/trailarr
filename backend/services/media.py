@@ -107,13 +107,16 @@ def list_videos(media_id: int) -> list[MediaVideoRead]:
 
 
 def first_video_id(
-    media_id: int, video_type: str = DEFAULT_VIDEO_TYPE
+    media_id: int,
+    video_type: str = DEFAULT_VIDEO_TYPE,
+    season: int | None = None,
 ) -> str | None:
     """The video that a download of the type would take now, if any.
 
     Args:
         media_id (int): The media item.
         video_type (str): The type of video to look at.
+        season (int | None): The season. None is the movie or the show.
 
     Returns:
         str | None: The YouTube id of the first known video of that type,
@@ -121,7 +124,7 @@ def first_video_id(
     """
     try:
         candidates = video_manager.read_candidates(
-            media_id, video_type=video_type
+            media_id, video_type=video_type, season=season
         )
     except Exception as e:
         logger.warning(
@@ -193,17 +196,21 @@ def add_video(
     return row
 
 
-def remove_video(media_id: int, video_id: str) -> bool:
+def remove_video(
+    media_id: int, video_id: str, season: int | None = None
+) -> bool:
     """Remove one known video from a media item.
 
     Args:
         media_id (int): The media item.
         video_id (str): The YouTube id to remove.
+        season (int | None): The season of the video. None is the video
+            of the movie or of the whole show.
 
     Returns:
         bool: False when the media item did not have that video.
     """
-    removed = video_manager.delete_video(media_id, video_id)
+    removed = video_manager.delete_video(media_id, video_id, season=season)
     if removed:
         logger.info(
             f"Trailarr removed the video '{video_id}'.",

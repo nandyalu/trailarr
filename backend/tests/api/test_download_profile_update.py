@@ -16,7 +16,10 @@ PROFILE_ID = 3
 
 def make_download(media_id: int = MEDIA_ID) -> SimpleNamespace:
     return SimpleNamespace(
-        id=DOWNLOAD_ID, media_id=media_id, file_name="movie-trailer.mkv"
+        id=DOWNLOAD_ID,
+        media_id=media_id,
+        file_name="movie-trailer.mkv",
+        season_number=None,
     )
 
 
@@ -96,6 +99,39 @@ class TestUpdateDownloadProfile:
                 )
         assert exc.value.status_code == 409
         assert "Pick a profile for series" in exc.value.detail
+        mock_update.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_a_whole_show_file_cannot_go_to_a_per_season_profile(self):
+        """#787 review: the profile would own a file that satisfies no
+        season unit."""
+        profile = make_profile()
+        profile.for_movies = False
+        profile.per_season = True
+        with (
+            patch(
+                "api.v1.media.download_manager.read",
+                return_value=make_download(),
+            ),
+            patch(
+                "api.v1.media.trailerprofile.get_trailerprofile",
+                return_value=profile,
+            ),
+            patch(
+                "api.v1.media.media_manager.read",
+                return_value=SimpleNamespace(
+                    title="Show", is_movie=False, season_count=3
+                ),
+            ),
+            patch(
+                "api.v1.media.download_manager.update_profile_id"
+            ) as mock_update,
+        ):
+            with pytest.raises(HTTPException) as exc:
+                await update_download_profile(
+                    MEDIA_ID, DOWNLOAD_ID, PROFILE_ID
+                )
+        assert exc.value.status_code == 409
         mock_update.assert_not_called()
 
     @pytest.mark.asyncio

@@ -31,6 +31,7 @@ def _refresher(enabled=True):
     refresher = MagicMock()
     refresher.enabled = enabled
     refresher.refresh_media = AsyncMock(return_value=1)
+    refresher.last_refresh_failed = False
     return refresher
 
 
@@ -98,6 +99,20 @@ class TestFreshness:
             await refresh_videos_if_stale(_media(None), refresher)
 
         manager.mark_videos_refreshed.assert_called_once_with(1)
+
+    @pytest.mark.asyncio
+    async def test_a_failed_refresh_is_not_marked(self):
+        """#787 review: a TMDB error must not lock the item out for 7
+        days. Only the item in hand is fresh, for this run."""
+        refresher = _refresher()
+        refresher.last_refresh_failed = True
+        media = _media(None)
+        with patch(f"{PKG}.media_manager") as manager:
+            asked = await refresh_videos_if_stale(media, refresher)
+
+        assert asked is True
+        manager.mark_videos_refreshed.assert_not_called()
+        assert media.last_videos_refresh is not None
 
 
 class TestOneRefreshPerItemPerRun:

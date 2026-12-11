@@ -3,7 +3,10 @@
 from sqlmodel import Session
 
 from app_logger import ModuleLogger
-from database.manager.trailerprofile.base import convert_to_read_item
+from database.manager.trailerprofile.base import (
+    convert_to_read_item,
+    forget_series_tmdb_refresh,
+)
 
 # from database.models.customfilter import CustomFilter
 # from database.models.filter import Filter
@@ -71,6 +74,9 @@ def create_trailerprofile(
             )
     # Save to database
     _session.add(db_trailerprofile)
+    forget_series_tmdb_refresh(
+        db_trailerprofile, was_active=False, _session=_session
+    )
     _session.commit()
     _session.refresh(db_trailerprofile)
     logger.info(
