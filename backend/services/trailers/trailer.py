@@ -202,6 +202,7 @@ def __download_and_verify_trailer(
     video_id: str,
     profile: TrailerProfileRead,
     stop_event: threading.Event | None = None,
+    season: int | None = None,
 ) -> tuple[str, VideoInfo | None]:
     """Download the trailer and verify it.
     Returns:
@@ -220,11 +221,12 @@ def __download_and_verify_trailer(
     # Use system temp directory for cross-platform compatibility
     tmp_dir = Path(tempfile.gettempdir()) / "trailarr"
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    # The profile id is in the name: the download slot is free again while
-    # this file moves, and a download for the same media with another
-    # profile must not write over it.
-    output_file = (
-        tmp_dir / f"{media.id}-{profile.id}-trailer.{profile.file_format}"
+    # The profile id and the unit are in the name: the download slot is
+    # free again while this file moves, and a download for the same media
+    # with another profile, or for another season, must not write over it.
+    output_file = tmp_dir / (
+        f"{media.id}-{profile.id}-{unit_key(season)}-trailer"
+        f".{profile.file_format}"
     )
     output_file = download_video(
         trailer_url, str(output_file), profile, stop_event=stop_event
@@ -426,7 +428,7 @@ async def download_trailer(
             )
             # Download the trailer and verify
             output_file, video_info = __download_and_verify_trailer(
-                media, video_id, profile, stop_event=stop_event
+                media, video_id, profile, stop_event=stop_event, season=season
             )
         # The name for `{video_name}`. The upgrade below names the file with
         # it again, so both give the same path.

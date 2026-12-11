@@ -257,6 +257,12 @@ class TestToCandidates:
                 key="fan", name="Official fan trailer", type="Trailer"
             ),
             TMDBVideo(
+                key="unof",
+                name="Unofficial Trailer",
+                type="Trailer",
+                official=True,
+            ),
+            TMDBVideo(
                 key="ot",
                 name="Official Trailer",
                 type="Trailer",
@@ -264,7 +270,8 @@ class TestToCandidates:
             ),
         ]
         rows = to_candidates(videos, media_id=7)
-        assert [r.video_id for r in rows] == ["ot", "t4", "fan"]
+        # "Unofficial" does not hold the word "official".
+        assert [r.video_id for r in rows] == ["ot", "t4", "unof", "fan"]
 
     def test_the_language_and_the_title_are_kept(self):
         rows = {

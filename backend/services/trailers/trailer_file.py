@@ -55,10 +55,11 @@ def configured_umask() -> int | None:
 def get_folder_permissions(path: str | Path) -> int | None:
     """Get the permissions for a new folder at `path`.
 
-    When `UMASK` is set, the permissions are 777 minus the mask. The
-    set-group-ID bit of the parent folder stays, so new files keep the
-    group of the parent. When `UMASK` is not set, Trailarr copies the
-    permissions of the parent of the nearest folder that exists.
+    The new folder goes into the nearest folder that exists. When `UMASK`
+    is set, the permissions are 777 minus the mask, and the set-group-ID
+    bit of that folder stays, so new files keep its group. When `UMASK` is
+    not set, Trailarr copies the permissions of that folder. For a folder
+    that exists, that folder is the folder itself.
 
     For a file, use `file_permissions` on the result.
 
@@ -74,7 +75,7 @@ def get_folder_permissions(path: str | Path) -> int | None:
     path = Path(path)
     while not path.exists():
         path = path.parent
-    parent_mode = stat.S_IMODE(path.parent.stat().st_mode)
+    parent_mode = stat.S_IMODE(path.stat().st_mode)
     umask = configured_umask()
     if umask is None:
         permissions = parent_mode
@@ -82,6 +83,37 @@ def get_folder_permissions(path: str | Path) -> int | None:
         permissions = (parent_mode & stat.S_ISGID) | (0o777 & ~umask)
     logger.debug(f"Permissions for folder '{path}': {oct(permissions)}")
     return permissions
+
+
+def make_folder(path: str | Path, permissions: int | None) -> None:
+    """Create a folder and its missing parents, each with `permissions`.
+
+    `mkdir(parents=True, mode=...)` gives the mode to the last folder
+    only, so a new `Season 01` between the show and `Trailers` got the
+    default mode. A network share can refuse a chmod (#285). The folder
+    is there, so Trailarr logs it and continues.
+
+    Args:
+        path (str | Path): The folder to create.
+        permissions (int | None): From `get_folder_permissions`. None
+            creates the folders with the default mode.
+    """
+    path = Path(path)
+    missing: list[Path] = []
+    while not path.exists():
+        missing.append(path)
+        path = path.parent
+    for folder in reversed(missing):
+        folder.mkdir(exist_ok=True)
+        if permissions is None:
+            continue
+        try:
+            # mkdir applies the umask to the mode, so set the mode after it.
+            folder.chmod(permissions)
+        except OSError as e:
+            logger.debug(
+                f"Trailarr could not set the permissions of '{folder}': {e}"
+            )
 
 
 def file_permissions(folder_permissions: int) -> int:
@@ -501,16 +533,7 @@ def move_trailer_to_folder(
             "Destination folder does not exist! Creating folder:"
             f" '{dst_folder_path}'"
         )
-        if dst_permissions is not None:
-            dst_folder_path.mkdir(parents=True, mode=dst_permissions)
-            # Explicitly set the permissions for the folder
-            logger.debug(
-                f"Setting permissions for folder: '{dst_folder_path}' to"
-                f" '{oct(dst_permissions)}'"
-            )
-            dst_folder_path.chmod(dst_permissions)
-        else:
-            dst_folder_path.mkdir(parents=True)
+        make_folder(dst_folder_path, dst_permissions)
 
     # Construct the new filename
     dst_file_path = Path(

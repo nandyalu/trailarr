@@ -137,6 +137,46 @@ class TestImport:
             tag_ids[new_name]
         )
 
+    def test_a_filter_id_from_the_other_trailarr_is_ignored(self):
+        """#787 review: only the three fields of a filter come in."""
+        profile = _profile_with_tag(_unique("Ids"))
+        export = export_profile(profile.id)
+        used_id = profile.customfilter.filters[0].id
+        for row in export["profile"]["customfilter"]["filters"]:
+            row["id"] = used_id
+            row["customfilter_id"] = profile.customfilter.id
+
+        result = import_profile(export)
+
+        assert all(
+            f.id != used_id for f in result.profile.customfilter.filters
+        )
+
+    def test_spaces_around_filter_by_still_translate_the_tag(self):
+        tag_name = _unique("Spaced")
+        export = export_profile(_profile_with_tag(tag_name).id)
+        export["profile"]["customfilter"]["filters"][0]["filter_by"] = " tags "
+
+        result = import_profile(export)
+
+        tag_ids = {t.name: t.id for t in tag_manager.read_all()}
+        first = result.profile.customfilter.filters[0]
+        assert (first.filter_by, first.filter_value) == (
+            "tags",
+            str(tag_ids[tag_name]),
+        )
+
+    @pytest.mark.parametrize("data", [[], 5, "text", None])
+    def test_json_that_is_not_an_object_is_refused(self, data):
+        with pytest.raises(ProfileImportError):
+            import_profile(data)
+
+    def test_a_format_of_true_is_refused(self):
+        export = export_profile(_profile_with_tag(_unique("Fmt")).id)
+        export["format"] = True
+        with pytest.raises(ProfileImportError):
+            import_profile(export)
+
     def test_an_unknown_field_is_reported_not_refused(self):
         export = export_profile(_profile_with_tag(_unique("Extra")).id)
         export["profile"]["a_setting_of_a_later_version"] = True

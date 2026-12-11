@@ -12,9 +12,11 @@ which is not official, while two official trailers come after it. So an
 official trailer goes before a trailer that is not official.
 
 TMDB also marks most studio uploads as official, so `Trailer 4` can come
-before `Official Trailer` (#780). Inside each group, a video with
-"official" in its name goes first. After that, the order of TMDB stays.
+before `Official Trailer` (#780). Inside each group, a video with the
+word "Official" in its name goes first. After that, the order of TMDB stays.
 """
+
+import re
 
 from app_logger import ModuleLogger
 from database.models.mediavideo import MediaVideoCreate, VideoSource
@@ -25,6 +27,9 @@ logger = ModuleLogger("TMDBVideos")
 
 # The TMDB type of a trailer. TMDB writes it exactly like this.
 TMDB_TYPE_TRAILER = "Trailer"
+
+# "Official" as a whole word: "Unofficial Trailer" does not match.
+_OFFICIAL_WORD = re.compile(r"\bofficial\b", re.IGNORECASE)
 
 
 def to_candidates(
@@ -51,14 +56,14 @@ def to_candidates(
         for index, video in enumerate(videos)
     ]
     # Group by type, then official first: False sorts before True, so
-    # `not official` puts an official video first. Then a name with
-    # "official" in it goes first. The index of TMDB breaks the tie and
+    # `not official` puts an official video first. Then a name with the
+    # word "official" in it goes first. The index of TMDB breaks the tie and
     # keeps its order.
     typed.sort(
         key=lambda item: (
             item[1],
             not item[2].official,
-            "official" not in item[2].name.lower(),
+            not _OFFICIAL_WORD.search(item[2].name),
             item[0],
         )
     )

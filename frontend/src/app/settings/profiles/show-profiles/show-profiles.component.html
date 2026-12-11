@@ -45,7 +45,7 @@
         <div class="profile-card-header">
           <h3 class="profile-card-title">{{ profile.customfilter.filter_name }}</h3>
           @if (profile.needs_review) {
-            <span class="status-badge review" title="Set the media type of this profile, then save it.">Needs review</span>
+            <span class="status-badge review" title="Set the media type of this profile, then turn it on.">Needs review</span>
           } @else if (profile.enabled) {
             <span class="status-badge enabled">Enabled</span>
           } @else {

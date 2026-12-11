@@ -341,3 +341,35 @@ class TestYtSearchFilterLiveContent:
         info = _video_info(duration=700)
         result = self._run(info, trailer_profile)
         assert result == "The video is longer than 600 seconds"
+
+
+class TestYtSearchFilterSeasonWords:
+    """The include and exclude words can name {season_number} (Phase 10)."""
+
+    def _run(self, title, profile, season):
+        return _yt_search_filter(
+            _video_info(title=title),
+            incomplete=False,
+            media=DummyMedia(),
+            profile=profile,
+            exclude=None,
+            season=season,
+        )
+
+    def test_include_words_take_the_season(self, trailer_profile):
+        profile = trailer_profile.model_copy(
+            update={"include_words": "Season {season_number}"}
+        )
+        assert self._run("Show Season 2 Trailer", profile, 2) is None
+        assert self._run("Show Season 3 Trailer", profile, 2) == (
+            "The video does not contain all of the included words"
+        )
+
+    def test_exclude_words_take_the_season(self, trailer_profile):
+        profile = trailer_profile.model_copy(
+            update={"exclude_words": "Season {season_number}"}
+        )
+        assert self._run("Show Season 3 Trailer", profile, 2) is None
+        assert self._run("Show Season 2 Trailer", profile, 2) == (
+            "The video contains an excluded word"
+        )

@@ -61,7 +61,14 @@ def _ctime_matches_stored(ctime: float, stored: datetime) -> bool:
 
 
 def _has_folder_changed(folder_path: str, media_id: int, tz) -> bool:
-    """Check root folder and immediate subdirs against stored modified times.
+    """Check the folders of a media item against the stored modified times.
+
+    A new or removed file changes only the folder that holds it. A season
+    trailer is two folders down, in `Show/Season 01/Trailers`, so every
+    stored folder is checked, not only the first level (Phase 10). A new
+    folder changes the folder that holds it, so a new folder at any depth
+    is found too.
+
     Returns True if a scan is needed, False if nothing has changed."""
     stored = files_manager.get_folder_modified_times(media_id)
     if not stored:
@@ -73,6 +80,13 @@ def _has_folder_changed(folder_path: str, media_id: int, tz) -> bool:
             os.stat(folder_path).st_ctime, stored_root
         ):
             return True
+
+        for path, stored_time in stored.items():
+            if path == folder_path:
+                continue
+            # A missing folder raises OSError, and the scan runs.
+            if not _ctime_matches_stored(os.stat(path).st_ctime, stored_time):
+                return True
 
         with os.scandir(folder_path) as entries:
             for entry in entries:
@@ -286,7 +300,11 @@ async def _process_trailer_changes(
     for t_path in still_new_paths:
         new_count += 1
         _type_value = types_by_path[t_path]
-        _season = None if media.is_movie else season_from_path(t_path)
+        _season = (
+            None
+            if media.is_movie
+            else season_from_path(t_path, media.folder_path)
+        )
         _profile_id = pick_profile_for_download(
             media,
             _profiles,

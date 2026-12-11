@@ -181,13 +181,21 @@ def _classify_profiles(conn) -> None:
         )
 
 
-def _season_from_path(path: str) -> int | None:
+def _season_from_path(path: str, base_folder: str | None) -> int | None:
     """The season of the last season folder in a path, or None.
 
-    Season 0 (specials) is not a unit, so it gives None.
+    Season 0 (specials) is not a unit, so it gives None. Only the folders
+    below the folder of the media item count: a library at `/mnt/s1/tv`
+    does not make every trailer a season 1 trailer.
     """
-    pure = PureWindowsPath(path) if "\\" in path else PurePosixPath(path)
-    for part in reversed(pure.parent.parts):
+    flavor = PureWindowsPath if "\\" in path else PurePosixPath
+    folder = flavor(path).parent
+    if base_folder:
+        try:
+            folder = folder.relative_to(flavor(base_folder))
+        except ValueError:
+            pass
+    for part in reversed(folder.parts):
         match = _SEASON_FOLDER.match(part.strip())
         if match:
             season = int(match.group(1) or match.group(2))
@@ -199,7 +207,7 @@ def _backfill_season_numbers(conn) -> None:
     rows = conn.execute(
         sa.text(
             """
-            SELECT d.id, d.path
+            SELECT d.id, d.path, m.folder_path
             FROM download d
             JOIN media m ON m.id = d.media_id
             WHERE m.is_movie = 0
@@ -208,7 +216,7 @@ def _backfill_season_numbers(conn) -> None:
     ).fetchall()
     changed = 0
     for row in rows:
-        season = _season_from_path(row.path or "")
+        season = _season_from_path(row.path or "", row.folder_path)
         if season is None:
             continue
         conn.execute(

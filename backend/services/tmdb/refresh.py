@@ -203,7 +203,7 @@ def profile_languages() -> list[str]:
         )
         return []
     wanted = [
-        profile.language.strip()
+        profile.language.strip().lower()
         for profile in profiles
         if profile.enabled and profile.language and profile.language.strip()
     ]

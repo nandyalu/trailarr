@@ -123,7 +123,10 @@ def import_profile(data: Any) -> ProfileImportResult:
             "This is not a profile export of Trailarr. An export has the"
             " keys 'format' and 'profile'."
         )
-    if data.get("format") != EXPORT_FORMAT:
+    # `True == 1` in Python, so a format of `true` must not pass.
+    if isinstance(data.get("format"), bool) or (
+        data.get("format") != EXPORT_FORMAT
+    ):
         raise ProfileImportError(
             f"Trailarr cannot read a profile export of format"
             f" {data.get('format')!r}. This version reads format"
@@ -142,6 +145,20 @@ def import_profile(data: Any) -> ProfileImportResult:
         isinstance(row, dict) for row in rows
     ):
         raise ProfileImportError("The filters of the export are not a list.")
+    # Only the three fields of a filter come in. An id from the other
+    # Trailarr would collide with a filter here.
+    rows = [
+        {
+            "filter_by": (
+                row["filter_by"].strip()
+                if isinstance(row.get("filter_by"), str)
+                else row.get("filter_by")
+            ),
+            "filter_condition": row.get("filter_condition"),
+            "filter_value": row.get("filter_value"),
+        }
+        for row in rows
+    ]
 
     for row in rows:
         if (
@@ -177,12 +194,12 @@ def import_profile(data: Any) -> ProfileImportResult:
         TrailerProfile.model_validate(create)
         return create
 
-    tag_names = [
-        normalize_tag_name(row["filter_value"])
-        for row in rows
-        if row.get("filter_by") in TAG_COLS and row.get("filter_value")
-    ]
     try:
+        tag_names = [
+            normalize_tag_name(row["filter_value"])
+            for row in rows
+            if row.get("filter_by") in TAG_COLS and row.get("filter_value")
+        ]
         build({})
     except (ValidationError, ValueError) as e:
         raise ProfileImportError(

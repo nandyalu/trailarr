@@ -26,6 +26,8 @@ fi
 
 # Apply UMASK to every file and folder that the app creates (#781).
 # The backend reads UMASK too, for the permissions that it sets itself.
+# Remove spaces, as the backend does.
+UMASK="${UMASK//[[:space:]]/}"
 if [ -n "${UMASK:-}" ]; then
     if [[ "$UMASK" =~ ^[0-7]{3,4}$ ]] && (( 8#$UMASK <= 8#777 )); then
         umask "$UMASK"

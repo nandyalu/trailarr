@@ -107,13 +107,14 @@ async def get_profile_presets() -> list[ProfilePreset]:
 )
 @handle_exceptions
 async def import_trailer_profile(
-    data: dict[str, Any] = Body(...),
+    # Any JSON: the import says why a list or a number is not an export.
+    data: Any = Body(...),
 ) -> ProfileImportResult:
     """
     Import a trailer profile from an export.
 
     Args:
-        data (dict[str, Any]): The parsed JSON of a profile export.
+        data (Any): The parsed JSON of a profile export.
 
     Returns:
         ProfileImportResult: The new profile and what the import did.

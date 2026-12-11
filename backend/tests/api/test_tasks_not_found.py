@@ -25,3 +25,12 @@ async def test_an_unknown_job_id_is_a_404():
         with pytest.raises(HTTPException) as caught:
             await tasks_api.get_job("nope")
     assert caught.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_running_an_unknown_task_is_a_404():
+    with patch.object(tasks_api.schedules, "run_task_now") as run_now:
+        run_now.side_effect = TaskNotFoundError("nope")
+        with pytest.raises(HTTPException) as caught:
+            await tasks_api.run_task("nope")
+    assert caught.value.status_code == 404
