@@ -3125,6 +3125,7 @@
 <p>The upgrade gave each existing profile a media type. For each profile, it used the first of these that applies:</p>
 <ol>
 <li><strong>An <code>Is Movie</code> filter.</strong> The profile takes the media type from its value, and the upgrade removes the filter, because the media type does its work now. The two profiles that Trailarr creates on a new install, <code>Movie Trailers</code> and <code>Series Trailers</code>, have this filter.</li>
+<li><strong>A <code>Connection</code> filter.</strong> A <code>Connection</code> condition with <code>Equals</code> that names a Radarr connection makes a movie profile. One that names a Sonarr connection makes a series profile. When the conditions name a Radarr and a Sonarr, they do not decide.</li>
 <li><strong>The name of the profile.</strong> A name with <code>movie</code>, <code>movies</code>, <code>film</code> or <code>films</code> makes a movie profile. A name with <code>series</code>, <code>tv</code>, <code>show</code>, <code>shows</code>, <code>season</code> or <code>seasons</code> makes a series profile. Only whole words count, and a name with words of both kinds does not decide.</li>
 <li><strong>Nothing says which.</strong> The upgrade sets the profile to <code>Movies</code> and <strong>disables it</strong>, so that it does not download trailers for the wrong media. The profile gets a <code>Needs review</code> mark on the <code>Profiles</code> page.</li>
 </ol>
@@ -3265,7 +3266,7 @@ Deleting a profile does not delete its downloaded trailers, but the ownership li
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 6, 2026 06:39:38 UTC">December 6, 2026 06:39:38</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 11, 2026 01:47:47 UTC">December 11, 2026 01:47:47</span>
   </span>
 
     
