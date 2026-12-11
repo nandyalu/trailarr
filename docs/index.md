@@ -35,7 +35,7 @@ Discord: [https://discord.gg/KKPr5kQEzQ](https://discord.gg/KKPr5kQEzQ){:target=
 
 ## Showcase
 
-<video src="https://github.com/user-attachments/assets/92277d48-30dd-49a8-9fb4-b08d63351c43" controls width="100%" preload="metadata"></video>
+<video src="https://github.com/user-attachments/assets/f412b104-daae-4f23-b1e4-1babf2eda974" controls width="100%" preload="metadata"></video>
 
 ## Features
 
