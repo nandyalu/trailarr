@@ -83,7 +83,7 @@ export class ShowProfilesComponent {
         // A 422 has a list of problems as its detail, not a sentence.
         const detail = error.error?.detail;
         const reason = typeof detail === 'string' ? detail : '';
-        this.websocketService.showToast(`Trailarr could not import the profile. ${reason}`, 'error');
+        this.websocketService.showToast(`Trailarr could not import the profile. ${reason}`.trim(), 'error');
       },
     });
   }

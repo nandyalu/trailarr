@@ -213,6 +213,29 @@ class TestImport:
 
         assert new_name not in {t.name for t in tag_manager.read_all()}
 
+    def test_a_failed_second_tag_removes_the_first(self):
+        """#787 re-review: the tags were created outside the rollback, so
+        a failure on the second tag left the first one."""
+        export = export_profile(_profile_with_tag(_unique("Two")).id)
+        filters = export["profile"]["customfilter"]["filters"]
+        first, second = _unique("First New"), _unique("Second New")
+        filters[0]["filter_value"] = first
+        filters.append({**filters[0], "filter_value": second})
+        real_create = tag_manager.create
+
+        def create(tag):
+            if tag.name == second:
+                raise RuntimeError("disk full")
+            return real_create(tag)
+
+        with (
+            patch.object(tag_manager, "create", side_effect=create),
+            pytest.raises(RuntimeError),
+        ):
+            import_profile(export)
+
+        assert first not in {t.name for t in tag_manager.read_all()}
+
     def test_an_unknown_field_is_reported_not_refused(self):
         export = export_profile(_profile_with_tag(_unique("Extra")).id)
         export["profile"]["a_setting_of_a_later_version"] = True

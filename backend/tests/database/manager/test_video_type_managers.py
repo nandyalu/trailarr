@@ -556,3 +556,35 @@ class TestTheFolderNamesPerType:
         assert {"Bonus", "Scenes"} <= every
         assert "Bonus" not in trailers and "Scenes" not in trailers
         assert "{video_type}" not in every
+
+
+def _disabled_profile_create() -> TrailerProfileCreate:
+    # Disabled, so the TMDB tests do not ask for its language.
+    create = _profile_create()
+    create.enabled = False
+    return create
+
+
+class TestLanguageIsStoredNormalized:
+    """#787 re-review: an update stored ' EN ' as it was."""
+
+    def test_a_setting_update(self):
+        profile = profile_manager.create_trailerprofile(
+            _disabled_profile_create()
+        )
+        profile_manager.update_trailerprofile_setting(
+            profile.id, "language", " EN "
+        )
+        assert profile_manager.get_trailerprofile(profile.id).language == "en"
+
+    def test_a_full_update(self):
+        profile = profile_manager.create_trailerprofile(
+            _disabled_profile_create()
+        )
+        update = _disabled_profile_create()
+        update.language = " Original "
+        profile_manager.update_trailerprofile(profile.id, update)
+        assert (
+            profile_manager.get_trailerprofile(profile.id).language
+            == "original"
+        )

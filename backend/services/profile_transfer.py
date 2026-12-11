@@ -242,8 +242,10 @@ def import_profile(data: Any) -> ProfileImportResult:
     if not (customfilter.get("filter_name") or "").strip():
         raise ProfileImportError("The profile in the export has no name.")
 
-    tag_ids, created_tags = _find_or_create_tags(tag_names)
+    tag_ids: dict[str, int] = {}
+    created_tags: list[str] = []
     try:
+        _find_or_create_tags(tag_names, tag_ids, created_tags)
         profile = trailerprofile_manager.create_trailerprofile(build(tag_ids))
     except Exception:
         # No profile, so the tags that the import created have no use.
@@ -280,15 +282,22 @@ def _remove_created_tags(names: list[str], tag_ids: dict[str, int]) -> None:
             )
 
 
-def _find_or_create_tags(names: list[str]) -> tuple[dict[str, int], list[str]]:
-    """The ids of the tags with these names, by name key.
+def _find_or_create_tags(
+    names: list[str], existing: dict[str, int], created: list[str]
+) -> None:
+    """Find or create the tags with these names.
 
-    Returns:
-        tuple[dict[str, int], list[str]]: The ids by name key, and the
-            names of the tags that the import created.
+    The caller gives the two results, so it can remove the tags that a
+    failed import created, also when the failure is in this function.
+
+    Args:
+        names (list[str]): The tag names.
+        existing (dict[str, int]): Gets the tag ids by name key.
+        created (list[str]): Gets the names of the tags that it created.
     """
-    existing = {tag_name_key(tag.name): tag.id for tag in tag_manager.read_all()}
-    created: list[str] = []
+    existing.update(
+        {tag_name_key(tag.name): tag.id for tag in tag_manager.read_all()}
+    )
     for name in dict.fromkeys(names):
         key = tag_name_key(name)
         if key in existing:
@@ -301,4 +310,3 @@ def _find_or_create_tags(names: list[str]) -> tuple[dict[str, int], list[str]]:
             existing.update(
                 {tag_name_key(t.name): t.id for t in tag_manager.read_all()}
             )
-    return existing, created

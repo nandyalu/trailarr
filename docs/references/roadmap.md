@@ -30,7 +30,7 @@ Each phase ships on its own, is verified against real libraries, and keeps your 
 | **v0.12.0** | September 10, 2026 ✅ | Phase 7 — Internal reorganization for long-term maintainability |
 | **v0.13.0** | September 24, 2026 ✅ | Phase 8 — TMDB integration |
 | **v0.14.0** | October 20, 2026 ✅ | Phase 9 — Video types |
-| **v0.15.0** | January 2027 | Phase 10 — Movie/Series profiles + season trailers |
+| **v0.15.0** | December 10, 2026 ✅ | Phase 10 — Movie/Series profiles + season trailers |
 | **v1.0.0** | January 2027 | Phase 11 — Issues section + stabilization |
 
 !!! note "Fix releases in between"
@@ -95,7 +95,7 @@ Add your own **TMDB API key** and Trailarr resolves trailers from TMDB's curated
 
 Profiles gain a **video type**: trailer, teaser, clip, featurette, and more. Non-trailer types download exclusively from TMDB's curated lists (no YouTube guessing), and every download records its type — so a featurette is never miscounted as your trailer. If you've been using hacky profiles for extras, this is the release where the app starts doing it natively; it will detect those profiles and suggest settings. The **Expanded** and **Table** views of the library also gain the fields of your trailers: resolution, video and audio codecs, language, subtitles, size, duration and the owning profile, shown as one block per trailer.
 
-### Phase 10 — Movie/Series profiles + season trailers — `v0.15.0`
+### Phase 10 — Movie/Series profiles + season trailers — `v0.15.0` ✅
 
 Profiles become explicitly **for movies or for series**. Series profiles can enable **season-specific trailers** — one trailer per season, up to the show's season count, sourced from TMDB. Existing profiles are classified automatically from their names and filters; the few that can't be classified are set to movies and disabled for you to review and re-enable. The same release lets a profile filter on your own **tags**, so a profile can download trailers only for the media you tagged. New profiles can start from a **preset** (Compact 1080p, Original language, Extras pack), profiles **export and import** as JSON files, and a profile can ask for the **original language** of each movie or series.
 

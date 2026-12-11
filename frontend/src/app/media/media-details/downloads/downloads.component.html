@@ -80,7 +80,7 @@
                 class="assign-profile-button"
                 #assignButton
                 [attr.popovertarget]="'assignProfilePopover' + download.id"
-                (click)="setDropdownDirection(assignButton, assignPopover)"
+                (click)="setDropdownDirection(assignButton, assignPopover, download)"
                 title="Assign a profile to this download"
               >
                 <span>Unknown</span>

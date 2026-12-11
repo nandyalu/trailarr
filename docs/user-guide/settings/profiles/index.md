@@ -32,8 +32,9 @@ Each profile is for movies or for series, never both. A movie profile matches on
 The upgrade gave each existing profile a media type. For each profile, it used the first of these that applies:
 
 1. **An `Is Movie` filter.** The profile takes the media type from its value, and the upgrade removes the filter, because the media type does its work now. The two profiles that Trailarr creates on a new install, `Movie Trailers` and `Series Trailers`, have this filter.
-2. **The name of the profile.** A name with `movie`, `movies`, `film` or `films` makes a movie profile. A name with `series`, `tv`, `show`, `shows`, `season` or `seasons` makes a series profile. Only whole words count, and a name with words of both kinds does not decide.
-3. **Nothing says which.** The upgrade sets the profile to `Movies` and **disables it**, so that it does not download trailers for the wrong media. The profile gets a `Needs review` mark on the `Profiles` page.
+2. **A `Connection` filter.** A `Connection` condition with `Equals` that names a Radarr connection makes a movie profile. One that names a Sonarr connection makes a series profile. When the conditions name a Radarr and a Sonarr, they do not decide.
+3. **The name of the profile.** A name with `movie`, `movies`, `film` or `films` makes a movie profile. A name with `series`, `tv`, `show`, `shows`, `season` or `seasons` makes a series profile. Only whole words count, and a name with words of both kinds does not decide.
+4. **Nothing says which.** The upgrade sets the profile to `Movies` and **disables it**, so that it does not download trailers for the wrong media. The profile gets a `Needs review` mark on the `Profiles` page.
 
 The log of the upgrade names each profile and says why it got its media type.
 

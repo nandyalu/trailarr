@@ -9,6 +9,7 @@ import {ConnectionService} from 'src/app/services/connection.service';
 import {MediaService} from 'src/app/services/media.service';
 import {ProfileService} from 'src/app/services/profile.service';
 import {SettingsService} from 'src/app/services/settings.service';
+import {WebsocketService} from 'src/app/services/websocket.service';
 import {HelpLinkIconComponent} from 'src/app/shared/help-link-icon/help-link-icon.component';
 import {LoadIndicatorComponent} from 'src/app/shared/load-indicator';
 import {OptionsSettingComponent} from '../settings/options-setting/options-setting.component';
@@ -38,6 +39,7 @@ export class EditProfileComponent {
   private readonly settingsService = inject(SettingsService);
   private readonly mediaService = inject(MediaService);
   private readonly router = inject(Router);
+  private readonly websocketService = inject(WebsocketService);
 
   profileId = input(0, {
     transform: (value: any) => {
@@ -387,14 +389,22 @@ export class EditProfileComponent {
   protected exportProfile() {
     const profile = this.profile();
     if (!profile) return;
-    this.profileService.exportProfile(profile.id).subscribe((data) => {
-      const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `trailarr-profile-${profileFileName(profile.customfilter.filter_name)}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
+    this.profileService.exportProfile(profile.id).subscribe({
+      next: (data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `trailarr-profile-${profileFileName(profile.customfilter.filter_name)}.json`;
+        link.click();
+        // Some browsers start the download after click() returns.
+        setTimeout(() => URL.revokeObjectURL(url));
+      },
+      error: (error) => {
+        const detail = error.error?.detail;
+        const reason = typeof detail === 'string' ? detail : '';
+        this.websocketService.showToast(`Trailarr could not export the profile. ${reason}`.trim(), 'error');
+      },
     });
   }
 

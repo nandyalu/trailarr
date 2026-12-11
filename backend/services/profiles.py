@@ -75,7 +75,7 @@ def find_matching_profiles(
     tag_ids: set[int] | None = None
     if tags_by_media is not None:
         tag_ids = tags_by_media.get(media.id, set())
-    elif uses_tags(profiles):
+    elif uses_tags([p for p in profiles if p.for_movies == media.is_movie]):
         tag_ids = tag_manager.read_ids_for_media(media.id)
     matching_profiles = []
     for profile in profiles:

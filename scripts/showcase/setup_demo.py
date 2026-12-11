@@ -78,7 +78,7 @@ def call(port: int, key: str, method: str, path: str, body=None, prefix="api/v3"
         data=json.dumps(body).encode() if body is not None else None,
         headers={"X-Api-Key": key, "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req) as resp:  # nosec B310: fixed localhost URL
+    with urllib.request.urlopen(req) as resp:  # nosec B310  # fixed localhost URL
         data = resp.read()
     return json.loads(data) if data else None
 
@@ -166,9 +166,9 @@ def setup_series() -> None:
 
 def setup_plex() -> None:
     """Name the server and add the libraries. The unclaimed Plex needs no token here."""
-    urllib.request.urlopen(urllib.request.Request(  # nosec B310: fixed localhost URL
+    urllib.request.urlopen(urllib.request.Request(  # nosec B310  # fixed localhost URL
         "http://localhost:32400/:/prefs?FriendlyName=Trailarr%20Demo", method="PUT"))
-    have = urllib.request.urlopen("http://localhost:32400/library/sections").read().decode()  # nosec B310: fixed localhost URL
+    have = urllib.request.urlopen("http://localhost:32400/library/sections").read().decode()  # nosec B310  # fixed localhost URL
     for name, kind, agent, scanner, folder in [
         ("Movies", "movie", "tv.plex.agents.movie", "Plex Movie", MOVIES_DIR),
         ("TV Shows", "show", "tv.plex.agents.series", "Plex TV Series", TV_DIR),
@@ -179,7 +179,7 @@ def setup_plex() -> None:
             "name": name, "type": kind, "agent": agent, "scanner": scanner,
             "language": "en-US", "location": inside(folder),
         })
-        urllib.request.urlopen(urllib.request.Request(  # nosec B310: fixed localhost URL
+        urllib.request.urlopen(urllib.request.Request(  # nosec B310  # fixed localhost URL
             f"http://localhost:32400/library/sections?{query}", method="POST"))
         print(f"Added Plex library {name}.")
 

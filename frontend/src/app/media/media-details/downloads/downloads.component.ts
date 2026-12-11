@@ -69,8 +69,8 @@ export class DownloadsComponent {
    * below it in the viewport. Applied on click (before the popover opens)
    * because CSS position-try-fallbacks doesn't fire for in-flow anchors.
    */
-  setDropdownDirection(button: HTMLElement, popover: HTMLElement) {
-    const estimatedHeight = 24 + Math.max(1, this.allProfiles().length) * 40;
+  setDropdownDirection(button: HTMLElement, popover: HTMLElement, download: Download) {
+    const estimatedHeight = 24 + Math.max(1, this.assignableProfiles(download).length) * 40;
     const spaceBelow = window.innerHeight - button.getBoundingClientRect().bottom;
     popover.classList.toggle('open-up', spaceBelow < estimatedHeight);
   }

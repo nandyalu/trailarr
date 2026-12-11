@@ -17,6 +17,8 @@ from contextlib import contextmanager
 import threading
 from typing import Iterator
 
+_Owner = tuple[int, int | None]
+
 
 class InflightRegistry:
     """Thread-safe maps of media_id -> profile_id for in-flight downloads.
@@ -25,36 +27,51 @@ class InflightRegistry:
     jobs (scheduled task, batch, manual) can wait at the same time, so
     entries for different media may coexist. Two jobs can also download
     for the same media with different profiles (a trailer and a
-    featurette). An entry is removed only by the profile that owns it, so
-    one job does not remove the entry of the other job.
+    featurette), or for two seasons of one show with the same profile. An
+    entry is removed only by the profile and season that own it, so one
+    job does not remove the entry of the other job.
     """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._in_flight: dict[int, int] = {}
-        self._queued: dict[int, int] = {}
+        # media_id -> (profile_id, season). Season None is the whole item.
+        self._in_flight: dict[int, _Owner] = {}
+        self._queued: dict[int, _Owner] = {}
 
     @staticmethod
-    def _pop_if(entries: dict[int, int], media_id: int, profile_id: int):
-        if entries.get(media_id) == profile_id:
+    def _pop_if(entries: dict[int, _Owner], media_id: int, owner: _Owner):
+        if entries.get(media_id) == owner:
             del entries[media_id]
 
-    def queue(self, media_id: int, profile_id: int) -> None:
+    @staticmethod
+    def _profiles(entries: dict[int, _Owner]) -> dict[int, int]:
+        return {media_id: owner[0] for media_id, owner in entries.items()}
+
+    def queue(
+        self, media_id: int, profile_id: int, season: int | None = None
+    ) -> None:
         # A retry queues the media again while the entry of the failed
         # attempt is still there. The retry waits, so it is not downloading.
+        owner = (profile_id, season)
         with self._lock:
-            self._pop_if(self._in_flight, media_id, profile_id)
-            self._queued[media_id] = profile_id
+            self._pop_if(self._in_flight, media_id, owner)
+            self._queued[media_id] = owner
 
-    def start(self, media_id: int, profile_id: int) -> None:
+    def start(
+        self, media_id: int, profile_id: int, season: int | None = None
+    ) -> None:
+        owner = (profile_id, season)
         with self._lock:
-            self._pop_if(self._queued, media_id, profile_id)
-            self._in_flight[media_id] = profile_id
+            self._pop_if(self._queued, media_id, owner)
+            self._in_flight[media_id] = owner
 
-    def finish(self, media_id: int, profile_id: int) -> None:
+    def finish(
+        self, media_id: int, profile_id: int, season: int | None = None
+    ) -> None:
+        owner = (profile_id, season)
         with self._lock:
-            self._pop_if(self._queued, media_id, profile_id)
-            self._pop_if(self._in_flight, media_id, profile_id)
+            self._pop_if(self._queued, media_id, owner)
+            self._pop_if(self._in_flight, media_id, owner)
 
     def clear(self) -> None:
         with self._lock:
@@ -64,12 +81,12 @@ class InflightRegistry:
     def snapshot(self) -> dict[int, int]:
         """The downloads that run now."""
         with self._lock:
-            return dict(self._in_flight)
+            return self._profiles(self._in_flight)
 
     def queued_snapshot(self) -> dict[int, int]:
         """The downloads that wait for the download slot."""
         with self._lock:
-            return dict(self._queued)
+            return self._profiles(self._queued)
 
     def snapshot_all(self) -> tuple[dict[int, int], dict[int, int]]:
         """The downloads that run and the downloads that wait.
@@ -78,7 +95,10 @@ class InflightRegistry:
         reads is not missing from both.
         """
         with self._lock:
-            return dict(self._in_flight), dict(self._queued)
+            return (
+                self._profiles(self._in_flight),
+                self._profiles(self._queued),
+            )
 
     def is_downloading(self, media_id: int) -> bool:
         with self._lock:

@@ -251,7 +251,11 @@ def plex_create_or_update_bulk(
                 if plex_media_filename is not None:
                     db_media.media_filename = plex_media_filename
                 if plex_season_count is not None:
-                    _ask_tmdb_about_new_seasons(db_media, plex_season_count)
+                    _ask_tmdb_about_new_seasons(
+                        db_media,
+                        plex_season_count,
+                        old_count=db_media.season_count,
+                    )
                     db_media.season_count = plex_season_count
                 if plex_folder_update is not None:
                     db_media.folder_path = plex_folder_update
@@ -363,7 +367,7 @@ def _create_or_update(
 
 
 def _ask_tmdb_about_new_seasons(
-    db_media: Media, new_count: int, *, old_count: int | None = None
+    db_media: Media, new_count: int, *, old_count: int | None
 ) -> None:
     """Forget the last TMDB refresh of a series that got a new season.
 
@@ -371,8 +375,6 @@ def _ask_tmdb_about_new_seasons(
     yet, so a per-season profile would wait up to 7 days for it. The next
     download task asks TMDB again.
     """
-    if old_count is None:
-        old_count = db_media.season_count
     if not db_media.is_movie and new_count > (old_count or 0):
         db_media.last_videos_refresh = None
 
