@@ -95,6 +95,12 @@ class MacOSInstaller(BaseInstaller):
         index_html = browser_dir / "index.html"
         self._chown_to_user(browser_dir, index_html)
 
+    def download_ffmpeg_binary(self) -> None:
+        super().download_ffmpeg_binary()
+        # Trailarr keeps ffmpeg in bin/ up to date while it runs, as the
+        # user that the service runs as.
+        self._chown_to_user(self.bin_dir)
+
     def write_config(self, port: int) -> None:
         super().write_config(port)
         # .env was written by root inside the user's data dir; fix ownership.

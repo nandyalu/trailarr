@@ -158,6 +158,24 @@ class WindowsInstaller(BaseInstaller):
                         f" {result.stderr.strip()}"
                     )
 
+    def download_ffmpeg_binary(self) -> None:
+        super().download_ffmpeg_binary()
+        # Trailarr keeps ffmpeg in bin\ up to date while it runs, as the
+        # current user (RunLevel Limited). Grant that user modify access.
+        username = os.environ.get("USERNAME", "")
+        if not username:
+            return
+        result = subprocess.run(
+            ["icacls", str(self.bin_dir), "/grant", f"{username}:(OI)(CI)M"],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            print_warning(
+                "Could not set write permissions on bin:"
+                f" {result.stderr.strip()}"
+            )
+
     def create_service(self, port: int) -> None:
         exe = (
             _INSTALL_DIR / "backend" / ".venv" / "Scripts" / "trailarr.exe"

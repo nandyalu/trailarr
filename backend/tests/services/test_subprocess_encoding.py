@@ -22,6 +22,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 FILES = [
     BACKEND_DIR / "services" / "trailers" / "video_analysis.py",
     BACKEND_DIR / "services" / "trailers" / "video_v2.py",
+    BACKEND_DIR / "services" / "ffmpeg_manager.py",
 ]
 
 

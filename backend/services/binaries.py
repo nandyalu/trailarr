@@ -1,5 +1,8 @@
 """Startup checks for the external binaries Trailarr runs (yt-dlp, ffmpeg, ffprobe).
 
+On a direct install, Trailarr can manage ffmpeg itself: see
+`services/ffmpeg_manager.py`.
+
 The configured paths default to Docker locations (/usr/local/bin/...). On a
 direct install those paths can be wrong or missing from the .env file. This
 module checks each configured path at startup, falls back to the system PATH
@@ -12,6 +15,7 @@ from pathlib import Path
 
 from app_logger import ModuleLogger
 from config.settings import app_settings
+from services import ffmpeg_manager
 
 logger = ModuleLogger("BinaryPaths")
 
@@ -25,9 +29,30 @@ def validate_binary_paths() -> None:
     log an error that names the environment variable to set.
     """
     _resolve_binary("yt-dlp", "YTDLP_PATH", app_settings.ytdlp_path)
-    _resolve_binary("ffmpeg", "FFMPEG_PATH", app_settings.ffmpeg_path)
-    _resolve_binary("ffprobe", "FFPROBE_PATH", app_settings.ffprobe_path)
+    if not _use_managed_ffmpeg():
+        _resolve_binary("ffmpeg", "FFMPEG_PATH", app_settings.ffmpeg_path)
+        _resolve_binary("ffprobe", "FFPROBE_PATH", app_settings.ffprobe_path)
     _ensure_js_runtime()
+
+
+def _use_managed_ffmpeg() -> bool:
+    """On a direct install where Trailarr manages ffmpeg, use the managed
+    copies. When they are missing, the `FFmpeg Update` task downloads them
+    soon after the start.
+
+    Returns:
+        bool: True when Trailarr manages ffmpeg here.
+    """
+    if not ffmpeg_manager.is_managed():
+        return False
+    paths = ffmpeg_manager.use_managed_paths()
+    if not all(path.exists() for path in paths.values()):
+        logger.warning(
+            "Trailarr cannot find ffmpeg. The 'FFmpeg Update' task"
+            f" downloads it into '{paths['ffmpeg'].parent}' about one"
+            " minute after the start. Downloads wait until it is there."
+        )
+    return True
 
 
 def _resolve_binary(tool: str, env_key: str, configured: str) -> None:
