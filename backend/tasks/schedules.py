@@ -34,6 +34,7 @@ from tasks.startup_passes import run_startup_passes
 from tasks.image_refresh import refresh_images
 from tasks.plex_trailer_refresh import refresh_plex_trailer_flags
 from services.updates.docker_check import check_for_updates
+from services import ffmpeg_manager
 
 logger = ModuleLogger("BackgroundTasks")
 
@@ -42,6 +43,15 @@ logger = ModuleLogger("BackgroundTasks")
 async def _check_for_update(*, job_id: str | None = None):
     """Check for updates to the Docker image."""
     await check_for_updates()
+
+
+@with_logging_context
+async def _update_ffmpeg(
+    *, job_id: str | None = None, stop_event: threading.Event | None = None
+):
+    """Download ffmpeg when it is missing on a direct install, or update
+    it when a newer build is published."""
+    await asyncio.to_thread(ffmpeg_manager.update_ffmpeg, stop_event)
 
 
 @with_logging_context
@@ -124,6 +134,17 @@ TASK_REGISTRY: dict[str, Callable] = {
     "download_trailers": _download_missing_trailers,
     "plex_trailer_refresh": _refresh_plex_trailer_flags,
     "videos_refresh": _refresh_media_videos,
+    "ffmpeg_update": _update_ffmpeg,
+}
+
+
+# Scheduled only on a direct install where Trailarr manages ffmpeg. The
+# first run downloads a missing ffmpeg before the first download (900s).
+_FFMPEG_UPDATE_DEFAULTS: dict[str, str | float] = {
+    "task_key": "ffmpeg_update",
+    "task_name": "FFmpeg Update",
+    "interval_seconds": 604800.0,  # 7 days
+    "delay_seconds": 60.0,
 }
 
 
@@ -131,6 +152,13 @@ def _build_defaults() -> list[dict[str, str | float]]:
     """Return default task config dicts.
     These apply only when a task has no persisted config yet.
     Users change the intervals on the Tasks page."""
+    defaults = _base_defaults()
+    if ffmpeg_manager.is_managed():
+        defaults.append(_FFMPEG_UPDATE_DEFAULTS)
+    return defaults
+
+
+def _base_defaults() -> list[dict[str, str | float]]:
     return [
         {
             "task_key": "api_refresh",
