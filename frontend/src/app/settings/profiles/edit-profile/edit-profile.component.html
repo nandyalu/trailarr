@@ -293,6 +293,13 @@
         [selectedOption]="profile()?.remove_silence"
         (optionChange)="profileService.updateSetting('remove_silence', $event)"
       />
+      <app-options-setting
+        name="Remove Green Band"
+        description="Detect and remove the green 'approved for all audiences' card from the start of the trailer file."
+        [options]="trueFalseOptions"
+        [selectedOption]="profile()?.remove_green_band"
+        (optionChange)="profileService.updateSetting('remove_green_band', $event)"
+      />
     </div>
   </details>
 </section>
