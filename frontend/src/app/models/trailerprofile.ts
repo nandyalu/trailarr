@@ -53,6 +53,7 @@ export interface TrailerProfileRead {
   folder_name?: string;
   embed_metadata?: boolean;
   remove_silence?: boolean;
+  remove_green_band?: boolean;
   audio_format?: string;
   audio_volume_level?: number;
   video_format?: string;
@@ -99,6 +100,7 @@ export interface TrailerProfileCreate {
   folder_name?: string;
   embed_metadata?: boolean;
   remove_silence?: boolean;
+  remove_green_band?: boolean;
   audio_format?: string;
   audio_volume_level?: number;
   video_format?: string;

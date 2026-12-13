@@ -149,6 +149,7 @@ class _TrailerProfileBase(AppSQLModel):
     folder_name: str = "{video_type}"
     embed_metadata: bool = True
     remove_silence: bool = False
+    remove_green_band: bool = False
     # Audio settings
     audio_format: str = "opus"
     audio_volume_level: int = 100
@@ -330,6 +331,7 @@ class TrailerProfile(_TrailerProfileBase, table=True):
         "replace_unknown_videos",
         "embed_metadata",
         "remove_silence",
+        "remove_green_band",
         "notify_plex",
         "skip_if_plex_trailer",
         "for_movies",
