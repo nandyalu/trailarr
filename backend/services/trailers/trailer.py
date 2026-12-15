@@ -240,6 +240,23 @@ def __download_and_verify_trailer(
         if not is_valid:
             raise DownloadFailedError("Trailer verification failed")
 
+        if profile.remove_green_band:
+            if stop_event and stop_event.is_set():
+                raise StopEventSetError(
+                    "Stop event set during green band removal"
+                )
+
+            downloaded_file = output_file
+            output_file, _trimmed = video_analysis.remove_green_band(
+                output_file
+            )
+            # Re-analyze after the cut as duration/size changed
+            if _trimmed:
+                # The trimmed copy replaces the download. Remove the
+                # download, or it stays in the temp folder.
+                Path(downloaded_file).unlink(missing_ok=True)
+                video_info = video_analysis.get_media_info(output_file)
+
         if profile.remove_silence:
             if stop_event and stop_event.is_set():
                 raise StopEventSetError(
@@ -257,10 +274,10 @@ def __download_and_verify_trailer(
                 Path(downloaded_file).unlink(missing_ok=True)
                 video_info = video_analysis.get_media_info(output_file)
     except (JobCancelledError, StopEventSetError):
-        # A stop landed after yt-dlp finished: in ffprobe, in the silence
-        # pass, or between them. The downloaded file has no use without
-        # its record, so remove it instead of leaving it in the temp
-        # folder until the next start sweeps it.
+        # A stop landed after yt-dlp finished: in ffprobe, in the green
+        # band or silence pass, or between them. The downloaded file has no
+        # use without its record, so remove it instead of leaving it in the
+        # temp folder until the next start sweeps it.
         Path(output_file).unlink(missing_ok=True)
         raise
 
@@ -410,8 +427,8 @@ async def download_trailer(
         )
     try:
         # Only one download runs at a time across all jobs (H27, #762).
-        # The slot covers yt-dlp, ffprobe, and the silence pass, which use
-        # the memory. A retry waits for the slot again.
+        # The slot covers yt-dlp, ffprobe, and the green band and silence
+        # passes, which use the memory. A retry waits for the slot again.
         with download_slot.hold(stop_event) as has_slot:
             if not has_slot:
                 logger.info(

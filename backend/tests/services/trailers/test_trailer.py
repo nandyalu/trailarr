@@ -55,6 +55,7 @@ def mock_profile():
     profile.video_type = "trailer"
     profile.always_search = False
     profile.remove_silence = False
+    profile.remove_green_band = False
     profile.skip_if_plex_trailer = (
         False  # Not testing Plex skip; keeps _check_plex_trailer inactive
     )
@@ -1381,3 +1382,96 @@ class TestTrimmedDownloadCleanup:
 
         assert output_file == str(downloaded)
         assert downloaded.exists()
+
+
+class TestGreenBandInDownload:
+    """`Remove Green Band` runs on the download, and the cut copy replaces
+    it."""
+
+    def _run(self, tmp_path, mock_media, mock_profile, trimmed):
+        from services.trailers import trailer as trailer_module
+
+        downloaded = tmp_path / "1-trailer.mp4"
+        downloaded.write_bytes(b"video")
+        cut_copy = tmp_path / "noband_1-trailer.mp4"
+        mock_profile.remove_green_band = True
+        if trimmed:
+            cut_copy.write_bytes(b"shorter video")
+            band_result = (str(cut_copy), True)
+        else:
+            band_result = (str(downloaded), False)
+        with (
+            patch.object(
+                trailer_module, "download_video", return_value=str(downloaded)
+            ),
+            patch.object(
+                trailer_module.trailer_file,
+                "verify_download",
+                return_value=(True, MagicMock()),
+            ),
+            patch.object(
+                trailer_module.video_analysis,
+                "remove_green_band",
+                return_value=band_result,
+            ) as remove,
+            patch.object(
+                trailer_module.video_analysis, "get_media_info"
+            ) as info,
+        ):
+            # getattr: a class body mangles the double-underscore name.
+            run = getattr(trailer_module, "__download_and_verify_trailer")
+            output_file, _ = run(mock_media, "video_id", mock_profile)
+        return downloaded, cut_copy, output_file, remove, info
+
+    def test_the_cut_copy_replaces_the_download(
+        self, tmp_path, mock_media, mock_profile
+    ):
+        downloaded, cut_copy, output_file, remove, info = self._run(
+            tmp_path, mock_media, mock_profile, trimmed=True
+        )
+        remove.assert_called_once_with(str(downloaded))
+        assert output_file == str(cut_copy)
+        assert not downloaded.exists()
+        # The length changed, so the file is read again.
+        info.assert_called_once_with(str(cut_copy))
+
+    def test_a_download_without_the_card_stays(
+        self, tmp_path, mock_media, mock_profile
+    ):
+        downloaded, _, output_file, remove, info = self._run(
+            tmp_path, mock_media, mock_profile, trimmed=False
+        )
+        remove.assert_called_once()
+        assert output_file == str(downloaded)
+        assert downloaded.exists()
+        info.assert_not_called()
+
+    def test_off_by_default(self, tmp_path, mock_media, mock_profile):
+        from services.trailers import trailer as trailer_module
+
+        downloaded = tmp_path / "1-trailer.mp4"
+        downloaded.write_bytes(b"video")
+        with (
+            patch.object(
+                trailer_module, "download_video", return_value=str(downloaded)
+            ),
+            patch.object(
+                trailer_module.trailer_file,
+                "verify_download",
+                return_value=(True, MagicMock()),
+            ),
+            patch.object(
+                trailer_module.video_analysis, "remove_green_band"
+            ) as remove,
+        ):
+            run = getattr(trailer_module, "__download_and_verify_trailer")
+            run(mock_media, "video_id", mock_profile)
+        remove.assert_not_called()
+
+    def test_a_new_profile_has_it_off(self):
+        from database.models.trailerprofile import TrailerProfileCreate
+
+        assert (
+            TrailerProfileCreate.model_fields["remove_green_band"].default
+            is False
+        )

@@ -2,7 +2,8 @@
 
 The answer says whether a download is a usable trailer: it has video, it
 has audio, and its length is inside the range the profile asks for. The
-module also finds and cuts silence at the end of a video.
+module also finds and cuts silence at the end of a video, and the green
+"approved for all audiences" card at the start.
 
 ffprobe and ffmpeg run through ``quiv.run_subprocess`` with a timeout.
 Inside a scheduler job a stop terminates the child at once and raises
@@ -115,7 +116,8 @@ def get_media_info(file_path: str) -> VideoInfo | None:
             ffprobe_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=FFPROBE_TIMEOUT,
         )
         # Return None if command failed
@@ -377,7 +379,7 @@ def get_silence_timestamps(
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
             # ffmpeg cuts long metadata lines, which can split a character
             errors="replace",
             timeout=FFMPEG_TIMEOUT,
@@ -495,7 +497,7 @@ def trim_video(
             remove_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
             # ffmpeg cuts long metadata lines, which can split a character
             errors="replace",
             timeout=FFMPEG_TIMEOUT,
@@ -577,6 +579,349 @@ def remove_silence_at_end(file_path: str) -> tuple[str, bool]:
     logger.info(
         f"Trailarr removed {silence_time:.2f} seconds of silence from the"
         f" end of '{file_path}'."
+    )
+    return output_file, True
+
+
+# The green band: the "approved for all audiences" card that opens many
+# trailers. Trailarr reads the first seconds of the video as tiny frames,
+# 10 a second, and calls a frame green when most of its middle is flat
+# green. The card is green behind white text, so the share of green pixels
+# is high but not 100%.
+GREEN_BAND_LOOK_SECONDS = 20  # the card is always in the first seconds
+GREEN_BAND_FPS = 10
+GREEN_BAND_WIDTH = 32
+GREEN_BAND_HEIGHT = 18
+GREEN_BAND_MIN_SECONDS = 1.5  # shorter green is a scene, not the card
+GREEN_BAND_MAX_CUT = 15.0  # a longer "card" is a green scene: keep it
+
+
+def _frame_shares(frame: bytes) -> tuple[float, float]:
+    """Share of green pixels and share of near-black pixels in one small
+    RGB frame. The two outer rows and columns are left out, so a
+    letterbox bar does not count."""
+    w, h = GREEN_BAND_WIDTH, GREEN_BAND_HEIGHT
+    green = black = total = 0
+    for y in range(2, h - 2):
+        row = y * w * 3
+        for x in range(2, w - 2):
+            p = row + x * 3
+            r, g, b = frame[p], frame[p + 1], frame[p + 2]
+            total += 1
+            if g > 50 and g > 1.5 * r and g > 1.3 * b:
+                green += 1
+            elif max(r, g, b) < 28:
+                black += 1
+    return green / total, black / total
+
+
+def green_band_end_from_frames(raw: bytes) -> float | None:
+    """Find where the green card ends in raw RGB24 frames of
+    GREEN_BAND_WIDTH x GREEN_BAND_HEIGHT at GREEN_BAND_FPS. \n
+    Args:
+        raw (bytes): The frames, one after the other. \n
+    Returns:
+        float | None: Seconds from the start to the first frame after the
+            card and the black frames that follow it. None when the video
+            does not open with the card.
+    """
+    size = GREEN_BAND_WIDTH * GREEN_BAND_HEIGHT * 3
+    count = len(raw) // size
+    shares = [
+        _frame_shares(raw[i * size : (i + 1) * size]) for i in range(count)
+    ]
+    i = 0
+    # A few black frames can come before the card.
+    while i < count and shares[i][1] > 0.9:
+        i += 1
+    start = i
+    while i < count and shares[i][0] > 0.35:
+        i += 1
+    green_seconds = (i - start) / GREEN_BAND_FPS
+    if green_seconds < GREEN_BAND_MIN_SECONDS:
+        return None
+    # The black frames between the card and the trailer go too.
+    while i < count and shares[i][1] > 0.9:
+        i += 1
+    end = i / GREEN_BAND_FPS
+    if end > GREEN_BAND_MAX_CUT:
+        return None
+    return end
+
+
+def get_green_band_end(file_path: str) -> float | None:
+    """Look for the green card at the start of the video. \n
+    Args:
+        file_path (str): Path to the video file. \n
+    Returns:
+        float | None: Seconds to cut from the start, or None when the video
+            does not open with the card or ffmpeg could not read it.
+    """
+    try:
+        result = quiv.run_subprocess(
+            [
+                app_settings.ffmpeg_path,
+                "-v",
+                "error",
+                "-t",
+                str(GREEN_BAND_LOOK_SECONDS),
+                "-i",
+                file_path,
+                "-an",
+                "-sn",
+                "-vf",
+                (
+                    f"fps={GREEN_BAND_FPS},"
+                    f"scale={GREEN_BAND_WIDTH}:{GREEN_BAND_HEIGHT},"
+                    "format=rgb24"
+                ),
+                "-f",
+                "rawvideo",
+                "-",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=FFMPEG_TIMEOUT,
+        )
+        if result.returncode != 0:
+            logger.debug(
+                "Trailarr could not read the start of"
+                f" '{Path(file_path).name}' with ffmpeg."
+            )
+            return None
+        return green_band_end_from_frames(result.stdout)
+    except quiv.JobCancelledError:
+        # The job was cancelled while ffmpeg ran. Let the error propagate.
+        raise
+    except subprocess.TimeoutExpired:
+        logger.error(
+            "Trailarr stopped the green band detection for"
+            f" '{Path(file_path).name}' after {FFMPEG_TIMEOUT} seconds."
+        )
+    except Exception as e:
+        logger.exception(
+            f"Trailarr could not look for the green band in the video: {e}"
+        )
+    return None
+
+
+def get_keyframes(
+    file_path: str, seconds: float, look: float = 10.0
+) -> list[float]:
+    """List the keyframes from `seconds` to `seconds + look`. A cut without
+    re-encoding must start on a keyframe, and the first keyframe after the
+    card is the first frame of the trailer itself in most videos: an
+    encoder puts a keyframe at each scene cut. \n
+    Args:
+        file_path (str): Path to the video file.
+        seconds (float): The earliest time for the cut.
+        look (float): How many seconds after `seconds` to look. \n
+    Returns:
+        list[float]: The keyframe times in order. Empty when ffprobe could
+            not read them.
+    """
+    try:
+        result = quiv.run_subprocess(
+            [
+                app_settings.ffprobe_path,
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                # The packet flags mark the keyframes without decoding a
+                # frame. "-skip_frame nokey" does not work for every codec.
+                "-show_entries",
+                "packet=pts_time,flags",
+                "-read_intervals",
+                f"{max(seconds - 1, 0):.3f}%+{look + 1:.3f}",
+                "-of",
+                "csv=p=0",
+                file_path,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=FFPROBE_TIMEOUT,
+        )
+        times: list[float] = []
+        for line in result.stdout.splitlines():
+            parts = line.strip().split(",")
+            if len(parts) < 2 or "K" not in parts[1]:
+                continue
+            try:
+                times.append(float(parts[0]))
+            except ValueError:
+                continue
+        # A frame time can be a few milliseconds early in the container.
+        return sorted(t for t in times if t >= seconds - 0.05)
+    except quiv.JobCancelledError:
+        raise
+    except subprocess.TimeoutExpired:
+        logger.error(
+            "Trailarr stopped ffprobe for"
+            f" '{Path(file_path).name}' after {FFPROBE_TIMEOUT} seconds."
+        )
+    except Exception as e:
+        logger.exception(
+            f"Trailarr could not read the keyframes of the video: {e}"
+        )
+    return []
+
+
+def get_duration(file_path: str) -> float | None:
+    """Get the length of the video in seconds, with the fraction. \n
+    Args:
+        file_path (str): Path to the video file. \n
+    Returns:
+        float | None: The length, or None when ffprobe could not read it.
+    """
+    try:
+        result = quiv.run_subprocess(
+            [
+                app_settings.ffprobe_path,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "csv=p=0",
+                file_path,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=FFPROBE_TIMEOUT,
+        )
+        return float(result.stdout.strip())
+    except quiv.JobCancelledError:
+        raise
+    except Exception:
+        return None
+
+
+def cut_start(file_path: str, output_file: str, seek: float) -> bool:
+    """Write a copy of the video that starts at the keyframe at or before
+    `seek`. The streams are copied, not encoded again. \n
+    Args:
+        file_path (str): Path to the video file.
+        output_file (str): Path to save the output file.
+        seek (float): A time after the keyframe that becomes the first
+            frame, and before the next keyframe. \n
+    Returns:
+        bool: True when the copy was written.
+    Raises:
+        Exception: If ffmpeg fails.
+    """
+    cmd = [
+        app_settings.ffmpeg_path,
+        "-ss",
+        f"{seek:.3f}",
+        "-i",
+        file_path,
+        "-map",
+        "0",
+        "-c",
+        "copy",
+        "-avoid_negative_ts",
+        "make_zero",
+        output_file,
+    ]
+    try:
+        result = quiv.run_subprocess(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            # ffmpeg cuts long metadata lines, which can split a character
+            errors="replace",
+            timeout=FFMPEG_TIMEOUT,
+        )
+        if result.returncode == 0:
+            return True
+        raise Exception(f"FFMPEG Exception: {result.stderr}")
+    except quiv.JobCancelledError:
+        Path(output_file).unlink(missing_ok=True)
+        raise
+    except subprocess.TimeoutExpired:
+        Path(output_file).unlink(missing_ok=True)
+        msg = (
+            f"Trailarr stopped ffmpeg for '{Path(file_path).name}' after"
+            f" {FFMPEG_TIMEOUT} seconds."
+        )
+        logger.error(msg)
+        raise Exception(msg)
+
+
+def remove_green_band(file_path: str) -> tuple[str, bool]:
+    """
+    Remove the green "approved for all audiences" card from the start of
+    the video. \n
+    Args:
+        file_path (str): Path to the video file. \n
+    Returns:
+        tuple[str, bool]:
+            - Path to the trimmed video file
+            - flag indicating if trimming was successful.
+    """
+    logger.info(
+        f"Trailarr looks for the green band at the start of '{file_path}'."
+    )
+    band_end = get_green_band_end(file_path)
+    if band_end is None:
+        logger.info("Trailarr found no green band at the start of the video.")
+        return file_path, False
+    keyframes = get_keyframes(file_path, band_end)
+    if not keyframes or keyframes[0] - band_end > 5.0:
+        # Without a keyframe near the end of the card, the cut would also
+        # take seconds of the trailer. Keep the video as it is.
+        logger.info(
+            "Trailarr found the green band but no keyframe right after it,"
+            " so it keeps the video as it is."
+        )
+        return file_path, False
+    keyframe = keyframes[0]
+    # A seek with stream copy starts at a keyframe before the seek time,
+    # and some containers (such as mkv) find it a little before the time.
+    # A seek halfway to the next keyframe lands on the right one.
+    following = keyframes[1] if len(keyframes) > 1 else keyframe + 1.0
+    seek = keyframe + min(0.5, (following - keyframe) / 2)
+    file_path_obj = Path(file_path)
+    tmp_dir = Path(tempfile.gettempdir()) / "trailarr"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    output_file = str(tmp_dir / f"noband_{file_path_obj.name}")
+    Path(output_file).unlink(missing_ok=True)
+    try:
+        cut_start(file_path, output_file, seek)
+    except quiv.JobCancelledError:
+        raise
+    except Exception as e:
+        # ffmpeg can write part of the copy before the error. Remove it.
+        Path(output_file).unlink(missing_ok=True)
+        logger.exception(
+            f"Trailarr could not remove the green band from the video: {e}"
+        )
+        return file_path, False
+    # Check the copy: it must be shorter by the length of the cut, and it
+    # must not start with the card. Else keep the video as it is.
+    before = get_duration(file_path)
+    after = get_duration(output_file)
+    cut_ok = (
+        before is not None
+        and after is not None
+        and abs((before - after) - keyframe) <= 0.3
+    )
+    if not cut_ok or get_green_band_end(output_file) is not None:
+        Path(output_file).unlink(missing_ok=True)
+        logger.info(
+            "Trailarr could not cut the green band cleanly, so it keeps the"
+            " video as it is."
+        )
+        return file_path, False
+    logger.info(
+        f"Trailarr removed the green band ({keyframe:.2f} seconds) from the"
+        f" start of '{file_path}'."
     )
     return output_file, True
 
