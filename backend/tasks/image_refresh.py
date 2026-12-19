@@ -36,6 +36,24 @@ async def refresh_images(
     return
 
 
+def _plex_headers(
+    image_url: str | None, plex_url: str, plex_token: str
+) -> dict[str, str] | None:
+    """Return the Plex token header only for an image on the Plex server.
+
+    An Arr item that is linked to Plex has its images on TMDB or TVDB. Those
+    hosts must not get the token.
+    """
+    if not (image_url and plex_url and plex_token):
+        return None
+    # A stored URL can have no scheme. PlexAPI then uses http.
+    if not plex_url.startswith(("http://", "https://")):
+        plex_url = f"http://{plex_url}"
+    if not image_url.startswith(f"{plex_url.rstrip('/')}/"):
+        return None
+    return {"X-Plex-Token": plex_token}
+
+
 async def refresh_and_save_media_images(
     is_movie: bool,
     recent_only: bool = False,
@@ -50,32 +68,32 @@ async def refresh_and_save_media_images(
         db_media_list = media_manager.read_all_generator(movies_only=is_movie)
     media_image_list: list[MediaImage] = []
     logger.debug(f"Refreshing images for {'movies' if is_movie else 'series'}")
-    # Cache Plex tokens keyed by plex_connection_id to avoid repeated DB reads
-    plex_tokens: dict[int, str] = {}
+    # Cache the Plex URL and token keyed by plex_connection_id to avoid
+    # repeated DB reads
+    plex_servers: dict[int, tuple[str, str]] = {}
     # Create MediaImage objects for each movie/series
     for db_media in db_media_list:
         if stop_event and stop_event.is_set():
             logger.info("Trailarr stopped the image refresh. A stop was requested.")
             return
-        # Build extra headers for Plex-hosted images
-        plex_headers: dict | None = None
+        plex_url, plex_token = "", ""
         if db_media.plex_connection_id:
             conn_id = db_media.plex_connection_id
-            if conn_id not in plex_tokens:
+            if conn_id not in plex_servers:
                 try:
                     conn = connection_manager.read(conn_id)
-                    plex_tokens[conn_id] = conn.api_key or ""
+                    plex_servers[conn_id] = (conn.url, conn.api_key or "")
                 except Exception:
-                    plex_tokens[conn_id] = ""
-            token = plex_tokens[conn_id]
-            if token:
-                plex_headers = {"X-Plex-Token": token}
+                    plex_servers[conn_id] = ("", "")
+            plex_url, plex_token = plex_servers[conn_id]
         poster_image = MediaImage(
             id=db_media.id,
             is_poster=True,
             image_url=db_media.poster_url,
             image_path=db_media.poster_path,
-            headers=plex_headers,
+            headers=_plex_headers(
+                db_media.poster_url, plex_url, plex_token
+            ),
         )
         media_image_list.append(poster_image)
         fanart_image = MediaImage(
@@ -83,7 +101,9 @@ async def refresh_and_save_media_images(
             is_poster=False,
             image_url=db_media.fanart_url,
             image_path=db_media.fanart_path,
-            headers=plex_headers,
+            headers=_plex_headers(
+                db_media.fanart_url, plex_url, plex_token
+            ),
         )
         media_image_list.append(fanart_image)
     # Refresh images in the system, and/or get updated paths

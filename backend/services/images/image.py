@@ -121,7 +121,10 @@ async def download_image(url: str, headers: dict | None = None) -> Image.Image:
         url (str): URL of the image.
         headers (dict | None): Optional extra HTTP headers (e.g. X-Plex-Token).
     """
-    async with aiohttp.ClientSession(trust_env=True) as session:
+    # Only Plex images have headers. The Plex server is usually on the local
+    # network, so do not send the request and its token through the proxy.
+    use_proxy_env = not headers
+    async with aiohttp.ClientSession(trust_env=use_proxy_env) as session:
         async with session.get(url, headers=headers) as response:
             response.raise_for_status()
             image_data = await response.read()
