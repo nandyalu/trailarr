@@ -21,7 +21,7 @@ async def get_latest_image_version(image_name: str) -> str | None:
     """
     url = f"https://api.github.com/repos/{image_name}/releases/latest"
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(trust_env=True) as session:
             async with session.get(url) as response:
                 response.raise_for_status()
                 release_data = await response.json()

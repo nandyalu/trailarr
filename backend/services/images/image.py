@@ -121,7 +121,7 @@ async def download_image(url: str, headers: dict | None = None) -> Image.Image:
         url (str): URL of the image.
         headers (dict | None): Optional extra HTTP headers (e.g. X-Plex-Token).
     """
-    async with aiohttp.ClientSession() as session:
+    async with aiohttp.ClientSession(trust_env=True) as session:
         async with session.get(url, headers=headers) as response:
             response.raise_for_status()
             image_data = await response.read()

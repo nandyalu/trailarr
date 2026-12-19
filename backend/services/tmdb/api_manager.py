@@ -105,7 +105,7 @@ class TMDBAPI:
         wait = _DEFAULT_RETRY_WAIT
         for attempt in range(_MAX_RETRIES):
             try:
-                async with aiohttp.ClientSession(timeout=_TIMEOUT) as session:
+                async with aiohttp.ClientSession(timeout=_TIMEOUT, trust_env=True) as session:
                     async with session.get(
                         url, headers=headers, params=params
                     ) as response:
