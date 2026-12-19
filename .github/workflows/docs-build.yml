@@ -33,7 +33,7 @@ jobs:
         run: cp backend/pyproject.toml .
 
       - name: Install Dependencies
-        run: uv pip install --no-cache --native-tls --system -r pyproject.toml --group docs
+        run: uv pip install --no-cache --tls-ca-store system --system -r pyproject.toml --group docs
 
       - name: Build Documentation
         run: zensical build --clean
