@@ -27,7 +27,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Install dependencies
-        run: cd backend && uv pip install --no-cache --native-tls --system -r pyproject.toml --group testing
+        run: cd backend && uv pip install --no-cache --tls-ca-store system --system -r pyproject.toml --group testing
       
       - name: Run tests
         run: cd backend && uv run python -m pytest tests

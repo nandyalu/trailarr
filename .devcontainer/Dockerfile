@@ -22,7 +22,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 # Install Python dependencies using uv pip install with all dev dependencies
 WORKDIR /app/backend
-RUN uv pip install --no-cache --native-tls --system -r pyproject.toml --group dev --group docs --group testing
+RUN uv pip install --no-cache --tls-ca-store system --system -r pyproject.toml --group dev --group docs --group testing
 
 # Download and extract the custom FFmpeg build from yt-dlp
 RUN curl -L -o /tmp/ffmpeg.tar.xz "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \

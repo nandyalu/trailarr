@@ -43,7 +43,7 @@ COPY ./backend/uv.lock /app/backend/uv.lock
 
 # Install Python dependencies using uv pip install
 WORKDIR /app/backend
-RUN uv pip install --no-cache --native-tls --system -r pyproject.toml
+RUN uv pip install --no-cache --tls-ca-store system --system -r pyproject.toml
 
 # ARG APP_VERSION, will be set during build by github actions
 ARG APP_VERSION=0.6.1-dev

@@ -3,7 +3,7 @@
 # read-only, so a code change needs only a restart, not a rebuild.
 FROM nandyalu/python-ffmpeg:latest
 COPY backend/.python-version backend/pyproject.toml backend/uv.lock /app/backend/
-RUN cd /app/backend && uv pip install --no-cache --native-tls --system -r pyproject.toml
+RUN cd /app/backend && uv pip install --no-cache --tls-ca-store system --system -r pyproject.toml
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TZ="Etc/UTC" \
