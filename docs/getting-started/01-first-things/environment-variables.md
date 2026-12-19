@@ -196,6 +196,46 @@ The value is **automatically reset to `false`** once the full scan finishes — 
 
 This setting can also be toggled from the web interface under **Settings > General > Files > Force Full Files Scan**.
 
+### `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`
+
+{{ version_badge("add", "0.15.2") }}
+
+- Default is empty.
+
+These environment variables make Trailarr reach the internet through a proxy. Use them when your network blocks direct access, for example to `image.tmdb.org`. `HTTP_PROXY` is for `http://` addresses and `HTTPS_PROXY` is for `https://` addresses. Most networks need both.
+
+The proxy address must start with `http://`, also in `HTTPS_PROXY`. Trailarr ignores a proxy address that starts with `https://` for images, TMDB and the update check.
+
+Trailarr uses the proxy for these requests:
+
+- Image downloads from the internet
+- TMDB requests
+- The Docker update check
+- yt-dlp downloads
+- Notifications
+
+Trailarr never uses the proxy for Radarr, Sonarr and Plex connections. This includes images on the Plex server. These connections need no `NO_PROXY` entry.
+
+`NO_PROXY` is a comma-separated list of hosts that Trailarr reaches directly. Use it for a host on your local network, for example a notification server.
+
+| Pattern            | Works | Meaning                                                      |
+| ------------------ | ----- | ------------------------------------------------------------ |
+| `.mydomain.local`  | Yes   | Matches the domain and all its subdomains.                   |
+| `mydomain.local`   | Yes   | Matches the domain and all its subdomains.                   |
+| `192.168.1.5`      | Yes   | Matches this exact address only.                             |
+| `*.mydomain.local` | No    | Trailarr does not support wildcards.                         |
+| `192.168.1.0/24`   | No    | Image, TMDB and update check requests ignore address ranges. |
+
+```yaml
+    environment:
+        - HTTP_PROXY=http://proxy:3128
+        - HTTPS_PROXY=http://proxy:3128
+        - NO_PROXY=localhost,.mydomain.local
+```
+
+These variables control outgoing access only. For incoming access, see [Reverse Proxy](../../user-guide/reverse-proxy.md).
+
+
 ### Example
 
 Here is an example of setting the environment variables:
