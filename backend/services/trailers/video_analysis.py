@@ -115,7 +115,8 @@ def get_media_info(file_path: str) -> VideoInfo | None:
             ffprobe_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=FFPROBE_TIMEOUT,
         )
         # Return None if command failed
@@ -377,7 +378,7 @@ def get_silence_timestamps(
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
             # ffmpeg cuts long metadata lines, which can split a character
             errors="replace",
             timeout=FFMPEG_TIMEOUT,
@@ -495,7 +496,7 @@ def trim_video(
             remove_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
             # ffmpeg cuts long metadata lines, which can split a character
             errors="replace",
             timeout=FFMPEG_TIMEOUT,

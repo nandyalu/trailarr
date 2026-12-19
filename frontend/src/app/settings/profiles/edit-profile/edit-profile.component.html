@@ -111,6 +111,30 @@
         [disabled]="false"
         (onSubmit)="profileService.updateSetting('retry_count', $event)"
       />
+      <app-text-setting
+        name="Trailer Language"
+        description="Which language of trailer to download: a 2-letter ISO code, or 'original' for the language that each movie or series was made in. Leave empty for any language, which is the default."
+        [descriptionExtra]="
+          hasTmdbKey()
+            ? 'A language here is a filter, not a preference. Trailarr downloads a trailer in this language or searches YouTube with your search query — it never downloads a trailer in another language instead.'
+            : 'Add a TMDB API key in Settings > General to use this. Only TMDB records which language a trailer is in, so without a key Trailarr cannot tell, and every profile takes any language.'
+        "
+        [isNumberType]="false"
+        [isLongInput]="false"
+        [placeholder]="hasTmdbKey() ? 'any' : 'needs a TMDB API key'"
+        [autocomplete]="'off'"
+        [minLength]="0"
+        [maxLength]="8"
+        [value]="hasTmdbKey() ? (profile()?.language ?? '') : ''"
+        [disabled]="!hasTmdbKey()"
+        (onSubmit)="profileService.updateSetting('language', $event)"
+      />
+      @if (!hasTmdbKey()) {
+        <p class="text-sm needs-tmdb">
+          <a [href]="helpLinks.tmdb" target="_blank" rel="noopener">How to get a TMDB API key</a>
+          — it is free, and it also gets you trailers the studio published instead of a YouTube search.
+        </p>
+      }
       <app-options-setting
         name="Upgrade To TMDB"
         description="Replace a video that is not a TMDB video with a TMDB video of the same type. A video that TMDB already lists in the trailer language stays."
@@ -340,30 +364,6 @@
     </summary>
     <hr />
     <div class="setting-group">
-      <app-text-setting
-        name="Trailer Language"
-        description="Which language of trailer to download: a 2-letter ISO code, or 'original' for the language that each movie or series was made in. Leave empty for any language, which is the default."
-        [descriptionExtra]="
-          hasTmdbKey()
-            ? 'A language here is a filter, not a preference. Trailarr downloads a trailer in this language or searches YouTube with your search query — it never downloads a trailer in another language instead.'
-            : 'Add a TMDB API key in Settings > General to use this. Only TMDB records which language a trailer is in, so without a key Trailarr cannot tell, and every profile takes any language.'
-        "
-        [isNumberType]="false"
-        [isLongInput]="false"
-        [placeholder]="hasTmdbKey() ? 'any' : 'needs a TMDB API key'"
-        [autocomplete]="'off'"
-        [minLength]="0"
-        [maxLength]="8"
-        [value]="hasTmdbKey() ? (profile()?.language ?? '') : ''"
-        [disabled]="!hasTmdbKey()"
-        (onSubmit)="profileService.updateSetting('language', $event)"
-      />
-      @if (!hasTmdbKey()) {
-        <p class="text-sm needs-tmdb">
-          <a [href]="helpLinks.tmdb" target="_blank" rel="noopener">How to get a TMDB API key</a>
-          — it is free, and it also gets you trailers the studio published instead of a YouTube search.
-        </p>
-      }
       <app-options-setting
         name="Subtitles Enabled"
         description="Enable or disable subtitle download for this profile."

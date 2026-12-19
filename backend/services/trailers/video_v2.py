@@ -328,7 +328,6 @@ def _download_with_ytdlp(
             ytdlp_cmd,
             stop_event=stop_event,
             capture_output=True,
-            text=True,
             timeout=YTDLP_TIMEOUT,  # 15 minutes timeout
             encoding="utf-8",
             errors="replace",
@@ -433,7 +432,6 @@ def _convert_video(
         result = quiv.run_subprocess(
             ffmpeg_cmd,
             capture_output=True,
-            text=True,
             timeout=FFMPEG_TIMEOUT,
             encoding="utf-8",
             errors="replace",
