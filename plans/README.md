@@ -88,6 +88,7 @@ Standard checklist, in addition to each phase's listed pages:
 | v0.14.4 | — | Media tags, Stage 1 (#491), a `{video_name}` placeholder (#763), H.265 MP4 tagged as `hvc1` for Apple players (#760), a known video with a bad id can be removed + yt-dlp 2026.11.23, Apprise 2.3, SQLModel 0.0.50, bcrypt 5.1 | ✅ shipped Dec 3, 2026 | — |
 | v0.14.5 | — | Downloads run one at a time across jobs, and a waiting download shows as `Queued` (#762, H27) | ✅ shipped Dec 5, 2026 | — |
 | v0.15.0 | 10 | Movie/Series profiles + season trailers (+ profile presets, tags in profile filters, `UMASK` #781, official TMDB trailer first #780) | ✅ shipped Dec 10, 2026 | — |
+| v0.15.1 | — | Unplanned fixes: ffprobe output is read as UTF-8 on Windows (#795), a failed yt-dlp update shows in the log, `Trailer Language` moves to General + the uv 0.14 option change, yt-dlp 2026.12.12, FastAPI 0.168.1 and Angular 22.3.4 | ✅ shipped Dec 19, 2026 | — |
 | v1.0.0 | 11 | Issues section + delight items + stabilization | ~late January 2027 | — |
 
 **Patch releases do not carry phases.** v0.11.1 and v0.11.2 are fix-only releases that
