@@ -119,8 +119,6 @@ def api_refresh_by_id_job(connection_id: int):
     scheduler.add_task(
         task_name=f"Arr Data Refresh for {connection.name}",
         func=_api_refresh_by_id_job,
-        interval=86400.0,
-        delay=1,
         run_once=True,
         args=(connection,),
     )
@@ -177,8 +175,6 @@ def delete_connection_job(connection_id: int) -> str:
     scheduler.add_task(
         task_name=task_name,
         func=_delete_connection_job,
-        interval=86400.0,
-        delay=1,
         run_once=True,
         args=(connection_id, connection.name),
     )

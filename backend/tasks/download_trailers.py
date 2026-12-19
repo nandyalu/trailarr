@@ -112,8 +112,6 @@ def download_trailer_by_id(
             f" for {media.title}"
         ),
         func=_download_trailer,
-        interval=86400.0,
-        delay=1,
         run_once=True,
         args=(media, profile, retry_count, yt_id or None, season),
     )
@@ -257,8 +255,6 @@ def batch_download_trailers(profile_id: int, media_ids: list[int]) -> None:
             f"Batch Download ({video_type_label(profile.video_type)})"
         ),
         func=_batch_download_task,
-        interval=86400.0,
-        delay=1,
         run_once=True,
         args=(media_trailer_list, profile),
     )

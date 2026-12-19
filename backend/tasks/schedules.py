@@ -241,7 +241,6 @@ def schedule_all_tasks() -> None:
     scheduler.add_task(
         task_name="Startup Passes",
         func=_run_startup_passes,
-        interval=86400.0,
         delay=60.0,
         run_once=True,
     )
@@ -280,7 +279,6 @@ def ensure_plex_trailer_refresh_scheduled(
         scheduler.add_task(
             task_name="Refresh Plex Trailer Flags (triggered)",
             func=func,
-            interval=86400.0,
             delay=delay_seconds,
             run_once=True,
         )
