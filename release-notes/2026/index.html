@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="https://raw.githubusercontent.com/nandyalu/trailarr/main/assets/images/trailarr-48.png">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -38,7 +38,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -65,7 +65,7 @@
     
       <link rel="stylesheet" href="../../extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -2561,6 +2561,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v0151-december-19-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.15.1</strong> - <em>December 19, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v0150-december-10-2026" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3287,6 +3298,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v0151-december-19-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>v0.15.1</strong> - <em>December 19, 2026</em>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v0150-december-10-2026" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3809,6 +3831,18 @@
 
   <h1>2026</h1>
 
+<h2 id="v0151-december-19-2026"><strong>v0.15.1</strong> - <em>December 19, 2026</em></h2>
+<p><strong>Bug Fixes:</strong> 🐛</p>
+<ul>
+<li><strong>Trailarr reads the video information of a trailer with any title on Windows</strong> — Trailarr now reads titles with special characters, such as <code>Ł</code>, correctly, so it no longer deletes the trailer with the error 'Trailer verification failed'. Thanks <a href="https://github.com/SenPalpaMemes">@SenPalpaMemes</a> for finding the cause and the fix! (<a href="https://github.com/nandyalu/trailarr/pull/795">#795</a>)</li>
+<li><strong>The log says when a yt-dlp update fails</strong> — if the Docker container cannot update yt-dlp at startup, the log now shows the error and the version that Trailarr continues to use, and it no longer says that the update worked.</li>
+<li><strong><code>Trailer Language</code> is in the General section of a profile</strong> — the setting was in the Subtitle section, but it selects the trailer and not the subtitles, so it is now in General, after <code>Retry Count</code> — see <a href="../../user-guide/settings/profiles/settings/general/#trailer-language">Trailer Language</a>.</li>
+</ul>
+<p><strong>Other Changes:</strong> ⚙️</p>
+<ul>
+<li><strong>Dependency updates</strong> — yt-dlp moves to 2026.12.12 (<a href="https://github.com/nandyalu/trailarr/pull/797">#797</a>), FastAPI moves to 0.168.1 (<a href="https://github.com/nandyalu/trailarr/pull/798">#798</a>), and Angular moves to 22.3.4.</li>
+</ul>
+<hr />
 <h2 id="v0150-december-10-2026"><strong>v0.15.0</strong> - <em>December 10, 2026</em></h2>
 <blockquote>
 <p>⚠️ <strong>The upgrade can disable a profile.</strong> Each profile is now for movies or for series, and the upgrade disables a profile when nothing in its <code>Is Movie</code> filter, its <code>Connection</code> filter or its name says which, so open each profile with a <code>Needs review</code> mark, set its media type, and enable it again; a profile for both movies and series must become two profiles — see <a href="../../user-guide/settings/profiles/#review-a-disabled-profile">Review a disabled profile</a>.</p>
@@ -5091,7 +5125,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 11, 2026 01:47:47 UTC">December 11, 2026 01:47:47</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-datetime" title="December 19, 2026 22:33:16 UTC">December 19, 2026 22:33:16</span>
   </span>
 
     
@@ -5261,7 +5295,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.annotate","content.code.copy","content.code.select","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.preview","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","search.highlight","search.suggest","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
         <script src="../../copyright-year.js"></script>
