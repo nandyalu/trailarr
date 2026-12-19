@@ -1,5 +1,7 @@
 """The background tasks: what is scheduled, and running one now."""
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from quiv import Task, Job
@@ -69,7 +71,10 @@ async def update_task_config(
             detail="task_name must not be empty.",
         )
     try:
-        updated = schedules.reschedule_task(
+        # A long task can hold the database write lock. Wait for it in a
+        # thread, so that the API continues to answer.
+        updated = await asyncio.to_thread(
+            schedules.reschedule_task,
             task_key=task_key,
             task_id=task_id,
             task_name=update.task_name,

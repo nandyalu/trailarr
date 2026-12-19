@@ -1,7 +1,7 @@
 """Add a media item to the database."""
 
 from datetime import datetime, timezone
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from . import base
 import database.manager.connection as connection_manager
@@ -54,7 +54,7 @@ def create_or_update_bulk(
             Default is None, in which case a new session will be created.\n
     Returns:
         list[tuple[MediaRead, bool, bool, bool]]: List of tuples with MediaRead object, \
-            created, updated, and arr_linked flags.\n
+            created, updated, and arr_linked flags. `downloads` is always empty.\n
         Example::\n
             [(<MediaRead obj 1>, True, False), (<MediaRead obj 2>, False, False), ...] \n
     Raises:
@@ -74,11 +74,13 @@ def create_or_update_bulk(
             new_count += 1
         if updated:
             updated_count += 1
-    _session.commit()
-    return [
-        (MediaRead.model_validate(db_media), created, updated, arr_linked)
+    _session.flush()
+    results = [
+        (_read_without_downloads(db_media), created, updated, arr_linked)
         for db_media, created, updated, arr_linked in db_media_list
     ]
+    _session.commit()
+    return results
 
 
 @write_session
@@ -96,7 +98,7 @@ def plex_create_or_update_bulk(
     3. txdb id fallback — (txdb_id, is_movie) when exactly one eligible
        row matches. Eligible: Arr rows not linked to a different Plex
        connection, and Plex-only rows of the same connection.
-    All folder paths are loaded once per call to avoid per-item table scans.
+    One query loads the rows that can match an item of the chunk.
 
     Args:
         items: Parsed Plex media items with arr_id=0, plex_* fields set, and
@@ -105,6 +107,7 @@ def plex_create_or_update_bulk(
 
     Returns:
         list of (MediaRead, created, newly_linked, plex_fields_changed) per item.
+          `downloads` is always empty in MediaRead.
         - created: True for new rows.
         - newly_linked: True when plex_connection_id changed on an existing row.
         - plex_fields_changed: True when any plex field was written to the DB.
@@ -114,7 +117,15 @@ def plex_create_or_update_bulk(
 
     _check_connection_exists_bulk(items, session=_session)
 
-    # Load all row tuples once — avoids a full-table scan per item
+    # Load only the rows that can match: the folder of an item, a parent of
+    # it, or the same txdb id. A stored path can end with a separator.
+    paths: set[str] = set()
+    for item in items:
+        if item.folder_path:
+            paths.add(item.folder_path)
+            for parent in _parent_folders(item.folder_path):
+                paths.update((parent, f"{parent}/", f"{parent}\\"))
+    txdb_ids = {item.txdb_id for item in items if item.txdb_id}
     id_path_stmt = select(
         Media.id,
         Media.folder_path,
@@ -124,10 +135,22 @@ def plex_create_or_update_bulk(
         Media.connection_id,
         Media.plex_connection_id,
     ).where(col(Media.folder_path).is_not(None))
+    id_path_stmt = id_path_stmt.where(
+        or_(
+            col(Media.folder_path).in_(paths),
+            col(Media.txdb_id).in_(txdb_ids),
+        )
+    ).order_by(col(Media.id))
     all_id_paths = _session.exec(id_path_stmt).all()
     exact_map: dict[str, int] = {
         path: mid for mid, path, *_rest in all_id_paths if path and mid
     }
+    # The same rows, with no separator at the end of the path. The first row
+    # wins when two rows have the same folder.
+    parent_map: dict[str, int] = {}
+    for mid, path, *_rest in all_id_paths:
+        if path and mid:
+            parent_map.setdefault(path.rstrip("/\\"), mid)
     # (txdb_id, is_movie) → (id, arr_id, connection_id, plex_connection_id)
     # rows, for the stage-3 id fallback
     txdb_map: dict[tuple[str, bool], list[tuple[int, int, int, int | None]]]
@@ -151,18 +174,11 @@ def plex_create_or_update_bulk(
 
         # Stage 2: prefix match — stored path is a parent directory
         if existing_id is None and folder_path:
-            best_id: int | None = None
-            best_norm = ""
-            for mid, path, *_rest in all_id_paths:
-                if not path or not mid:
-                    continue
-                norm = path.rstrip("/\\")
-                if (
-                    folder_path.startswith(norm + "/")
-                    or folder_path.startswith(norm + "\\")
-                ) and len(norm) > len(best_norm):
-                    best_id = mid
-                    best_norm = norm
+            best_norm = next(
+                (p for p in _parent_folders(folder_path) if p in parent_map),
+                "",
+            )
+            best_id = parent_map.get(best_norm) if best_norm else None
             # Never link to a row whose folder is a library root (bad data
             # from old versions) — it would match every item in the library.
             if best_id is not None and base._is_at_or_above_library_root(
@@ -267,11 +283,34 @@ def plex_create_or_update_bulk(
             _session.add(db_media)
             db_results.append((db_media, True, False, False))
 
-    _session.commit()
-
-    return [
-        (MediaRead.model_validate(db_media), created, newly_linked, changed)
+    _session.flush()
+    results = [
+        (_read_without_downloads(db_media), created, newly_linked, changed)
         for db_media, created, newly_linked, changed in db_results
+    ]
+    _session.commit()
+    return results
+
+
+def _read_without_downloads(db_media: Media) -> MediaRead:
+    """Read a row that a sync wrote, without its downloads.
+
+    A sync does not use the downloads, and to load them takes one query for
+    each item. Call this after a flush and before the commit. The commit
+    expires each row, and then each row needs one more query.
+    """
+    return MediaRead.model_validate(db_media.model_dump())
+
+
+def _parent_folders(folder_path: str) -> list[str]:
+    """Return the parents of a folder, from the nearest to the farthest.
+
+    Both `/` and `\\` are separators. The path itself is not in the list.
+    """
+    return [
+        folder_path[:i]
+        for i in range(len(folder_path) - 1, 0, -1)
+        if folder_path[i] in "/\\" and folder_path[i - 1] not in "/\\"
     ]
 
 

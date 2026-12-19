@@ -271,7 +271,7 @@ none justify their own release. Check items off with the release that shipped th
 - [ ] **H25 — quiv follow-ups** (moved from the root `quiv_findings.md` on Oct 8, 2026;
   the done items stay ticked there). Each is small and independent; fold into whichever
   release fits. None blocks v0.14.0.
-  - **Drop the dummy `interval=86400.0` and `delay=1` on run-once tasks.** Since quiv
+  - [x] **Drop the dummy `interval=86400.0` and `delay=1` on run-once tasks.** (DONE, ships in v0.15.2.) Since quiv
     1.0 the interval is optional for a run-once task and an omitted delay runs it at
     once. Sites: `tasks/schedules.py`, `tasks/api_refresh.py` (2), `tasks/download_trailers.py` (2).
   - **Send websocket broadcasts through `run_on_main`.** Handlers await
@@ -307,18 +307,11 @@ none justify their own release. Check items off with the release that shipped th
     can be killed without a container restart; the `TASK_REGISTRY` handlers are
     importable by name already.
 
-- [ ] **H26 — the rest of the large-library profile ([#732](https://github.com/nandyalu/trailarr/issues/732)).**
-  v0.14.2 shipped suggestions 1 and 2 (the `download.media_id` and `filefolderinfo`
-  indexes, `ANALYZE`, and `PRAGMA optimize` at start and in Cleanup). On an 88,572-item
-  library this cut the scan from 6.8 h to 42 min. Still open, from the same profile:
-  - **Suggestion 3:** the Arr refresh loads the downloads of every item. It needs only
-    the ids.
-  - **Suggestion 4:** the skip events take the write lock one at a time. Write them in
-    a batch.
-  - **Suggestion 5:** the Plex pass builds its maps again for each item. Build them once
-    for each pass.
-  - **`PUT /task-configs` blocks** while a long task holds the lock.
-  Each item is separate. Measure on a large library before and after, as #732 did.
+- [x] **H26 — the rest of the large-library profile ([#732](https://github.com/nandyalu/trailarr/issues/732)).** — DONE (Dec 19, 2026), ships in v0.15.2. v0.14.2 shipped suggestions 1 and 2. This release ships the other items, measured on a synthetic library of 88,000 movies and 44,000 downloads:
+  - **Suggestion 3:** `create_or_update_bulk` and `plex_create_or_update_bulk` do not load the downloads, and they read each row before the commit expires it. The `downloads` of the returned `MediaRead` is always empty. An Arr chunk of 100 items takes 50 ms, not 77 ms.
+  - **Suggestion 4:** `create_skip_event_if_not_exists` looks for the event without the write lock, and looks again under the lock before it writes. During a Plex refresh, 2,172 skips run each second, not 8.5.
+  - **Suggestion 5:** the Plex pass does not build maps of the full library. One query loads only the rows that can match the chunk (the folder, its parents, the txdb id). A cache for the full pass was rejected, because another task can change a row during the pass. A chunk takes 105 ms, not 343 ms, and a chunk with no exact folder match takes 61 ms, not 2,337 ms. The old and the new code gave the same result for 6,000 random items.
+  - **`PUT /task-configs`** runs `reschedule_task` in a thread, so a wait for the lock does not block the API. Other `async` handlers that write to the database still wait on the event loop. The shorter locks make that wait short.
 - [x] **H27 — downloads run one at a time across jobs ([#762](https://github.com/nandyalu/trailarr/issues/762)).** — DONE (Dec 4, 2026), ✅ shipped in v0.14.5 (Dec 5, 2026): `download_slot` in `services/trailers/inflight.py` is a `threading.Lock` that `download_trailer` holds around yt-dlp, ffprobe, and the silence pass; a waiting download is `queued` in the registry and the API, and the UI shows a clock icon. Checked on a real backend: 3 manual downloads gave 1 downloading and 2 queued, and a stop of a queued job ended it at once. Not changed: the pause between downloads is still per job, so two jobs can take turns without a pause.
   Each manual download is its own quiv job, and up to 10 run at the same time (the
   default `pool_size`). One download needs about 350 MB for yt-dlp and Deno, so six

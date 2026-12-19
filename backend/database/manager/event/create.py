@@ -11,7 +11,7 @@ from database.models.event import (
     EventSource,
     EventType,
 )
-from database.engine import write_session
+from database.engine import read_session, write_session
 
 EventListener = Callable[[EventRead | EventCreate], None]
 
@@ -120,7 +120,33 @@ def create_bulk(
         _notify(event_create)
 
 
-@write_session
+@read_session
+def _has_skip_event(
+    media_id: int,
+    skip_reason: str,
+    *,
+    _session: Session = None,  # type: ignore
+) -> bool:
+    """Check if the last skip or download event of a media item is a skip
+    for the same reason."""
+    statement = (
+        select(Event.event_type, Event.new_value)
+        .where(Event.media_id == media_id)
+        .where(
+            or_(
+                Event.event_type == EventType.DOWNLOAD_SKIPPED,
+                Event.event_type == EventType.TRAILER_DOWNLOADED,
+            )
+        )
+        .order_by(desc(Event.created_at))
+    )
+    existing = _session.exec(statement).first()
+    return existing is not None and tuple(existing) == (
+        EventType.DOWNLOAD_SKIPPED,
+        skip_reason,
+    )
+
+
 def create_skip_event_if_not_exists(
     media_id: int,
     skip_reason: str,
@@ -142,19 +168,27 @@ def create_skip_event_if_not_exists(
         tuple[EventRead | None, bool]: Tuple of the event (None if already exists) \
             and a boolean indicating if it was created.
     """
-    statement = select(Event).where(Event.media_id == media_id)
-    statement = statement.where(
-        or_(
-            Event.event_type == EventType.DOWNLOAD_SKIPPED,
-            Event.event_type == EventType.TRAILER_DOWNLOADED,
-        )
+    # Most calls find the event and write nothing. Check first without the
+    # write lock, so that a skip does not wait for a library refresh.
+    if _has_skip_event(media_id, skip_reason, _session=_session):
+        return None, False
+    return _create_skip_event(
+        media_id, skip_reason, source_detail, _session=_session
     )
-    statement = statement.order_by(desc(Event.created_at))
 
-    existing = _session.exec(statement).first()
-    if existing and existing.event_type == EventType.DOWNLOAD_SKIPPED:
-        if existing.new_value == skip_reason:
-            return None, False
+
+@write_session
+def _create_skip_event(
+    media_id: int,
+    skip_reason: str,
+    source_detail: str,
+    *,
+    _session: Session = None,  # type: ignore
+) -> tuple[EventRead | None, bool]:
+    """Create the skip event. Checks again, because another task can add
+    the same event before this one gets the write lock."""
+    if _has_skip_event(media_id, skip_reason, _session=_session):
+        return None, False
 
     event_create = EventCreate(
         media_id=media_id,
