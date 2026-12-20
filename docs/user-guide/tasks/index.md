@@ -51,13 +51,15 @@ Tasks can be edited to change their name, interval and delay.
 
 ### **FFmpeg Update**
 
+{{ version_badge("add", "0.15.2") }}
+
 - Only on a direct installation, when Trailarr manages ffmpeg. The Docker image has its own ffmpeg, so a Docker installation does not have this task.
 - Runs every 7 days (first run starts 1 minute after app launch, before the first download).
-- When ffmpeg or ffprobe is missing, the task downloads them into the `bin` folder of the install folder.
+- When ffmpeg or ffprobe is missing, the task downloads them into the `bin` folder of the install folder. If the download fails, the task tries again every hour until ffmpeg is there.
 - When a newer build is published, the task downloads it, checks its checksum and makes sure that it starts. Then it replaces the old files. If a step fails, the old files stay.
 - Linux and Windows use the [yt-dlp FFmpeg builds](https://github.com/yt-dlp/FFmpeg-Builds){:target="_blank"}. macOS uses the release builds of [ffmpeg.martin-riedl.de](https://ffmpeg.martin-riedl.de){:target="_blank"}.
 - Trailarr does not change an ffmpeg that you installed yourself: when `FFMPEG_PATH` points to an ffmpeg in another folder, or ffmpeg is on the system PATH, Trailarr uses it and does not schedule this task.
-- When the install folder is not writable for the user that runs Trailarr, the task uses the `bin` folder in the app data folder.
+- When the install folder is not writable for the user that runs Trailarr, the task uses the `bin` folder in the app data folder. Trailarr keeps using the ffmpeg in the install folder until a new build is in the app data folder and starts.
 
 ### **Scan All Media Folders**
 

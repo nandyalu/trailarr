@@ -50,8 +50,39 @@ async def _update_ffmpeg(
     *, job_id: str | None = None, stop_event: threading.Event | None = None
 ):
     """Download ffmpeg when it is missing on a direct install, or update
-    it when a newer build is published."""
+    it when a newer build is published. When ffmpeg is still missing after
+    the run, the task runs again in one hour, not after 7 days."""
     await asyncio.to_thread(ffmpeg_manager.update_ffmpeg, stop_event)
+    if stop_event is not None and stop_event.is_set():
+        return
+    if await asyncio.to_thread(ffmpeg_manager.ffmpeg_missing):
+        _schedule_ffmpeg_retry()
+
+
+FFMPEG_RETRY_NAME = "FFmpeg Update (retry)"
+FFMPEG_RETRY_DELAY = 3600.0  # 1 hour
+
+
+def _schedule_ffmpeg_retry() -> None:
+    """Run the 'FFmpeg Update' task once more in one hour. Only one retry
+    waits at a time."""
+    # "active" is a task that waits for its run. The retry that runs now
+    # is "running", so it does not count.
+    waiting = scheduler.get_all_tasks(
+        include_run_once=True, status="active", task_name=FFMPEG_RETRY_NAME
+    )
+    if waiting:
+        return
+    scheduler.add_task(
+        task_name=FFMPEG_RETRY_NAME,
+        func=_update_ffmpeg,
+        delay=FFMPEG_RETRY_DELAY,
+        run_once=True,
+    )
+    logger.info(
+        "Trailarr has no ffmpeg yet, so it tries the 'FFmpeg Update' task"
+        " again in one hour."
+    )
 
 
 @with_logging_context

@@ -37,21 +37,23 @@ def validate_binary_paths() -> None:
 
 def _use_managed_ffmpeg() -> bool:
     """On a direct install where Trailarr manages ffmpeg, use the managed
-    copies. When they are missing, the `FFmpeg Update` task downloads them
-    soon after the start.
+    copies that exist. When none exist, the `FFmpeg Update` task downloads
+    them soon after the start.
 
     Returns:
         bool: True when Trailarr manages ffmpeg here.
     """
     if not ffmpeg_manager.is_managed():
         return False
-    paths = ffmpeg_manager.use_managed_paths()
-    if not all(path.exists() for path in paths.values()):
-        logger.warning(
-            "Trailarr cannot find ffmpeg. The 'FFmpeg Update' task"
-            f" downloads it into '{paths['ffmpeg'].parent}' about one"
-            " minute after the start. Downloads wait until it is there."
-        )
+    folder = ffmpeg_manager.installed_dir()
+    if folder is not None:
+        ffmpeg_manager.use_managed_paths(folder)
+        return True
+    logger.warning(
+        "Trailarr cannot find ffmpeg. The 'FFmpeg Update' task downloads"
+        f" it into '{ffmpeg_manager.bin_dir()}' about one minute after the"
+        " start. Trailer downloads fail until ffmpeg is there."
+    )
     return True
 
 

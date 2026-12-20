@@ -262,6 +262,18 @@ class TestExtractTools:
             self._extract(tmp_path, archive, "a.zip")
         assert not list(tmp_path.glob("*.new"))
 
+    @pytest.mark.parametrize("name", ["b.tar.xz", "b.zip"])
+    def test_a_damaged_archive_leaves_no_new_file(self, tmp_path, name):
+        big = os.urandom(300_000)
+        files = {"x/bin/ffmpeg": big, "x/bin/ffprobe": big}
+        data = _tar_xz(files) if name.endswith("xz") else _zip(files)
+        # Cut the archive in the middle of the second file.
+        archive = tmp_path / name
+        archive.write_bytes(data[: int(len(data) * 0.8)])
+        with pytest.raises(FFmpegUpdateError):
+            extract_tools(archive, name, ("ffmpeg", "ffprobe"), tmp_path)
+        assert not list(tmp_path.glob("*.new"))
+
 
 @posix_only
 class TestInstallBuild:
@@ -383,6 +395,39 @@ class TestInstallBuild:
 
 
 @posix_only
+class TestInstalledDir:
+    def _tools(self, folder):
+        folder.mkdir(exist_ok=True)
+        for tool in ("ffmpeg", "ffprobe"):
+            (folder / tool).write_bytes(b"")
+
+    def test_none_when_no_folder_has_both_tools(self, folders):
+        install_bin, _ = folders
+        install_bin.mkdir()
+        (install_bin / "ffmpeg").write_bytes(b"")
+        assert ffmpeg_manager.installed_dir() is None
+
+    def test_the_folder_for_new_builds_comes_first(self, folders, monkeypatch):
+        install_bin, data_bin = folders
+        self._tools(install_bin)
+        self._tools(data_bin)
+        monkeypatch.setattr(
+            ffmpeg_manager, "_writable", lambda f: f == data_bin
+        )
+        assert ffmpeg_manager.installed_dir() == data_bin
+
+    def test_the_install_folder_when_app_data_is_still_empty(
+        self, folders, monkeypatch
+    ):
+        install_bin, data_bin = folders
+        self._tools(install_bin)
+        monkeypatch.setattr(
+            ffmpeg_manager, "_writable", lambda f: f == data_bin
+        )
+        assert ffmpeg_manager.bin_dir() == data_bin
+        assert ffmpeg_manager.installed_dir() == install_bin
+
+
 class TestUpdateFfmpeg:
     @pytest.fixture
     def managed(self, folders, monkeypatch):
@@ -444,8 +489,71 @@ class TestUpdateFfmpeg:
             patch.object(ffmpeg_manager.logger, "error") as error,
         ):
             assert update_ffmpeg() is False
-        assert "could not update ffmpeg" in error.call_args[0][0]
+        assert "could not download ffmpeg" in error.call_args[0][0]
         assert not (managed / "ffmpeg").exists()
+        assert "FFMPEG_PATH" not in os.environ
+
+    def test_a_failed_update_keeps_the_ffmpeg_in_use(self, managed):
+        managed.mkdir()
+        (managed / "ffmpeg").write_bytes(_script("old"))
+        (managed / "ffprobe").write_bytes(_script("old"))
+        os.environ["FFMPEG_PATH"] = str(managed / "ffmpeg")
+        with (
+            _serve({}),
+            patch.object(ffmpeg_manager.logger, "error") as error,
+        ):
+            assert update_ffmpeg() is False
+        message = error.call_args[0][0]
+        assert "could not update ffmpeg" in message
+        assert f"keeps using the ffmpeg in '{managed}'" in message
+        assert os.environ["FFMPEG_PATH"] == str(managed / "ffmpeg")
+        assert b"old" in (managed / "ffmpeg").read_bytes()
+
+    def test_a_read_only_install_folder_keeps_its_ffmpeg_until_the_new_one_works(
+        self, folders, monkeypatch
+    ):
+        """The review case: the installer's ffmpeg is in a read-only
+        install folder, so new builds go to APP_DATA_DIR/bin. The
+        installer's ffmpeg stays in use until a build is there and runs."""
+        install_bin, data_bin = folders
+        install_bin.mkdir()
+        for tool in ("ffmpeg", "ffprobe"):
+            (install_bin / tool).write_bytes(_script("installer"))
+        monkeypatch.setattr(
+            ffmpeg_manager, "_writable", lambda f: f == data_bin
+        )
+        monkeypatch.setattr(ffmpeg_manager, "is_managed", lambda: True)
+        monkeypatch.setenv("FFMPEG_PATH", str(install_bin / "ffmpeg"))
+        assert ffmpeg_manager.installed_dir() == install_bin
+        # A failed download changes nothing.
+        with _serve({}):
+            assert update_ffmpeg() is False
+        assert os.environ["FFMPEG_PATH"] == str(install_bin / "ffmpeg")
+        assert ffmpeg_manager.installed_dir() == install_bin
+        assert not (data_bin / "ffmpeg").exists()
+        # A build that does not start changes nothing either.
+        broken = self._release("7.1")
+        asset = "ffmpeg-master-latest-linux64-gpl.tar.xz"
+        bad = _tar_xz({"x/bin/ffmpeg": b"\x00", "x/bin/ffprobe": b"\x00"})
+        broken[ffmpeg_manager._GITHUB + asset] = bad
+        broken[ffmpeg_manager._GITHUB_CHECKSUMS] = (
+            f"{_sha(bad)}  {asset}\n".encode()
+        )
+        with _serve(broken):
+            assert update_ffmpeg() is False
+        assert os.environ["FFMPEG_PATH"] == str(install_bin / "ffmpeg")
+        assert ffmpeg_manager.installed_dir() == install_bin
+        # A working build moves Trailarr to APP_DATA_DIR/bin.
+        with _serve(self._release("7.1")):
+            assert update_ffmpeg() is True
+        assert os.environ["FFMPEG_PATH"] == str(data_bin / "ffmpeg")
+        assert ffmpeg_manager.installed_dir() == data_bin
+
+    def test_ffmpeg_missing(self, managed):
+        assert ffmpeg_manager.ffmpeg_missing() is True
+        with _serve(self._release("7.1")):
+            update_ffmpeg()
+        assert ffmpeg_manager.ffmpeg_missing() is False
 
     def test_does_nothing_when_not_managed(self, folders, monkeypatch):
         monkeypatch.setattr(ffmpeg_manager, "is_managed", lambda: False)
@@ -478,3 +586,56 @@ class TestSchedule:
             schedules._FFMPEG_UPDATE_DEFAULTS["delay_seconds"]
             < defaults["download_trailers"]["delay_seconds"]
         )
+
+
+class TestRetry:
+    """When ffmpeg is still missing after the task, it runs again in one
+    hour, not after 7 days."""
+
+    @staticmethod
+    def _run(missing: bool, waiting: list, stop: bool = False):
+        import asyncio
+        import threading
+
+        from tasks import schedules
+
+        event = threading.Event()
+        if stop:
+            event.set()
+        with (
+            patch.object(schedules.ffmpeg_manager, "update_ffmpeg"),
+            patch.object(
+                schedules.ffmpeg_manager,
+                "ffmpeg_missing",
+                return_value=missing,
+            ),
+            patch.object(
+                schedules.scheduler, "get_all_tasks", return_value=waiting
+            ) as get_all,
+            patch.object(schedules.scheduler, "add_task") as add_task,
+        ):
+            asyncio.run(schedules._update_ffmpeg(stop_event=event))
+        return add_task, get_all
+
+    def test_a_missing_ffmpeg_tries_again_in_one_hour(self):
+        from tasks import schedules
+
+        add_task, get_all = self._run(missing=True, waiting=[])
+        add_task.assert_called_once()
+        kwargs = add_task.call_args.kwargs
+        assert kwargs["task_name"] == schedules.FFMPEG_RETRY_NAME
+        assert kwargs["delay"] == 3600.0
+        assert kwargs["run_once"] is True
+        assert get_all.call_args.kwargs["status"] == "active"
+
+    def test_no_retry_when_ffmpeg_is_there(self):
+        add_task, _ = self._run(missing=False, waiting=[])
+        add_task.assert_not_called()
+
+    def test_only_one_retry_waits(self):
+        add_task, _ = self._run(missing=True, waiting=[object()])
+        add_task.assert_not_called()
+
+    def test_no_retry_when_the_task_was_stopped(self):
+        add_task, _ = self._run(missing=True, waiting=[], stop=True)
+        add_task.assert_not_called()

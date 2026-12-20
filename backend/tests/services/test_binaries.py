@@ -115,7 +115,43 @@ class TestValidateBinaryPaths:
             patch("services.binaries.logger.warning") as mock_warning,
         ):
             validate_binary_paths()
-        assert "FFmpeg Update" in mock_warning.call_args[0][0]
+        message = mock_warning.call_args[0][0]
+        assert "FFmpeg Update" in message
+        assert "Downloads wait" not in message
+        # No path changes until the task installs a working ffmpeg.
+        assert "FFMPEG_PATH" not in os.environ
+        assert "FFPROBE_PATH" not in os.environ
+
+    def test_a_read_only_install_folder_keeps_the_installed_ffmpeg(
+        self, monkeypatch, tmp_path
+    ):
+        """The review case: new builds go to APP_DATA_DIR/bin, which is
+        still empty. The ffmpeg in the install folder stays in use."""
+        from services import ffmpeg_manager
+
+        install_bin = tmp_path / "install" / "bin"
+        data_bin = tmp_path / "data" / "bin"
+        install_bin.mkdir(parents=True)
+        for tool in ("ffmpeg", "ffprobe"):
+            (install_bin / tool).write_bytes(b"")
+        monkeypatch.setattr(ffmpeg_manager, "INSTALL_BIN_DIR", install_bin)
+        monkeypatch.setattr(ffmpeg_manager, "DATA_BIN_DIR", data_bin)
+        monkeypatch.setattr(ffmpeg_manager, "is_managed", lambda: True)
+        monkeypatch.setattr(
+            ffmpeg_manager, "_writable", lambda f: f == data_bin
+        )
+        monkeypatch.setattr(ffmpeg_manager, "_exe", lambda tool: tool)
+        monkeypatch.setenv("FFMPEG_PATH", str(install_bin / "ffmpeg"))
+        monkeypatch.setenv("FFPROBE_PATH", str(install_bin / "ffprobe"))
+        with (
+            patch("services.binaries._resolve_binary"),
+            patch("services.binaries._ensure_js_runtime"),
+            patch("services.binaries.logger.warning") as mock_warning,
+        ):
+            validate_binary_paths()
+        assert os.environ["FFMPEG_PATH"] == str(install_bin / "ffmpeg")
+        assert os.environ["FFPROBE_PATH"] == str(install_bin / "ffprobe")
+        mock_warning.assert_not_called()
 
 
 class TestEnsureJsRuntime:

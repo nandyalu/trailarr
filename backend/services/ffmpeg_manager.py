@@ -167,10 +167,25 @@ def is_managed() -> bool:
     return shutil.which(configured) is None and shutil.which("ffmpeg") is None
 
 
-def use_managed_paths() -> dict[str, Path]:
-    """Point FFMPEG_PATH and FFPROBE_PATH at the managed copies for this
-    process. The .env file does not change."""
-    paths = managed_paths()
+def installed_dir() -> Path | None:
+    """The managed folder that has both ffmpeg and ffprobe, or None.
+
+    The folder for new builds (`bin_dir()`) comes first. When the install
+    folder is read-only, `bin_dir()` is `bin` in APP_DATA_DIR, which is
+    empty until the first update, while the ffmpeg that the installer put
+    into the install folder still works. That ffmpeg stays in use until a
+    new build is installed and checked.
+    """
+    for folder in dict.fromkeys((bin_dir(), INSTALL_BIN_DIR, DATA_BIN_DIR)):
+        if all(path.exists() for path in managed_paths(folder).values()):
+            return folder
+    return None
+
+
+def use_managed_paths(folder: Path) -> dict[str, Path]:
+    """Point FFMPEG_PATH and FFPROBE_PATH at the copies in `folder` for
+    this process. The .env file does not change."""
+    paths = managed_paths(folder)
     os.environ["FFMPEG_PATH"] = str(paths["ffmpeg"])
     os.environ["FFPROBE_PATH"] = str(paths["ffprobe"])
     return paths
@@ -294,6 +309,29 @@ def extract_tools(
             shutil.copyfileobj(source, out, _CHUNK)
         found[tool] = target
 
+    try:
+        _extract(archive, name, names, _write)
+    except BaseException as e:
+        # A damaged archive can stop the extract part way. Remove the
+        # .new files, also one that is only partly written.
+        for tool in wanted:
+            (out_dir / (_exe(tool) + ".new")).unlink(missing_ok=True)
+        if isinstance(e, Exception) and not isinstance(e, FFmpegUpdateError):
+            raise FFmpegUpdateError(
+                f"Trailarr could not extract '{name}': {e}"
+            ) from e
+        raise
+    missing = [tool for tool in wanted if tool not in found]
+    if missing:
+        for path in found.values():
+            path.unlink(missing_ok=True)
+        raise FFmpegUpdateError(f"The download has no {', '.join(missing)}.")
+    return found
+
+
+def _extract(archive: Path, name: str, names: dict[str, str], write) -> None:
+    """Call `write(tool, file)` for each file in the archive whose name is
+    in `names`."""
     if name.endswith(".tar.xz"):
         # "r|xz" reads the archive once, in order, with little memory.
         with tarfile.open(archive, mode="r|xz") as tf:
@@ -303,20 +341,14 @@ def extract_tools(
                     extracted = tf.extractfile(member)
                     if extracted:
                         with extracted:
-                            _write(tool, extracted)
+                            write(tool, extracted)
     else:
         with zipfile.ZipFile(archive) as zf:
             for info in zf.infolist():
                 tool = names.get(Path(info.filename).name)
                 if tool and not info.is_dir():
                     with zf.open(info) as source:
-                        _write(tool, source)
-    missing = [tool for tool in wanted if tool not in found]
-    if missing:
-        for path in found.values():
-            path.unlink(missing_ok=True)
-        raise FFmpegUpdateError(f"The download has no {', '.join(missing)}.")
-    return found
+                        write(tool, source)
 
 
 def _version_line(path: Path) -> str | None:
@@ -446,9 +478,18 @@ def _swap(staged: dict[str, Path], folder: Path) -> None:
 # --------------------------------------------------------------------- task
 
 
+def ffmpeg_missing() -> bool:
+    """True when Trailarr manages ffmpeg here and no managed folder has
+    both ffmpeg and ffprobe."""
+    return is_managed() and installed_dir() is None
+
+
 def update_ffmpeg(stop_event: threading.Event | None = None) -> bool:
     """Install ffmpeg when it is missing, or update it when a newer build
     is published. Does nothing when Trailarr does not manage ffmpeg here.
+
+    The ffmpeg in use does not change until the new build is installed
+    and checked. When a step fails, it stays in use.
 
     Returns:
         bool: True when a new build was installed.
@@ -462,13 +503,12 @@ def update_ffmpeg(stop_event: threading.Event | None = None) -> bool:
     key = platform_key()
     assert key is not None  # is_managed() checks it
     folder = bin_dir()
-    paths = managed_paths(folder)
-    present = all(path.exists() for path in paths.values())
+    present = all(path.exists() for path in managed_paths(folder).values())
     try:
         build = resolve_build(key)
         if present and read_state(folder).get("build") == build.id:
             logger.info("Trailarr has the latest ffmpeg build.")
-            use_managed_paths()
+            use_managed_paths(folder)
             return False
         logger.info(
             f"Trailarr downloads the latest ffmpeg build into '{folder}'."
@@ -477,8 +517,15 @@ def update_ffmpeg(stop_event: threading.Event | None = None) -> bool:
         )
         version = install_build(build, folder, stop_event)
     except FFmpegUpdateError as e:
-        logger.error(f"Trailarr could not update ffmpeg: {e}")
+        current = installed_dir()
+        if current is not None:
+            logger.error(
+                f"Trailarr could not update ffmpeg: {e} Trailarr keeps"
+                f" using the ffmpeg in '{current}'."
+            )
+        else:
+            logger.error(f"Trailarr could not download ffmpeg: {e}")
         return False
-    use_managed_paths()
+    use_managed_paths(folder)
     logger.info(f"Trailarr installed {version or 'ffmpeg'} in '{folder}'.")
     return True

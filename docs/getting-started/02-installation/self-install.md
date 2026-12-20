@@ -193,7 +193,7 @@ This creates a `.venv/` directory inside `backend/` and installs all Python depe
 Trailarr needs `ffmpeg` and `ffprobe` binaries. Download the static build for your platform:
 
 !!! tip
-    You can skip this step. When Trailarr finds no ffmpeg, it downloads ffmpeg and ffprobe into `$INSTALL_DIR/bin` about 1 minute after the start, and keeps them up to date. See [FFmpeg Update](../../user-guide/tasks/index.md#ffmpeg-update).
+    {{ version_badge("add", "0.15.2") }} You can skip this step. When Trailarr finds no ffmpeg, it downloads ffmpeg and ffprobe into `$INSTALL_DIR/bin` about 1 minute after the start, and keeps them up to date. See [FFmpeg Update](../../user-guide/tasks/index.md#ffmpeg-update).
 
 | Platform | URL |
 |---|---|
