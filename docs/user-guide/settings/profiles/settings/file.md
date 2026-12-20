@@ -166,3 +166,20 @@ Enable this option to let Trailarr analyse the video file to detect silence towa
 
 Silence is detected using `ffmpeg silencedetect` and if there is any silence (less than 30dB audio) for more than 3 seconds at the end of video file, video will be trimmed till the starting timestamp of the detected silence.
 
+
+## Remove Green Band
+
+{{ version_badge("add", "0.15.2") }}
+
+| Type    | Required | Default | Valid Values  |
+|:-------:|:--------:|:-------:|:-------------:|
+| Boolean | Yes      | false   | true or false |
+
+Enable this option to let Trailarr remove the green "The following preview has been approved for all audiences" card from the start of the trailer file.
+
+Trailarr reads the first 20 seconds of the video and looks for at least 1.5 seconds of flat green that does not move. Grass, leaves, or other green with a texture is not the card, and green that moves is not the card. When the video opens with the card, Trailarr cuts it, and the black frames right after it, so the trailer starts with its first real frame. A green scene later in the video is never cut, and a "card" longer than 15 seconds is treated as part of the trailer.
+
+The cut copies the video and audio without encoding them again, so the quality does not change. Such a cut must start on a keyframe: Trailarr starts the trailer at the first keyframe after the card, which is almost always the first frame after it. When there is no keyframe within 5 seconds of the end of the card, Trailarr keeps the video as it is.
+
+!!! note
+    Only the green card is removed. The red "restricted audiences" card, studio logos and other intros are kept.
