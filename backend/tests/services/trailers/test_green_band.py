@@ -1,6 +1,7 @@
 """`Remove Green Band`: find the green "approved for all audiences" card at
 the start of a trailer and cut it without encoding the video again."""
 
+import random
 import shutil
 import subprocess
 from pathlib import Path
@@ -33,7 +34,9 @@ def _frame(colour: tuple[int, int, int], text: bool = False) -> bytes:
     out = bytearray()
     for y in range(h):
         for x in range(w):
-            in_text = text and 6 <= y <= 11 and 8 <= x <= 23
+            in_text = (
+                text and h // 3 <= y < 2 * h // 3 and w // 4 <= x < 3 * w // 4
+            )
             out += bytes(WHITE if in_text else colour)
     return bytes(out)
 
@@ -43,6 +46,47 @@ def _frames(*parts: tuple[tuple[int, int, int], float, bool]) -> bytes:
     raw = b""
     for colour, seconds, text in parts:
         raw += _frame(colour, text) * round(seconds * GREEN_BAND_FPS)
+    return raw
+
+
+def _textured(seconds: float, moving: bool, seed: int = 1) -> bytes:
+    """Green with a texture, as grass or leaves are: every pixel is a
+    different green. With `moving`, the texture changes in each frame."""
+    rng = random.Random(seed)
+    w, h = GREEN_BAND_WIDTH, GREEN_BAND_HEIGHT
+
+    def frame() -> bytes:
+        out = bytearray()
+        for _ in range(w * h):
+            g = rng.randint(70, 230)
+            out += bytes((rng.randint(0, g // 3), g, rng.randint(0, g // 2)))
+        return bytes(out)
+
+    count = round(seconds * GREEN_BAND_FPS)
+    if not moving:
+        return frame() * count
+    return b"".join(frame() for _ in range(count))
+
+
+def _fade(start, end, seconds: float) -> bytes:
+    """Flat frames that change from one colour to another."""
+    count = round(seconds * GREEN_BAND_FPS)
+    raw = b""
+    for i in range(count):
+        t = (i + 1) / count
+        colour = tuple(round(a + (b - a) * t) for a, b in zip(start, end))
+        raw += _frame(colour)
+    return raw
+
+
+def _fade_card(seconds: float, fade_in: bool) -> bytes:
+    """The card with its text, fading in from black or out to black."""
+    count = round(seconds * GREEN_BAND_FPS)
+    card = _frame(GREEN, text=True)
+    raw = b""
+    for i in range(count):
+        t = (i + 1) / count if fade_in else 1 - (i + 1) / count
+        raw += bytes(round(v * t) for v in card)
     return raw
 
 
@@ -80,7 +124,7 @@ class TestGreenBandEndFromFrames:
     def test_letterbox_bars_do_not_hide_the_card(self):
         w, h = GREEN_BAND_WIDTH, GREEN_BAND_HEIGHT
         frame = bytearray(_frame(GREEN, text=True))
-        for y in (0, 1, h - 2, h - 1):
+        for y in list(range(5)) + list(range(h - 5, h)):
             for x in range(w):
                 p = (y * w + x) * 3
                 frame[p : p + 3] = bytes(BLACK)
@@ -91,6 +135,33 @@ class TestGreenBandEndFromFrames:
 
     def test_no_frames(self):
         assert green_band_end_from_frames(b"") is None
+
+    def test_textured_green_that_moves_is_not_the_card(self):
+        raw = _textured(3.0, moving=True) + _frames((SCENE, 5.0, False))
+        assert green_band_end_from_frames(raw) is None
+
+    def test_textured_green_that_is_still_is_not_the_card(self):
+        raw = _textured(3.0, moving=False) + _frames((SCENE, 5.0, False))
+        assert green_band_end_from_frames(raw) is None
+
+    def test_flat_green_that_changes_in_each_frame_is_not_the_card(self):
+        # A long, slow change of colour: the green is flat, but no frame
+        # is still.
+        raw = _fade((0, 60, 20), (40, 250, 90), 2.0)
+        raw += _frames((SCENE, 5.0, False))
+        assert green_band_end_from_frames(raw) is None
+
+    def test_a_card_that_fades_in_and_out_is_found(self):
+        raw = (
+            _fade_card(0.5, fade_in=True)
+            + _frames((GREEN, 3.0, True))
+            + _fade_card(0.5, fade_in=False)
+            + _frames((BLACK, 0.5, False), (SCENE, 5.0, False))
+        )
+        # The end is in the fade-out or the black after it. The cut is at
+        # the first keyframe after the end: the start of the scene.
+        end = green_band_end_from_frames(raw)
+        assert end is not None and 3.5 <= end <= 4.5
 
 
 class TestGetGreenBandEnd:
@@ -248,6 +319,27 @@ class TestRemoveGreenBand:
         with pytest.raises(quiv.JobCancelledError):
             self._run(tmp_path, cut=quiv.JobCancelledError("stopped"))
 
+    def test_a_job_cancel_during_the_cut_removes_the_copy(self, tmp_path):
+        def cut_then_cancel(file_path, output_file, seek):
+            Path(output_file).write_bytes(b"partial")
+            raise quiv.JobCancelledError("stopped")
+
+        with pytest.raises(quiv.JobCancelledError):
+            self._run(tmp_path, cut=cut_then_cancel)
+        assert not (tmp_path / "trailarr" / "noband_1-trailer.mkv").exists()
+
+    def test_a_job_cancel_during_the_check_removes_the_copy(self, tmp_path):
+        def cut(file_path, output_file, seek):
+            Path(output_file).write_bytes(b"copy")
+
+        with pytest.raises(quiv.JobCancelledError):
+            self._run(
+                tmp_path,
+                band=(5.0, quiv.JobCancelledError("stopped")),
+                cut=cut,
+            )
+        assert not (tmp_path / "trailarr" / "noband_1-trailer.mkv").exists()
+
 
 @pytest.mark.skipif(
     not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
@@ -376,3 +468,39 @@ class TestWithRealFfmpeg:
             check=True,
         )
         assert remove_green_band(str(clean)) == (str(clean), False)
+
+    def test_textured_moving_green_at_the_start_is_kept(self, tmp_path):
+        """3 seconds of grass-like green that moves, then the trailer."""
+        grass = tmp_path / "grass-trailer.mkv"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                (
+                    "color=black:s=640x360:r=24:d=3,"
+                    "geq=r='20+20*sin(X/7+T*9)':"
+                    "g='130+90*sin(X/5+Y/9-T*11)*sin(Y/4+T*5)':"
+                    "b='30+25*cos(X/6-Y/8)'"
+                ),
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=s=640x360:r=24:d=5",
+                "-filter_complex",
+                "[0][1]concat=n=2:v=1:a=0[v]",
+                "-map",
+                "[v]",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                str(grass),
+            ],
+            check=True,
+        )
+        assert remove_green_band(str(grass)) == (str(grass), False)

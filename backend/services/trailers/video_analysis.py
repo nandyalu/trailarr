@@ -19,6 +19,7 @@ import tempfile
 from typing import Any
 
 import quiv
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 from pydantic import BaseModel
 
 from app_logger import ModuleLogger
@@ -584,35 +585,74 @@ def remove_silence_at_end(file_path: str) -> tuple[str, bool]:
 
 
 # The green band: the "approved for all audiences" card that opens many
-# trailers. Trailarr reads the first seconds of the video as tiny frames,
-# 10 a second, and calls a frame green when most of its middle is flat
-# green. The card is green behind white text, so the share of green pixels
-# is high but not 100%.
+# trailers. Trailarr reads the first seconds of the video as small frames,
+# 10 a second. A frame is part of the card when most of its middle is
+# green, that green is flat (one colour, not grass or a texture), and the
+# frame does not move. The card is green behind white text, so the share
+# of green pixels is high but not 100%.
 GREEN_BAND_LOOK_SECONDS = 20  # the card is always in the first seconds
 GREEN_BAND_FPS = 10
-GREEN_BAND_WIDTH = 32
-GREEN_BAND_HEIGHT = 18
+GREEN_BAND_WIDTH = 128
+GREEN_BAND_HEIGHT = 72
+GREEN_BAND_BORDER = 6  # pixels left out at each edge (letterbox bars)
 GREEN_BAND_MIN_SECONDS = 1.5  # shorter green is a scene, not the card
 GREEN_BAND_MAX_CUT = 15.0  # a longer "card" is a green scene: keep it
+GREEN_BAND_MIN_SHARE = 0.35  # share of green pixels in a green frame
+GREEN_BAND_MAX_TEXTURE = 1.6  # mean detail in the green of a flat frame
+GREEN_BAND_MAX_MOTION = 3.0  # mean change from the frame before or after
 
 
-def _frame_shares(frame: bytes) -> tuple[float, float]:
-    """Share of green pixels and share of near-black pixels in one small
-    RGB frame. The two outer rows and columns are left out, so a
-    letterbox bar does not count."""
-    w, h = GREEN_BAND_WIDTH, GREEN_BAND_HEIGHT
-    green = black = total = 0
-    for y in range(2, h - 2):
-        row = y * w * 3
-        for x in range(2, w - 2):
-            p = row + x * 3
-            r, g, b = frame[p], frame[p + 1], frame[p + 2]
-            total += 1
-            if g > 50 and g > 1.5 * r and g > 1.3 * b:
-                green += 1
-            elif max(r, g, b) < 28:
-                black += 1
-    return green / total, black / total
+class _GreenFrame(BaseModel):
+    """What Trailarr measures in one small frame."""
+
+    green: float  # share of green pixels
+    black: float  # share of near-black pixels
+    brightness: float  # mean of the brightest channel (0 to 255)
+    texture: float  # mean detail inside the green: 0 for flat green
+    image: Any  # the middle of the frame, to measure motion
+
+
+def _measure_frame(frame: bytes) -> _GreenFrame:
+    """Measure one small RGB24 frame of GREEN_BAND_WIDTH x
+    GREEN_BAND_HEIGHT. The border is left out, so a letterbox bar does not
+    count."""
+    w, h, e = GREEN_BAND_WIDTH, GREEN_BAND_HEIGHT, GREEN_BAND_BORDER
+    image = Image.frombytes("RGB", (w, h), frame).crop((e, e, w - e, h - e))
+    r, g, b = image.split()
+    # Green: g > 50, g > 1.5 r and g > 1.3 b, as masks of 0 or 255.
+    bright = g.point(lambda v: 255 if v > 50 else 0)
+    over_r = ImageChops.subtract(
+        g, r.point(lambda v: min(255, int(v * 1.5)))
+    ).point(lambda v: 255 if v > 0 else 0)
+    over_b = ImageChops.subtract(
+        g, b.point(lambda v: min(255, int(v * 1.3)))
+    ).point(lambda v: 255 if v > 0 else 0)
+    green = ImageChops.multiply(ImageChops.multiply(bright, over_r), over_b)
+    top = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    black = top.point(lambda v: 255 if v < 28 else 0)
+    green_share = ImageStat.Stat(green).mean[0] / 255
+    black_share = ImageStat.Stat(black).mean[0] / 255
+    # Detail: how much each pixel differs from its neighbours. Only the
+    # inside of the green counts, not the edges of the text.
+    inside = green.filter(ImageFilter.MinFilter(5))
+    texture = 0.0
+    if ImageStat.Stat(inside).sum[0] > 0:
+        detail = ImageChops.difference(g, g.filter(ImageFilter.BoxBlur(1)))
+        texture = ImageStat.Stat(detail, mask=inside).mean[0]
+    return _GreenFrame(
+        green=green_share,
+        black=black_share,
+        brightness=ImageStat.Stat(top).mean[0],
+        texture=texture,
+        image=image,
+    )
+
+
+def _motion(a: _GreenFrame, b: _GreenFrame) -> float:
+    """Mean change of a channel between two frames (0 to 255)."""
+    return (
+        sum(ImageStat.Stat(ImageChops.difference(a.image, b.image)).mean) / 3
+    )
 
 
 def green_band_end_from_frames(raw: bytes) -> float | None:
@@ -627,21 +667,47 @@ def green_band_end_from_frames(raw: bytes) -> float | None:
     """
     size = GREEN_BAND_WIDTH * GREEN_BAND_HEIGHT * 3
     count = len(raw) // size
-    shares = [
-        _frame_shares(raw[i * size : (i + 1) * size]) for i in range(count)
+    frames = [
+        _measure_frame(raw[i * size : (i + 1) * size]) for i in range(count)
     ]
     i = 0
-    # A few black frames can come before the card.
-    while i < count and shares[i][1] > 0.9:
+    # Black frames, or the dark frames of a fade-in, can come before the
+    # card.
+    while i < count and (
+        frames[i].black > 0.9
+        or (
+            frames[i].brightness < 80
+            and frames[i].green <= GREEN_BAND_MIN_SHARE
+        )
+    ):
         i += 1
     start = i
-    while i < count and shares[i][0] > 0.35:
+    # The green frames, with the frames where the card fades in or out.
+    # The cut is at the first keyframe after these frames, so the last
+    # dark frames of a fade-out do not have to be found here.
+    while i < count and frames[i].green > GREEN_BAND_MIN_SHARE:
         i += 1
-    green_seconds = (i - start) / GREEN_BAND_FPS
-    if green_seconds < GREEN_BAND_MIN_SECONDS:
+    end_of_green = i
+    # The card itself: flat green that does not move, for long enough.
+    # Grass, a green wall in a scene, or green that moves is not the card.
+    longest = run = 0
+    for k in range(start, end_of_green):
+        still = (
+            k > start
+            and _motion(frames[k - 1], frames[k]) <= GREEN_BAND_MAX_MOTION
+        ) or (
+            k + 1 < end_of_green
+            and _motion(frames[k], frames[k + 1]) <= GREEN_BAND_MAX_MOTION
+        )
+        if frames[k].texture <= GREEN_BAND_MAX_TEXTURE and still:
+            run += 1
+            longest = max(longest, run)
+        else:
+            run = 0
+    if longest / GREEN_BAND_FPS < GREEN_BAND_MIN_SECONDS:
         return None
     # The black frames between the card and the trailer go too.
-    while i < count and shares[i][1] > 0.9:
+    while i < count and frames[i].black > 0.9:
         i += 1
     end = i / GREEN_BAND_FPS
     if end > GREEN_BAND_MAX_CUT:
@@ -895,6 +961,8 @@ def remove_green_band(file_path: str) -> tuple[str, bool]:
     try:
         cut_start(file_path, output_file, seek)
     except quiv.JobCancelledError:
+        # The job was cancelled. Remove the part of the copy that exists.
+        Path(output_file).unlink(missing_ok=True)
         raise
     except Exception as e:
         # ffmpeg can write part of the copy before the error. Remove it.
@@ -905,14 +973,20 @@ def remove_green_band(file_path: str) -> tuple[str, bool]:
         return file_path, False
     # Check the copy: it must be shorter by the length of the cut, and it
     # must not start with the card. Else keep the video as it is.
-    before = get_duration(file_path)
-    after = get_duration(output_file)
-    cut_ok = (
-        before is not None
-        and after is not None
-        and abs((before - after) - keyframe) <= 0.3
-    )
-    if not cut_ok or get_green_band_end(output_file) is not None:
+    try:
+        before = get_duration(file_path)
+        after = get_duration(output_file)
+        cut_ok = (
+            before is not None
+            and after is not None
+            and abs((before - after) - keyframe) <= 0.3
+        )
+        clean = cut_ok and get_green_band_end(output_file) is None
+    except quiv.JobCancelledError:
+        # The job was cancelled during the check. Remove the copy.
+        Path(output_file).unlink(missing_ok=True)
+        raise
+    if not clean:
         Path(output_file).unlink(missing_ok=True)
         logger.info(
             "Trailarr could not cut the green band cleanly, so it keeps the"
