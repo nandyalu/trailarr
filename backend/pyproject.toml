@@ -13,7 +13,7 @@ dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]==0.168.1",
     "pillow==13.0.0",
     "quiv==1.5.0",
-    "sqlmodel==0.0.50",
+    "sqlmodel==0.0.51",
     "yt-dlp[curl-cffi,default]==2026.12.12",
     "rich>=15.0.0",
     "apprise==2.4.0",
