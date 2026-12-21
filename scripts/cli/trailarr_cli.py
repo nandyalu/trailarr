@@ -357,6 +357,37 @@ def _fix_ownership() -> None:
             pass
 
 
+def _allow_bin_updates() -> None:
+    """macOS and Windows: let the user that runs Trailarr write bin/.
+
+    Trailarr keeps ffmpeg in bin/ up to date while it runs. The installer
+    sets this up; this call does it for an install made by an older
+    installer. Linux gets it from _fix_ownership().
+    """
+    bin_dir = _INSTALL_DIR / "bin"
+    if not bin_dir.exists():
+        return
+    if _IS_WINDOWS:
+        username = os.environ.get("USERNAME", "")
+        if username:
+            _run("icacls", str(bin_dir), "/grant", f"{username}:(OI)(CI)M")
+    elif _IS_MACOS:
+        sudo_user = os.environ.get("SUDO_USER", "")
+        if not sudo_user or sudo_user == "root":
+            return
+        import pwd
+
+        try:
+            pw = pwd.getpwnam(sudo_user)
+        except KeyError:
+            return
+        for p in [bin_dir, *bin_dir.rglob("*")]:
+            try:
+                os.chown(p, pw.pw_uid, pw.pw_gid)
+            except OSError:
+                pass
+
+
 def _version() -> None:
     installed = load_env(_DATA_DIR / ".env").get("APP_VERSION", "unknown")
     _info(f"Installed version: {installed}")
@@ -454,6 +485,7 @@ def _update(target: str | None = None, force: bool = False) -> None:
 
         _sync_python_deps()
         _fix_ownership()
+        _allow_bin_updates()
 
         # Update CLI wrapper to latest version
         _reinstall_cli()

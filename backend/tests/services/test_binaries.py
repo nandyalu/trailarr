@@ -47,6 +47,10 @@ class TestResolveBinary:
 class TestValidateBinaryPaths:
     def test_checks_all_three_tools_and_js_runtime(self):
         with (
+            patch(
+                "services.binaries.ffmpeg_manager.is_managed",
+                return_value=False,
+            ),
             patch("services.binaries._resolve_binary") as mock_resolve,
             patch("services.binaries._ensure_js_runtime") as mock_js,
         ):
@@ -54,6 +58,100 @@ class TestValidateBinaryPaths:
         tools = [call.args[0] for call in mock_resolve.call_args_list]
         assert tools == ["yt-dlp", "ffmpeg", "ffprobe"]
         assert mock_js.called
+
+    def test_a_managed_ffmpeg_skips_the_path_search(
+        self, monkeypatch, tmp_path
+    ):
+        """On a direct install where Trailarr manages ffmpeg, the managed
+        copies are used, and only yt-dlp is looked for on the PATH."""
+        monkeypatch.delenv("FFMPEG_PATH", raising=False)
+        monkeypatch.delenv("FFPROBE_PATH", raising=False)
+        paths = {
+            "ffmpeg": tmp_path / "ffmpeg",
+            "ffprobe": tmp_path / "ffprobe",
+        }
+        for path in paths.values():
+            path.write_bytes(b"")
+        with (
+            patch(
+                "services.binaries.ffmpeg_manager.is_managed",
+                return_value=True,
+            ),
+            patch(
+                "services.binaries.ffmpeg_manager.managed_paths",
+                return_value=paths,
+            ),
+            patch("services.binaries._resolve_binary") as mock_resolve,
+            patch("services.binaries._ensure_js_runtime"),
+            patch("services.binaries.logger.warning") as mock_warning,
+        ):
+            validate_binary_paths()
+        tools = [call.args[0] for call in mock_resolve.call_args_list]
+        assert tools == ["yt-dlp"]
+        assert os.environ["FFMPEG_PATH"] == str(paths["ffmpeg"])
+        assert os.environ["FFPROBE_PATH"] == str(paths["ffprobe"])
+        mock_warning.assert_not_called()
+
+    def test_a_missing_managed_ffmpeg_says_the_task_downloads_it(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.delenv("FFMPEG_PATH", raising=False)
+        monkeypatch.delenv("FFPROBE_PATH", raising=False)
+        paths = {
+            "ffmpeg": tmp_path / "ffmpeg",
+            "ffprobe": tmp_path / "ffprobe",
+        }
+        with (
+            patch(
+                "services.binaries.ffmpeg_manager.is_managed",
+                return_value=True,
+            ),
+            patch(
+                "services.binaries.ffmpeg_manager.managed_paths",
+                return_value=paths,
+            ),
+            patch("services.binaries._resolve_binary"),
+            patch("services.binaries._ensure_js_runtime"),
+            patch("services.binaries.logger.warning") as mock_warning,
+        ):
+            validate_binary_paths()
+        message = mock_warning.call_args[0][0]
+        assert "FFmpeg Update" in message
+        assert "Downloads wait" not in message
+        # No path changes until the task installs a working ffmpeg.
+        assert "FFMPEG_PATH" not in os.environ
+        assert "FFPROBE_PATH" not in os.environ
+
+    def test_a_read_only_install_folder_keeps_the_installed_ffmpeg(
+        self, monkeypatch, tmp_path
+    ):
+        """The review case: new builds go to APP_DATA_DIR/bin, which is
+        still empty. The ffmpeg in the install folder stays in use."""
+        from services import ffmpeg_manager
+
+        install_bin = tmp_path / "install" / "bin"
+        data_bin = tmp_path / "data" / "bin"
+        install_bin.mkdir(parents=True)
+        for tool in ("ffmpeg", "ffprobe"):
+            (install_bin / tool).write_bytes(b"")
+        monkeypatch.setattr(ffmpeg_manager, "INSTALL_BIN_DIR", install_bin)
+        monkeypatch.setattr(ffmpeg_manager, "DATA_BIN_DIR", data_bin)
+        monkeypatch.setattr(ffmpeg_manager, "is_managed", lambda: True)
+        monkeypatch.setattr(
+            ffmpeg_manager, "_writable", lambda f: f == data_bin
+        )
+        monkeypatch.setattr(ffmpeg_manager, "_exe", lambda tool: tool)
+        monkeypatch.setenv("FFMPEG_PATH", str(install_bin / "ffmpeg"))
+        monkeypatch.setenv("FFPROBE_PATH", str(install_bin / "ffprobe"))
+        with (
+            patch("services.binaries._resolve_binary"),
+            patch("services.binaries._ensure_js_runtime"),
+            patch("services.binaries.logger.warning") as mock_warning,
+        ):
+            validate_binary_paths()
+        assert os.environ["FFMPEG_PATH"] == str(install_bin / "ffmpeg")
+        assert os.environ["FFPROBE_PATH"] == str(install_bin / "ffprobe")
+        mock_warning.assert_not_called()
 
 
 class TestEnsureJsRuntime:

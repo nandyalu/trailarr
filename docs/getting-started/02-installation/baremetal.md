@@ -314,6 +314,14 @@ An update will:
 
 If any step fails, the previous version is automatically restored and the service restarted — a failed update never leaves a broken install. Your data directory is **never modified** during an update.
 
+### ffmpeg updates
+
+{{ version_badge("add", "0.15.2") }}
+
+Trailarr keeps ffmpeg and ffprobe in the `bin` folder of the install folder up to date. The [FFmpeg Update](../../user-guide/tasks/index.md#ffmpeg-update) task runs 1 minute after the start and then every 7 days. When a newer build is published, the task downloads it, checks its checksum and replaces the old files. When ffmpeg is missing, the same task downloads it, and tries again every hour until ffmpeg is there. Until the new ffmpeg is installed and starts, Trailarr keeps using the ffmpeg that it has.
+
+Trailarr does not change an ffmpeg that you installed yourself. When `FFMPEG_PATH` points to an ffmpeg in another folder, or ffmpeg is on the system PATH, Trailarr uses that ffmpeg and does not schedule the task.
+
 ---
 
 ## Uninstalling
