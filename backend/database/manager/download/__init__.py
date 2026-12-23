@@ -13,6 +13,7 @@ from .update import (
     update,
     mark_as_deleted,
     mark_as_restored,
+    set_ignored,
     update_profile_id,
 )
 
@@ -28,6 +29,7 @@ __all__ = [
     "read_by_profile_id",
     "read_deleted_without_live_copy",
     "read_unattributed",
+    "set_ignored",
     "update",
     "mark_as_deleted",
     "mark_as_restored",

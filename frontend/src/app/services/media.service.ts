@@ -5,7 +5,7 @@ import {firstValueFrom, Observable} from 'rxjs';
 import {environment} from '../../environment';
 import {applySelectedFilter, applySelectedSort, MOVIES_ONLY_FILTERS} from '../media/utils/apply-filters';
 import {buildMediaTreeMap, FileFolderInfo, mapFileFolderInfo} from '../models/filefolderinfo';
-import {buildDownloadMap, computeMediaStatus, Download, FolderInfo, hasActiveTrailer, InflightDownload, mapDownload, mapFolderInfo, mapMedia, Media, MediaVideo, SearchMedia} from '../models/media';
+import {buildDownloadMap, computeMediaStatus, Download, FolderInfo, hasActiveTrailer, InflightDownload, isUnassignedDownload, mapDownload, mapFolderInfo, mapMedia, Media, MediaVideo, SearchMedia} from '../models/media';
 import {FailingDownload, mapFailingDownloads, mapUnmonitoredUpgrades, UnmonitoredUpgrades} from '../models/pending';
 import {mapMediaPending, MediaPendingView} from '../models/pending';
 import {CustomfilterService} from './customfilter.service';
@@ -235,9 +235,10 @@ export class MediaService {
   /** Count of media items that have an active download with no profile
    * assigned (profile_id=0) — drives the 'Unknown Profile' quick filter
    * and the review banner. Counts a download of any type: an unattributed
-   * extra is still something to assign to a profile. */
+   * extra is still something to assign to a profile. An ignored download
+   * does not count: the person said it is not a trailer or extra. */
   readonly unknownProfileCount = computed(() => {
-    return this.combinedMedia().filter((media) => media.downloads.some((d) => d.file_exists && d.profile_id === 0)).length;
+    return this.combinedMedia().filter((media) => media.downloads.some((d) => isUnassignedDownload(d))).length;
   });
 
   /** The downloads that keep failing (GET /media/failing) — drives the
@@ -523,6 +524,19 @@ export class MediaService {
    * @returns An Observable that emits the response from the server.
    * If an error occurs during the request, the Observable will emit an error.
    */
+  /**
+   * Ignores a download that has no profile, or stops ignoring it.
+   *
+   * @param mediaID - The ID of the Media item of the download.
+   * @param downloadID - The ID of the download.
+   * @param ignored - True to ignore the download, false to stop.
+   */
+  setDownloadIgnored(mediaID: number, downloadID: number, ignored: boolean): Observable<any> {
+    const params = new HttpParams().set('ignored', ignored);
+    const url = `${this.mediaUrl}${mediaID}/downloads/${downloadID}/ignore`;
+    return this.httpClient.put(url, {}, {params: params});
+  }
+
   updateDownloadProfile(mediaID: number, downloadID: number, profileID: number): Observable<any> {
     const params = new HttpParams().set('profile_id', profileID);
     const url = `${this.mediaUrl}${mediaID}/downloads/${downloadID}/profile`;

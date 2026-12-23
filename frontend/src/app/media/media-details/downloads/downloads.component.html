@@ -81,9 +81,13 @@
                 #assignButton
                 [attr.popovertarget]="'assignProfilePopover' + download.id"
                 (click)="setDropdownDirection(assignButton, assignPopover, download)"
-                title="Assign a profile to this download"
+                [title]="
+                  download.ignored
+                    ? 'Trailarr ignores this file. Assign a profile, or stop ignoring it'
+                    : 'Assign a profile to this download, or ignore it'
+                "
               >
-                <span>Unknown</span>
+                <span>{{ download.ignored ? 'Ignored' : 'Unknown' }}</span>
                 <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" class="assign-icon">
                   <path d="M480-360 280-560h400L480-360Z" />
                 </svg>
@@ -96,6 +100,21 @@
                     </button>
                   } @empty {
                     <span class="no-profiles">No profiles available</span>
+                  }
+                  <div class="assign-dropdown-divider" role="separator"></div>
+                  @if (download.ignored) {
+                    <button class="assign-dropdown-option" role="option" (click)="setIgnored(download, false, assignPopover)">
+                      Stop ignoring
+                    </button>
+                  } @else {
+                    <button
+                      class="assign-dropdown-option ignore-option"
+                      role="option"
+                      title="Not a trailer or extra: no profile claims it, and the no-profile warning leaves it out. The file stays on disk."
+                      (click)="setIgnored(download, true, assignPopover)"
+                    >
+                      Ignore this file
+                    </button>
                   }
                 </div>
               </div>

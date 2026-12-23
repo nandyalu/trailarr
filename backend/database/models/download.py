@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from pydantic import field_validator
-from sqlmodel import Column, Field, String
+from sqlmodel import Boolean, Column, Field, String
 
 from database.models.base import AppSQLModel
 from database.models.video_type import (
@@ -54,6 +54,14 @@ class DownloadBase(AppSQLModel):
     youtube_channel: str = "unknownchannel"
     file_exists: bool = True
     profile_id: int = 0  # ID of the TrailerProfile used
+    # A file found on disk that the person said is not a trailer or extra
+    # for Trailarr (for example a special in an `Extras` folder). Trailarr
+    # keeps the row, so the next scan does not add the file again, but no
+    # profile claims it and the "no profile" warning leaves it out.
+    ignored: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, server_default="0", nullable=False),
+    )
     # The kind of video this file is: 'trailer', 'teaser', 'featurette',
     # ... (see `video_type.py`). A download takes the type of its profile.
     # A file found on disk takes the type that its name and folder say.

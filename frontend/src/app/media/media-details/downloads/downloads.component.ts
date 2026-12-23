@@ -70,7 +70,8 @@ export class DownloadsComponent {
    * because CSS position-try-fallbacks doesn't fire for in-flow anchors.
    */
   setDropdownDirection(button: HTMLElement, popover: HTMLElement, download: Download) {
-    const estimatedHeight = 24 + Math.max(1, this.assignableProfiles(download).length) * 40;
+    // One row per profile, plus the divider and the Ignore row.
+    const estimatedHeight = 24 + (Math.max(1, this.assignableProfiles(download).length) + 1) * 40 + 9;
     const spaceBelow = window.innerHeight - button.getBoundingClientRect().bottom;
     popover.classList.toggle('open-up', spaceBelow < estimatedHeight);
   }
@@ -88,6 +89,23 @@ export class DownloadsComponent {
       },
       error: (error) => {
         this.webSocketService.showToast(error.error?.detail || 'Failed to assign profile!', 'Error');
+      },
+    });
+  }
+
+  /**
+   * Ignores a download that has no profile (a file that is not a trailer or
+   * extra for Trailarr), or stops ignoring it. The file stays on disk. Success
+   * toast arrives via the websocket broadcast; downloads are reloaded.
+   */
+  setIgnored(download: Download, ignored: boolean, popover: HTMLElement) {
+    popover.hidePopover();
+    this.mediaService.setDownloadIgnored(download.media_id, download.id, ignored).subscribe({
+      next: () => {
+        this.mediaService.mediaDownloadsResource.reload();
+      },
+      error: (error) => {
+        this.webSocketService.showToast(error.error?.detail || 'Failed to change the download!', 'Error');
       },
     });
   }

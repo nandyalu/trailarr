@@ -136,7 +136,9 @@ def read_unattributed(
     Get all active downloads not attributed to any profile.
     Active means the file still exists on disk (file_exists=True);
     unattributed means profile_id=0 (e.g. trailers found on disk by the
-    files scan that could not be linked to a profile at the time).
+    files scan that could not be linked to a profile at the time). An
+    ignored download is not unattributed: the person said that no profile
+    owns it.
     Args:
         _session (Session, optional=None): A session to use for the \
             database connection. A new session is created if not provided.
@@ -148,6 +150,7 @@ def read_unattributed(
         select(Download)
         .where(Download.profile_id == 0)
         .where(col(Download.file_exists).is_(True))
+        .where(col(Download.ignored).is_(False))
         .order_by(col(Download.media_id), col(Download.added_at))
     )
     db_downloads = _session.exec(statement).all()

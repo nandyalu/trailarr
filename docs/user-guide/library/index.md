@@ -90,7 +90,7 @@ Media items in the view can be filtered using the following options:
 
 !!! note "Downloads with no profile assigned"
     {{ version_badge("add", "0.9.9") }}
-    When any downloads are not linked to a profile, the media pages show a banner ("N media items have downloads with no profile assigned") with a **Review** button, and the **Unknown Profile** quick filter appears in the filter dropdown. Open each media item and assign a profile from the Downloads section (see [Media Details](media-details/index.md#downloads-section)) — the banner and filter disappear automatically once every download has a profile.
+    When any downloads are not linked to a profile, the media pages show a banner ("N media items have downloads with no profile assigned") with a **Review** button, and the **Unknown Profile** quick filter appears in the filter dropdown. Open each media item and assign a profile from the Downloads section (see [Media Details](media-details/index.md#downloads-section)) — the banner and filter disappear automatically once every download has a profile. {{ version_badge("add", "0.15.2") }} For a file that is not a trailer or extra, such as a special in an `Extras` folder, click **Ignore this file** in the same dropdown: the banner and the filter leave out an ignored file.
 
 !!! note "Downloads that keep failing"
     {{ version_badge("add", "0.13.1") }}

@@ -380,6 +380,76 @@ async def get_media_pending(media_id: int) -> MediaPendingView:
 
 
 @media_router.put(
+    "/{media_id}/downloads/{download_id}/ignore",
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "Media or Download Not Found",
+        },
+        status.HTTP_409_CONFLICT: {
+            "model": ErrorResponse,
+            "description": "A profile owns the download",
+        },
+        status.HTTP_500_INTERNAL_SERVER_ERROR: {
+            "model": ErrorResponse,
+            "description": "Unexpected error updating the download",
+        },
+    },
+)
+async def ignore_download(
+    media_id: int, download_id: int, ignored: bool = True
+) -> str:
+    """Ignore a download that has no profile, or stop ignoring it. \n
+    For a file that the files scan found and that is not a trailer or
+    extra for Trailarr, for example a special in an `Extras` folder. The
+    file stays on disk. No profile claims an ignored download, and the
+    "no profile" warning leaves it out. \n
+    Args:
+        media_id (int): The ID of the media item the download belongs to.
+        download_id (int): The ID of the download to update.
+        ignored (bool): True to ignore the download, False to stop. \n
+    Returns:
+        str: Message indicating the result.
+    """
+    try:
+        download = download_manager.read(download_id)
+        if download.media_id != media_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=(
+                    f"Download with id {download_id} does not belong to"
+                    f" media {media_id}"
+                ),
+            )
+        download_manager.set_ignored(download_id, ignored)
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except ItemNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(e)
+        )
+    except Exception as e:
+        logger.exception(
+            f"Trailarr could not change the download {download_id}: {e}",
+            **logger.media(media_id),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Trailarr could not change the download.",
+        )
+    if ignored:
+        msg = f"Trailarr ignores the file '{download.file_name}'."
+    else:
+        msg = f"Trailarr stopped ignoring the file '{download.file_name}'."
+    logger.info(msg, **logger.media(media_id))
+    await websockets.ws_manager.broadcast(msg, "Success", reload="downloads")
+    return msg
+
+
+@media_router.put(
     "/{media_id}/downloads/{download_id}/profile",
     status_code=status.HTTP_200_OK,
     responses={

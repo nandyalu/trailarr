@@ -1,5 +1,5 @@
 import {provideHttpClient} from '@angular/common/http';
-import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
 import {Download} from 'src/app/models/media';
@@ -23,6 +23,7 @@ const fakeDownload: Download = {
   youtube_channel: 'Trailers',
   file_exists: true,
   profile_id: 0,
+  ignored: false,
   video_type: 'trailer',
   tmdb_video: false,
   season_number: null,
@@ -95,5 +96,40 @@ describe('DownloadsComponent', () => {
     it('lists movie profiles for a movie', () => expect(assignable(true, null)).toEqual([1]));
     it('lists whole-show profiles for a show video', () => expect(assignable(false, null)).toEqual([2]));
     it('lists per-season profiles for a season video', () => expect(assignable(false, 2)).toEqual([3]));
+  });
+
+  // A file found on disk that is not a trailer or extra (a special in an
+  // Extras folder) can be ignored from the same dropdown.
+  describe('ignore', () => {
+    function optionTexts(): string[] {
+      const host: HTMLElement = fixture.nativeElement;
+      return Array.from(host.querySelectorAll('#assignProfilePopover42 .assign-dropdown-option')).map((b) => b.textContent!.trim());
+    }
+
+    it('offers Ignore for a download with no profile', () => {
+      expect(optionTexts()).toContain('Ignore this file');
+      const host: HTMLElement = fixture.nativeElement;
+      expect(host.querySelector('.assign-profile-button')!.textContent).toContain('Unknown');
+    });
+
+    it('shows Ignored and offers Stop ignoring for an ignored download', () => {
+      fixture.componentRef.setInput('downloads', [{...fakeDownload, ignored: true}]);
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      expect(host.querySelector('.assign-profile-button')!.textContent).toContain('Ignored');
+      expect(optionTexts()).toContain('Stop ignoring');
+      expect(optionTexts()).not.toContain('Ignore this file');
+    });
+
+    it('sends the flag to the server', () => {
+      const http = TestBed.inject(HttpTestingController);
+      const popover = document.createElement('div');
+      popover.hidePopover = () => undefined;
+      fixture.componentInstance.setIgnored(fakeDownload, true, popover);
+      const req = http.expectOne((r) => r.url.endsWith('/7/downloads/42/ignore'));
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.params.get('ignored')).toBe('true');
+      req.flush('ok');
+    });
   });
 });
