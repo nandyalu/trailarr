@@ -175,7 +175,13 @@ def evaluate_satisfaction(
     # claim is different: an unattributed file can only satisfy a profile
     # of its own type. A featurette on disk never counts as the trailer.
     unattributed = sorted(
-        (d for d in active if d.profile_id == 0),
+        # An ignored file is not a trailer or extra for Trailarr: the
+        # person said so. No profile claims it.
+        (
+            d
+            for d in active
+            if d.profile_id == 0 and not getattr(d, "ignored", False)
+        ),
         key=lambda d: d.added_at,
     )
 

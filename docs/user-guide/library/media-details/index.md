@@ -168,6 +168,8 @@ It shows the following details:
 
     {{ version_badge("upd", "0.14.0") }} A profile takes a file of its own type only: a featurette found on disk is never given to a trailer profile, and it stays `Unknown` until a featurette profile matches the item, or until you assign it. When you assign a file to a profile by hand, the file takes the type of that profile, because you say what the file is.
 
+    {{ version_badge("add", "0.15.2") }} **Ignore a file.** Sometimes the files scan finds a video that is not a trailer or extra for Trailarr, for example a special in an `Extras` or `Other` folder. Open the `Unknown` dropdown and click **Ignore this file**. The file stays on disk and the label changes to `Ignored`. No profile claims an ignored file, the next scan does not add it again, and the "no profile assigned" banner and the **Unknown Profile** filter leave it out. To undo, open the `Ignored` dropdown and click **Stop ignoring**, or pick a profile.
+
 ## Files Section
 
 {{ version_badge("upd", "0.6.5") }}

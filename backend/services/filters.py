@@ -189,7 +189,10 @@ def _matches_download_filter(media: MediaRead, filter: FilterRead) -> bool:
         missing = any(not d.file_exists for d in media.downloads)
         return _matches_boolean(missing, filter)
     if field == "has_unknown_profile_download":
-        unknown = any(not d.profile_id for d in active)
+        unknown = any(
+            not d.profile_id and not getattr(d, "ignored", False)
+            for d in active
+        )
         return _matches_boolean(unknown, filter)
     if field == "download_profile":
         return any(_matches_number(d.profile_id, filter) for d in active)

@@ -136,7 +136,41 @@ def update_profile_id(
     """
     download_db = base._get_db_item(download_id, _session)
     download_db.profile_id = profile_id
+    # A file that a profile owns is not ignored.
+    download_db.ignored = False
     if video_type is not None:
         download_db.video_type = video_type
+    _session.add(download_db)
+    _session.commit()
+
+
+@write_session
+def set_ignored(
+    download_id: int,
+    ignored: bool,
+    *,
+    _session: Session = None,  # type: ignore
+) -> None:
+    """
+    Ignore a download that has no profile, or stop ignoring it.
+    The person says that the file is not a trailer or extra for Trailarr,
+    for example a special in an `Extras` folder. The row stays, so the
+    next files scan does not add the file again.
+    Args:
+        download_id (int): The ID of the download to update.
+        ignored (bool): True to ignore the download, False to stop.
+        _session (Session, optional): A session to use for the database connection. Defaults to None.
+    Raises:
+        ItemNotFoundError: If the download with the given ID is not found.
+        ValueError: If a profile owns the download. Only a download with
+            no profile can be ignored.
+    """
+    download_db = base._get_db_item(download_id, _session)
+    if ignored and download_db.profile_id != 0:
+        raise ValueError(
+            f"A profile owns the download {download_id}. Only a download"
+            " with no profile can be ignored."
+        )
+    download_db.ignored = ignored
     _session.add(download_db)
     _session.commit()

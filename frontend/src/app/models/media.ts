@@ -29,6 +29,10 @@ export interface Download {
   youtube_channel: string;
   file_exists: boolean;
   profile_id: number; // ID of the TrailerProfile used
+  /** True when the person said that this file, found on disk, is not a
+   * trailer or extra. No profile claims it, and the no-profile warning
+   * leaves it out. False when the backend does not send it. */
+  ignored?: boolean;
   /** The kind of video: 'trailer', 'teaser', ... (Phase 9). 'trailer' when
    * the backend does not send it yet. */
   video_type: string;
@@ -41,6 +45,12 @@ export interface Download {
   media_id: number;
   added_at: Date; // When trailer was downloaded
   updated_at: Date; // When file was last modified
+}
+
+/** An active download with no profile that the person did not ignore:
+ * the 'Unknown Profile' filter and the no-profile warning count it. */
+export function isUnassignedDownload(download: Download): boolean {
+  return download.file_exists && download.profile_id === 0 && !download.ignored;
 }
 
 export function parseDate(dateStr: string): Date | null {
@@ -57,6 +67,8 @@ export function mapDownload(download: any): Download {
   return {
     ...download,
     file_exists: Boolean(download.file_exists),
+    // SQLite sends the flag as 1 or 0.
+    ignored: Boolean(download.ignored),
     video_type: download.video_type || 'trailer',
     // SQLite sends the flag as 1 or 0.
     tmdb_video: Boolean(download.tmdb_video),

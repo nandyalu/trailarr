@@ -241,6 +241,16 @@
   }
 }
 
+.assign-dropdown-divider {
+  height: 1px;
+  margin: 0.25rem 0.25rem;
+  background-color: var(--color-outline-variant);
+}
+
+.ignore-option {
+  color: var(--color-on-surface-variant);
+}
+
 .no-profiles {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;

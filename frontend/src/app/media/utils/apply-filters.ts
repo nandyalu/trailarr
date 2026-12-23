@@ -17,7 +17,7 @@ import {
   tagFilterKeys,
 } from 'src/app/models/customfilter';
 import { FileFolderInfo } from 'src/app/models/filefolderinfo';
-import {isDownloadInFlight, Media} from 'src/app/models/media';
+import {isDownloadInFlight, isUnassignedDownload, Media} from 'src/app/models/media';
 import {CacheDecorator} from 'src/util';
 
 // Virtual fields read from the media's download rows
@@ -173,7 +173,7 @@ function applyDownloadFilter(filter: Filter, media: Media): boolean {
       return FilterFunctions.applyBooleanFilter((media.video_count ?? 0) > 0, boolVal);
     case 'has_unknown_profile_download':
       return FilterFunctions.applyBooleanFilter(
-        active.some((d) => !d.profile_id),
+        active.some((d) => !d.profile_id && !d.ignored),
         boolVal,
       );
     case 'download_profile':
@@ -323,8 +323,9 @@ export function applySelectedFilter(
       case 'unmonitored':
         return !media.monitor && !hasActiveDownload(media);
       case 'unknown_profile':
-        // Media with an active download that has no profile assigned
-        return media.downloads.some((d) => d.file_exists && d.profile_id === 0);
+        // Media with an active download that has no profile assigned and
+        // that the person did not ignore
+        return media.downloads.some((d) => isUnassignedDownload(d));
       case 'failing_downloads':
         // Media whose download failed on two task runs or more. The backend
         // decides which (GET /media/failing); the raw media list cannot.

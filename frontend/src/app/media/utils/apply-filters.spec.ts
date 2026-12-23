@@ -5,7 +5,7 @@ import {applySelectedFilter, MOVIES_ONLY_FILTERS} from './apply-filters';
 
 function makeMedia(
   id: number,
-  downloads: {file_exists: boolean; profile_id: number}[],
+  downloads: {file_exists: boolean; profile_id: number; ignored?: boolean}[],
   overrides: Partial<Media> = {},
 ): Media {
   return {
@@ -51,6 +51,11 @@ describe('applySelectedFilter — unknown_profile', () => {
 
   it('does not affect the all filter', () => {
     expect(applySelectedFilter(all, 'all', [])).toEqual(all);
+  });
+
+  it('leaves out an ignored download with no profile', () => {
+    const ignored = makeMedia(5, [{file_exists: true, profile_id: 0, ignored: true}]);
+    expect(applySelectedFilter([ignored, withUnknown], 'unknown_profile', [])).toEqual([withUnknown]);
   });
 });
 
