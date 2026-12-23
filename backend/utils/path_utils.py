@@ -5,8 +5,11 @@ Single source of truth for:
 - Path-mapping application with mixed-separator support (apply_path_mappings)
 - Reverse path-mapping (reverse_path_mappings)
 - Trailing-slash normalisation for DB storage (normalize_trailing_slash)
+- Paths of another computer, in their own style (pure_path, common_path)
 """
 
+import ntpath
+import posixpath
 import re
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any, Sequence
@@ -17,6 +20,35 @@ from typing import Any, Sequence
 # Used to choose between PureWindowsPath and PurePosixPath for cross-platform
 # comparisons regardless of the host OS.
 _WINDOWS_ABS_RE = re.compile(r"^(?:[A-Za-z]:[/\\]|\\\\)")
+
+
+def pure_path(path: str) -> PurePosixPath | PureWindowsPath:
+    """A path of another computer (a Plex or Arr server), in its own style.
+
+    `pathlib.Path` and `os.path` use the style of the computer that runs
+    Trailarr. On Windows they turn `/media/tv/Show` into `\\media\\tv\\Show`,
+    which then matches no path mapping. A path with a drive letter, a UNC
+    prefix, or only backslashes is a Windows path. All other paths are
+    POSIX paths.
+    """
+    if _WINDOWS_ABS_RE.match(path) or ("\\" in path and "/" not in path):
+        return PureWindowsPath(path)
+    return PurePosixPath(path)
+
+
+def common_path(paths: Sequence[str]) -> str:
+    """The longest common folder of `paths`, in the style of the first
+    path, not the style of the computer that runs Trailarr.
+
+    Raises:
+        ValueError: When the paths have no common folder, for example a
+            mix of absolute and relative paths.
+    """
+    if not paths:
+        raise ValueError("common_path() needs at least one path")
+    if isinstance(pure_path(paths[0]), PureWindowsPath):
+        return ntpath.commonpath(paths)
+    return posixpath.commonpath(paths)
 
 
 def is_subpath(parent: str, child: str) -> bool:

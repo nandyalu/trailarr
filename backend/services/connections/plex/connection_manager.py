@@ -5,10 +5,9 @@ out one folder for a show from the folders of its episodes. A folder at or
 above a library root is refused: it would claim every title under it.
 """
 
-import os
 import re
 from collections import Counter
-from pathlib import Path
+from typing import Sequence
 
 from app_logger import ModuleLogger
 from config.settings import app_settings
@@ -21,7 +20,9 @@ from database.models.event import EventCreate, EventSource, EventType
 from database.models.media import MediaCreate, MediaRead
 from utils.path_utils import (
     apply_path_mappings,
+    common_path,
     is_subpath,
+    pure_path,
     reverse_path_mappings,
 )
 from services.connections.plex.api_manager import PlexAPI
@@ -51,13 +52,38 @@ def _resolve_show_root(folder: str) -> str:
     Otherwise the folder is returned unchanged; the prefix match in
     read_by_folder_path acts as a safety net.
     """
-    path = Path(folder)
+    # The folder is a path on the Plex server: keep its style, also when
+    # Trailarr runs on a computer with another style (Windows and Linux).
+    path = pure_path(folder)
     last = path.name
     if not last:
         return folder
     if _SEASON_FOLDER_RE.match(last):
         return str(path.parent)
     return folder
+
+
+def _child_of_library_root(folder: str, roots: Sequence[str]) -> str | None:
+    """The folder directly under the library root that holds *folder*.
+
+    Plex and Sonarr keep each show in its own folder directly under the
+    library root. Episodes can be one or more folders deeper, also in
+    folders with a release name ('Show (2007) Season 1-4 (1080p ...)'),
+    which no season pattern matches. Returns None when *folder* is not
+    under one of *roots*, or is a root itself.
+    """
+    for root in sorted(roots, key=len, reverse=True):
+        if not root or not is_subpath(root, folder):
+            continue
+        root_path = pure_path(root.rstrip("/\\"))
+        try:
+            relative = pure_path(folder).relative_to(root_path)
+        except ValueError:
+            continue
+        if not relative.parts:
+            return None
+        return str(root_path / relative.parts[0])
+    return None
 
 
 class PlexConnectionManager:
@@ -136,10 +162,17 @@ class PlexConnectionManager:
                 return True
         return False
 
-    def _derive_show_folder(self, paths: list[str], title: str) -> str:
+    def _derive_show_folder(
+        self, paths: list[str], title: str, roots: Sequence[str] = ()
+    ) -> str:
         """Derive the show-root folder from episode parent directories.
 
-        Primary signal: the common path of all episode directories,
+        When the library root folders (*roots*) are known, the show folder
+        is the folder directly under the root that holds the episodes. When
+        the episodes are in more than one such folder, the folder with the
+        most episodes wins.
+
+        Without *roots*: the common path of all episode directories,
         season-stripped. This handles seasonal and flat layouts.
 
         When episodes live in more than one show folder (e.g. a stale
@@ -149,8 +182,23 @@ class PlexConnectionManager:
 
         Returns an empty string when no safe folder can be derived.
         """
+        if roots:
+            votes = Counter(
+                c
+                for c in (_child_of_library_root(p, roots) for p in paths)
+                if c
+            )
+            if votes:
+                best, _ = votes.most_common(1)[0]
+                if len(votes) > 1:
+                    logger.warning(
+                        f"The episodes of the show '{title}' are in"
+                        f" {len(votes)} show folders. Trailarr uses '{best}',"
+                        " which has the most episodes."
+                    )
+                return best
         try:
-            common = os.path.commonpath(paths)
+            common = common_path(paths)
         except ValueError:
             common = paths[0]
         folder = _resolve_show_root(common)
@@ -383,7 +431,9 @@ class PlexConnectionManager:
         async for item in self.api.get_library_media(section.key):
             paths = folder_paths.get(item.ratingKey)
             if paths:
-                plex_folder = self._derive_show_folder(paths, item.title)
+                plex_folder = self._derive_show_folder(
+                    paths, item.title, section.folders
+                )
                 if not plex_folder:
                     logger.warning(
                         f"Trailarr skips the show '{item.title}'. It cannot work out a"

@@ -551,3 +551,55 @@ class TestReversePathMappings:
             [_pm("\\\\NAS\\media\\movies\\", "/local/movies/")],
         )
         assert result == "//NAS/media/movies/Film"
+
+
+class TestServerStylePaths:
+    """Paths of a Plex or Arr server keep their own style, whatever the
+    style of the computer that runs Trailarr."""
+
+    def test_pure_path_posix(self):
+        from pathlib import PurePosixPath
+
+        from utils.path_utils import pure_path
+
+        assert isinstance(pure_path("/media/tv/Show"), PurePosixPath)
+        assert str(pure_path("/media/tv/Show").parent) == "/media/tv"
+
+    def test_pure_path_windows(self):
+        from pathlib import PureWindowsPath
+
+        from utils.path_utils import pure_path
+
+        for path in (
+            "Z:\\TV\\Show",
+            "Z:/TV/Show",
+            "\\\\nas\\tv\\Show",
+            "TV\\Show",
+        ):
+            assert isinstance(pure_path(path), PureWindowsPath)
+
+    def test_common_path_keeps_the_style(self, monkeypatch):
+        import ntpath
+        import os
+
+        from utils.path_utils import common_path
+
+        monkeypatch.setattr(os, "path", ntpath)  # a Windows host
+        assert (
+            common_path(["/media/tv/Show/Season 1", "/media/tv/Show/Season 2"])
+            == "/media/tv/Show"
+        )
+        assert (
+            common_path(["D:\\TV\\Show\\S1", "D:\\TV\\Show\\S2"])
+            == "D:\\TV\\Show"
+        )
+
+    def test_common_path_errors(self):
+        import pytest
+
+        from utils.path_utils import common_path
+
+        with pytest.raises(ValueError):
+            common_path([])
+        with pytest.raises(ValueError):
+            common_path(["/a/b", "relative/c"])

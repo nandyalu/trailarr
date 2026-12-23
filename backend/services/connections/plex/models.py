@@ -1,7 +1,5 @@
 """The shape of a Plex API response."""
 
-from pathlib import Path
-
 from pydantic import (
     AliasPath,
     BaseModel,
@@ -9,6 +7,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from utils.path_utils import pure_path
 
 _RESOLUTION_MAP = {
     "sd": 480,
@@ -77,7 +77,8 @@ class PlexEpisodeLeaf(BaseModel):
     @model_validator(mode="after")
     def derive_show_folder(self):
         if self.media_filename:
-            self.media_folder = str(Path(self.media_filename).parent)
+            # A path on the Plex server: keep its style on any host.
+            self.media_folder = str(pure_path(self.media_filename).parent)
         return self
 
 
