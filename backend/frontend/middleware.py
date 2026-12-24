@@ -43,4 +43,12 @@ class URLBasePrefixMiddleware:
                 scope = dict(scope)
                 scope["path"] = remainder
                 scope["raw_path"] = remainder.encode("latin-1")
+                # The URL base is no longer part of the path. When it is also
+                # the root path (uvicorn --root-path), the /images
+                # StaticFiles mount strips root_path + "/images" from the
+                # path, fails, and returns 404 (#805).
+                if remainder.startswith("/images/"):
+                    root_path = scope.get("root_path", "").rstrip("/")
+                    if root_path and root_path == prefix:
+                        scope["root_path"] = ""
         await self.app(scope, receive, send)
