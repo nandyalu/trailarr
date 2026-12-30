@@ -751,7 +751,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.168.1"
+version = "0.169.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -762,9 +762,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/de/dd/09a609d780b34e6d4350036f00422574139c3f242bba8436affae96d3f87/fastapi-0.168.1.tar.gz", hash = "sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28", size = 567140, upload-time = "2026-12-14T18:08:47.448Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d0/4b/0647f8c32f07385635943722f6310d88e3c9d8a0a3a8201867ed5791ae56/fastapi-0.169.0.tar.gz", hash = "sha256:570fb89e968688a9e7714eb7b193f9c6b069c6339f2bce15f6864c97bd40eb87", size = 579038, upload-time = "2026-12-27T12:55:15.468Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/3a/6a75da06cb28e7e59588d6b856e5456b08a7cebf0e6009a7283b52e8e04d/fastapi-0.168.1-py3-none-any.whl", hash = "sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e", size = 164335, upload-time = "2026-12-14T18:08:46.096Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/70/ce4b0fbad7e319ceb5e92649f6effb4bb18cbaf2490481377d5d5fc0897d/fastapi-0.169.0-py3-none-any.whl", hash = "sha256:c612853cb48e34377e462428547401d35ed688141ee16ad574d84bf66db5cfa2", size = 169844, upload-time = "2026-12-27T12:55:13.365Z" },
 ]
 
 [package.optional-dependencies]
@@ -2572,7 +2572,7 @@ requires-dist = [
     { name = "alembic", specifier = "==1.20.1" },
     { name = "apprise", specifier = "==2.4.0" },
     { name = "bcrypt", specifier = "==5.1.0" },
-    { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = "==0.168.1" },
+    { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = "==0.169.0" },
     { name = "greenlet", specifier = "==3.5.6" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "quiv", specifier = "==1.5.0" },
